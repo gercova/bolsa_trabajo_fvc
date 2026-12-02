@@ -79,10 +79,10 @@ function toggleStatus(blog) {
 }
 
 function getImageUrl(blog) {
+    if (blog.cover_image_url) return blog.cover_image_url
     if (blog.images && blog.images.length > 0) {
-        return blog.images[0].path.startsWith('http')
-            ? blog.images[0].path
-            : `/storage/${blog.images[0].path}`
+        const main = blog.images.find((img) => img.is_main) || blog.images[0]
+        return main.url || (main.path.startsWith('http') ? main.path : `/storage/${main.path}`)
     }
     return null
 }
@@ -202,9 +202,15 @@ function getImageUrl(blog) {
                             <tr v-for="blog in blogs.data" :key="blog.id" class="hover:bg-purple-50/20 transition-colors">
                                 <!-- Thumbnail -->
                                 <td class="p-4 text-center">
-                                    <div class="w-14 h-14 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 flex items-center justify-center mx-auto shadow-sm">
-                                        <img v-if="getImageUrl(blog)" :src="getImageUrl(blog)" :alt="blog.title" class="w-full h-full object-cover">
-                                        <i v-else class="bi bi-image text-gray-400 text-xl"></i>
+                                    <div class="relative w-14 h-14 mx-auto">
+                                        <div class="w-14 h-14 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 flex items-center justify-center shadow-sm">
+                                            <img v-if="getImageUrl(blog)" :src="getImageUrl(blog)" :alt="blog.title" class="w-full h-full object-cover">
+                                            <i v-else class="bi bi-image text-gray-400 text-xl"></i>
+                                        </div>
+                                        <span v-if="blog.images && blog.images.length > 1"
+                                              class="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md bg-purple-600 text-white text-[10px] font-bold shadow">
+                                            +{{ blog.images.length - 1 }}
+                                        </span>
                                     </div>
                                 </td>
 

@@ -95,13 +95,37 @@ class BlogController extends Controller
                 'is_published' => $request->has('is_published') ? (bool) $request->input('is_published') : false,
             ]);
 
-            // Handle image upload if provided
-            if ($request->hasFile('image') && $request->file('image')->isValid()) {
+            // Handle gallery upload (multi-image) or fallback single image upload via Image model
+            if ($request->hasFile('images')) {
+                $mainIndex = $request->input('main_image_index');
+                $files = $request->file('images');
+                $createdImages = [];
+
+                foreach ($files as $index => $imageFile) {
+                    if ($imageFile->isValid()) {
+                        $path = $imageFile->store('blogs', 'public');
+                        $isMain = ($mainIndex !== null && $mainIndex !== '') ? ((int) $mainIndex === (int) $index) : ($index === 0);
+
+                        $createdImages[] = $blog->images()->create([
+                            'path' => $path,
+                            'is_main' => $isMain,
+                            'imageable_type' => Blog::class,
+                            'imageable_id' => $blog->id,
+                        ]);
+                    }
+                }
+
+                if ($createdImages !== [] && ! $blog->images()->where('is_main', true)->exists()) {
+                    $createdImages[0]->update(['is_main' => true]);
+                }
+            } elseif ($request->hasFile('image') && $request->file('image')->isValid()) {
                 $path = $request->file('image')->store('blogs', 'public');
 
                 $blog->images()->create([
                     'path' => $path,
                     'is_main' => true,
+                    'imageable_type' => Blog::class,
+                    'imageable_id' => $blog->id,
                 ]);
             }
 
@@ -168,9 +192,11 @@ class BlogController extends Controller
             $blog->is_published = $request->has('is_published') ? (bool) $request->input('is_published') : false;
             $blog->save();
 
-            // Remove existing cover image when explicitly requested without a replacement file
-            if ($request->boolean('remove_image') && ! ($request->hasFile('image') && $request->file('image')->isValid())) {
-                foreach ($blog->images as $existingImage) {
+            // 1. Delete gallery images marked for removal
+            if ($request->filled('delete_images')) {
+                $deleteIds = (array) $request->input('delete_images');
+                $imagesToDelete = $blog->images()->whereIn('id', $deleteIds)->get();
+                foreach ($imagesToDelete as $existingImage) {
                     if ($existingImage->path && Storage::disk('public')->exists($existingImage->path)) {
                         Storage::disk('public')->delete($existingImage->path);
                     }
@@ -178,10 +204,33 @@ class BlogController extends Controller
                 }
             }
 
-            // Handle image update if a new image was uploaded
-            if ($request->hasFile('image') && $request->file('image')->isValid()) {
-                // Remove existing main images if replacing
-                foreach ($blog->images as $existingImage) {
+            // Backwards compatibility: remove all images when remove_image is set without replacement
+            if ($request->boolean('remove_image') && ! $request->hasFile('images') && ! ($request->hasFile('image') && $request->file('image')->isValid())) {
+                foreach ($blog->images()->get() as $existingImage) {
+                    if ($existingImage->path && Storage::disk('public')->exists($existingImage->path)) {
+                        Storage::disk('public')->delete($existingImage->path);
+                    }
+                    $existingImage->delete();
+                }
+            }
+
+            // 2. Upload new gallery images via Image model
+            $newImages = [];
+            if ($request->hasFile('images')) {
+                foreach ($request->file('images') as $imageFile) {
+                    if ($imageFile->isValid()) {
+                        $path = $imageFile->store('blogs', 'public');
+                        $newImages[] = $blog->images()->create([
+                            'path' => $path,
+                            'is_main' => false,
+                            'imageable_type' => Blog::class,
+                            'imageable_id' => $blog->id,
+                        ]);
+                    }
+                }
+            } elseif ($request->hasFile('image') && $request->file('image')->isValid()) {
+                // Legacy single-image replacement support
+                foreach ($blog->images()->get() as $existingImage) {
                     if ($existingImage->path && Storage::disk('public')->exists($existingImage->path)) {
                         Storage::disk('public')->delete($existingImage->path);
                     }
@@ -189,10 +238,32 @@ class BlogController extends Controller
                 }
 
                 $path = $request->file('image')->store('blogs', 'public');
-                $blog->images()->create([
+                $newImages[] = $blog->images()->create([
                     'path' => $path,
                     'is_main' => true,
+                    'imageable_type' => Blog::class,
+                    'imageable_id' => $blog->id,
                 ]);
+            }
+
+            // 3. Manage principal (main) image selection
+            if ($request->filled('main_image_id')) {
+                $mainId = (int) $request->input('main_image_id');
+                if ($blog->images()->where('id', $mainId)->exists()) {
+                    $blog->images()->update(['is_main' => false]);
+                    $blog->images()->where('id', $mainId)->update(['is_main' => true]);
+                }
+            } elseif ($request->filled('main_image_index') && $newImages !== []) {
+                $mainIdx = (int) $request->input('main_image_index');
+                if (isset($newImages[$mainIdx])) {
+                    $blog->images()->update(['is_main' => false]);
+                    $newImages[$mainIdx]->update(['is_main' => true]);
+                }
+            }
+
+            // Ensure at least one remaining image is marked as main if any exist
+            if ($blog->images()->exists() && ! $blog->images()->where('is_main', true)->exists()) {
+                $blog->images()->first()->update(['is_main' => true]);
             }
 
             if ($this->shouldReturnJson($request)) {

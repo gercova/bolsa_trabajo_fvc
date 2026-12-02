@@ -38,7 +38,13 @@ class BlogValidate extends FormRequest
             'details' => ['nullable', 'string', 'max:100000'],
             'is_published' => ['nullable', 'boolean'],
             'remove_image' => ['nullable', 'boolean'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp,gif', 'max:4096'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp,gif,avif', 'max:10240'],
+            'images' => ['nullable', 'array', 'max:20'],
+            'images.*' => ['file', 'image', 'mimes:jpeg,jpg,png,webp,gif,avif', 'max:10240'],
+            'main_image_index' => ['nullable', 'integer', 'min:0'],
+            'main_image_id' => ['nullable', 'integer'],
+            'delete_images' => ['nullable', 'array'],
+            'delete_images.*' => ['integer'],
         ];
     }
 
@@ -57,8 +63,13 @@ class BlogValidate extends FormRequest
             'content.max' => 'El contenido excede el límite máximo permitido.',
             'details.max' => 'Los detalles adicionales exceden el límite máximo permitido.',
             'image.image' => 'El archivo seleccionado debe ser una imagen válida.',
-            'image.mimes' => 'La imagen debe tener un formato válido (jpeg, png, jpg, webp, gif).',
-            'image.max' => 'La imagen no debe pesar más de 4 MB.',
+            'image.mimes' => 'La imagen debe tener un formato válido (jpeg, png, jpg, webp, gif, avif).',
+            'image.max' => 'La imagen no debe pesar más de 10 MB.',
+            'images.array' => 'Las imágenes deben enviarse como una galería válida.',
+            'images.max' => 'No puedes subir más de 20 imágenes en una misma operación.',
+            'images.*.image' => 'Cada archivo de la galería debe ser una imagen válida.',
+            'images.*.mimes' => 'Las imágenes deben tener formato PNG, JPEG, JPG, WEBP, GIF o AVIF.',
+            'images.*.max' => 'Ninguna imagen de la galería debe pesar más de 10 MB.',
         ];
     }
 

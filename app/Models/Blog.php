@@ -60,16 +60,19 @@ class Blog extends Model
         return Str::limit(HtmlSanitizer::toPlainText($this->content), $limit);
     }
 
-    /** Cover image (first attached image). */
+    /** Cover image (principal image first, fallback to first attached image). */
     public function coverImage(): ?string
     {
-        $img = $this->relationLoaded('images') ? $this->images->first() : $this->images()->first();
+        $images = $this->relationLoaded('images') ? $this->images : $this->images()->get();
+        $img = $images->firstWhere('is_main', true) ?? $images->first();
 
-        return $img ? asset('storage/'.$img->path) : null;
+        return $img ? ($img->url ?: asset('storage/'.$img->path)) : null;
     }
 
     public function images(): MorphMany
     {
-        return $this->morphMany(Image::class, 'imageable');
+        return $this->morphMany(Image::class, 'imageable')
+            ->orderByDesc('is_main')
+            ->orderBy('id');
     }
 }

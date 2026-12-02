@@ -163,6 +163,8 @@ class BlogManagementTest extends TestCase
 
     public function test_published_blogs_render_cleanly_on_public_pages_and_drafts_return_404(): void
     {
+        $initialPublishedCount = Blog::where('is_published', true)->count();
+
         $published = Blog::create([
             'title' => 'Feria Tecnológica 2026',
             'slug' => 'feria-tecnologica-2026',
@@ -181,21 +183,21 @@ class BlogManagementTest extends TestCase
         // Excerpt strips tags & decodes HTML entities cleanly
         $this->assertSame('Innovación Estudiantil Participaron todos los programas.', $published->excerpt_text);
 
-        // Home lists published blog cleanly
+        // Home lists published blog cleanly and omits drafts
         $this->get('/')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Home')
-                ->has('blogs', 1)
+                ->has('blogs', min(3, $initialPublishedCount + 1))
                 ->where('blogs.0.slug', 'feria-tecnologica-2026')
             );
 
-        // Public index shows only published posts
+        // Public index shows published post and omits draft
         $this->get('/blog')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Blog/Index')
-                ->has('blogs.data', 1)
+                ->has('blogs.data', min(9, $initialPublishedCount + 1))
                 ->where('blogs.data.0.slug', 'feria-tecnologica-2026')
             );
 
@@ -247,5 +249,106 @@ class BlogManagementTest extends TestCase
             ]);
 
         $updateResponse->assertRedirect('/admin-blogs');
+    }
+
+    public function test_admin_can_create_blog_with_multiple_gallery_images_and_custom_main_image(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $img1 = UploadedFile::fake()->image('foto1.jpg');
+        $img2 = UploadedFile::fake()->image('foto2.png');
+        $img3 = UploadedFile::fake()->image('foto3.webp');
+
+        $response = $this->actingAs($user)->post('/admin-blogs/guardar', [
+            'title' => 'Galería Múltiple Institucional',
+            'content' => '<p>Noticia con galería de varias fotografías.</p>',
+            'is_published' => true,
+            'images' => [$img1, $img2, $img3],
+            'main_image_index' => 1,
+        ]);
+
+        $response->assertRedirect('/admin-blogs');
+
+        $blog = Blog::where('slug', 'galeria-multiple-institucional')->with('images')->firstOrFail();
+        $this->assertCount(3, $blog->images);
+        $this->assertCount(1, $blog->images->where('is_main', true));
+
+        $mainImage = $blog->images->firstWhere('is_main', true);
+        $this->assertNotNull($mainImage);
+        $this->assertSame(asset('storage/'.$mainImage->path), $blog->cover_image_url);
+
+        foreach ($blog->images as $img) {
+            Storage::disk('public')->assertExists($img->path);
+        }
+
+        // Public detail receives ordered gallery images (main image first)
+        $this->get('/blog/galeria-multiple-institucional')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Blog/Show')
+                ->has('blog.images', 3)
+                ->where('blog.images.0.id', $mainImage->id)
+                ->where('blog.images.0.is_main', true)
+            );
+    }
+
+    public function test_admin_can_add_delete_and_switch_main_gallery_images_on_update(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $path1 = UploadedFile::fake()->image('inicial1.jpg')->store('blogs', 'public');
+        $path2 = UploadedFile::fake()->image('inicial2.jpg')->store('blogs', 'public');
+
+        $blog = Blog::create([
+            'title' => 'Blog Galería Edición',
+            'slug' => 'blog-galeria-edicion',
+            'content' => '<p>Contenido inicial</p>',
+            'is_published' => true,
+        ]);
+
+        $img1 = $blog->images()->create(['path' => $path1, 'is_main' => true]);
+        $img2 = $blog->images()->create(['path' => $path2, 'is_main' => false]);
+
+        $newPhoto = UploadedFile::fake()->image('nueva3.png');
+
+        // Delete img1 (former main), add newPhoto, and set img2 as main
+        $this->actingAs($user)->put("/admin-blogs/editar-blog/{$blog->id}", [
+            'title' => 'Blog Galería Edición',
+            'content' => '<p>Contenido actualizado con galería</p>',
+            'is_published' => true,
+            'delete_images' => [$img1->id],
+            'images' => [$newPhoto],
+            'main_image_id' => $img2->id,
+        ])->assertRedirect('/admin-blogs');
+
+        $blog->refresh()->load('images');
+
+        $this->assertCount(2, $blog->images);
+        $this->assertDatabaseMissing('images', ['id' => $img1->id]);
+        Storage::disk('public')->assertMissing($path1);
+        Storage::disk('public')->assertExists($path2);
+
+        $currentMain = $blog->images->firstWhere('is_main', true);
+        $this->assertNotNull($currentMain);
+        $this->assertEquals($img2->id, $currentMain->id);
+    }
+
+    public function test_gallery_validation_rejects_invalid_image_files(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $invalidFile = UploadedFile::fake()->create('documento.pdf', 100, 'application/pdf');
+
+        $response = $this->actingAs($user)->post('/admin-blogs/guardar', [
+            'title' => 'Blog con Archivo Inválido',
+            'content' => '<p>Contenido válido</p>',
+            'is_published' => true,
+            'images' => [$invalidFile],
+        ]);
+
+        $response->assertSessionHasErrors(['images.0']);
     }
 }

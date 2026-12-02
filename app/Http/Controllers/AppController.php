@@ -46,7 +46,7 @@ class AppController extends Controller
         $partners = Partner::where('is_active', true)->get();
         $jobOffers = JobOffer::where('is_active', true)->get();
         $users = User::where('is_active', true)->get();
-        $blogs = Blog::with('images')->where('is_published', true)->latest()->take(3)->get();
+        $blogs = Blog::with('images')->where('is_published', true)->latest('created_at')->latest('id')->take(3)->get();
         $carousels = InstitutionalCarousel::with('image')->active()->ordered()->get();
         $totalVisits = VisitorCounter::getTotalVisits();
         $visitDigits = VisitorCounter::getPaddedDigits($totalVisits, 6);

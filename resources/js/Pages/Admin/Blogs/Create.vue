@@ -1,7 +1,8 @@
 <script setup>
-import { defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
+import BlogGalleryUpload from '@/Components/BlogGalleryUpload.vue'
 
 const RichTextEditor = defineAsyncComponent(() => import('@/Components/RichTextEditor.vue'))
 
@@ -10,18 +11,20 @@ const form = useForm({
     content: '',
     details: '',
     is_published: true,
-    image: null,
+    images: [],
+    main_image_index: 0,
 })
 
-const imagePreview = ref(null)
 const clientErrors = ref({
     title: '',
     content: '',
-    image: '',
 })
 
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const galleryError = computed(() => {
+    if (form.errors.images) return form.errors.images
+    const itemError = Object.entries(form.errors).find(([key]) => key.startsWith('images.'))
+    return itemError ? itemError[1] : ''
+})
 
 function extractPlainText(html) {
     if (!html) return ''
@@ -44,42 +47,16 @@ watch(() => form.content, (val) => {
     }
 })
 
-function onFileChange(e) {
-    const file = e.target.files[0]
-    clientErrors.value.image = ''
-    if (!file) return
-
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-        clientErrors.value.image = 'Formato inválido. Usa JPEG, PNG, WEBP o GIF.'
-        e.target.value = ''
-        return
-    }
-
-    if (file.size > MAX_IMAGE_BYTES) {
-        clientErrors.value.image = 'La imagen supera el límite permitido de 4 MB.'
-        e.target.value = ''
-        return
-    }
-
-    form.image = file
-    imagePreview.value = URL.createObjectURL(file)
-}
-
-function removeImage() {
-    form.image = null
-    imagePreview.value = null
-    clientErrors.value.image = ''
-}
-
 function submit() {
     clientErrors.value.title = form.title.trim() ? '' : 'El título de la publicación es obligatorio.'
     clientErrors.value.content = extractPlainText(form.content) ? '' : 'El contenido del blog es obligatorio.'
 
-    if (clientErrors.value.title || clientErrors.value.content || clientErrors.value.image) {
+    if (clientErrors.value.title || clientErrors.value.content) {
         return
     }
 
     form.post(route('admin.blogs.store'), {
+        forceFormData: true,
         preserveScroll: true,
     })
 }
@@ -128,35 +105,12 @@ function submit() {
                     </p>
                 </div>
 
-                <!-- Image Upload -->
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
-                        Imagen de Portada (Opcional)
-                    </label>
-                    <div class="border-2 border-dashed border-gray-300 hover:border-purple-400 rounded-2xl p-6 text-center transition-all bg-gray-50/50">
-                        <div v-if="imagePreview" class="relative inline-block">
-                            <img :src="imagePreview" alt="Previsualización" class="max-h-64 rounded-xl shadow-md mx-auto object-cover border border-gray-200" />
-                            <button @click="removeImage"
-                                    type="button"
-                                    class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-lg hover:bg-rose-700 transition-colors"
-                                    title="Quitar imagen">
-                                <i class="bi bi-x-lg text-sm"></i>
-                            </button>
-                        </div>
-                        <div v-else>
-                            <i class="bi bi-cloud-arrow-up text-4xl text-gray-400 mb-2 block"></i>
-                            <p class="text-xs font-semibold text-gray-700">Arrastra o selecciona una imagen de portada</p>
-                            <p class="text-[11px] text-gray-400 mt-0.5">PNG, JPG, WEBP o GIF hasta 4 MB</p>
-                            <label class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold text-xs rounded-xl cursor-pointer transition-colors">
-                                <i class="bi bi-image"></i> Seleccionar Imagen
-                                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onFileChange" />
-                            </label>
-                        </div>
-                    </div>
-                    <p v-if="form.errors.image || clientErrors.image" class="text-xs text-rose-500 mt-1 font-medium">
-                        {{ form.errors.image || clientErrors.image }}
-                    </p>
-                </div>
+                <!-- Multi-Image Gallery Upload -->
+                <BlogGalleryUpload
+                    v-model:images="form.images"
+                    v-model:main-image-index="form.main_image_index"
+                    :error-message="galleryError"
+                />
 
                 <!-- Main Content (CKEditor 5) -->
                 <div>

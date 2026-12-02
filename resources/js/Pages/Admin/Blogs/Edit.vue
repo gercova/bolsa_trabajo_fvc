@@ -1,7 +1,8 @@
 <script setup>
-import { defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
+import BlogGalleryUpload from '@/Components/BlogGalleryUpload.vue'
 
 const RichTextEditor = defineAsyncComponent(() => import('@/Components/RichTextEditor.vue'))
 
@@ -12,10 +13,9 @@ const props = defineProps({
     },
 })
 
-const existingImage = props.blog.images && props.blog.images.length > 0 ? props.blog.images[0] : null
-const existingImageUrl = existingImage
-    ? (existingImage.path.startsWith('http') ? existingImage.path : `/storage/${existingImage.path}`)
-    : null
+const initialMainImageId = props.blog.images?.find((img) => img.is_main)?.id
+    ?? props.blog.images?.[0]?.id
+    ?? null
 
 const form = useForm({
     _method: 'PUT',
@@ -23,19 +23,22 @@ const form = useForm({
     content: props.blog.content || '',
     details: props.blog.details || '',
     is_published: Boolean(props.blog.is_published),
-    image: null,
-    remove_image: false,
+    images: [],
+    main_image_index: null,
+    main_image_id: initialMainImageId,
+    delete_images: [],
 })
 
-const imagePreview = ref(existingImageUrl)
 const clientErrors = ref({
     title: '',
     content: '',
-    image: '',
 })
 
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const galleryError = computed(() => {
+    if (form.errors.images) return form.errors.images
+    const itemError = Object.entries(form.errors).find(([key]) => key.startsWith('images.'))
+    return itemError ? itemError[1] : ''
+})
 
 function extractPlainText(html) {
     if (!html) return ''
@@ -58,42 +61,11 @@ watch(() => form.content, (val) => {
     }
 })
 
-function onFileChange(e) {
-    const file = e.target.files[0]
-    clientErrors.value.image = ''
-    if (!file) return
-
-    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-        clientErrors.value.image = 'Formato inválido. Usa JPEG, PNG, WEBP o GIF.'
-        e.target.value = ''
-        return
-    }
-
-    if (file.size > MAX_IMAGE_BYTES) {
-        clientErrors.value.image = 'La imagen supera el límite permitido de 4 MB.'
-        e.target.value = ''
-        return
-    }
-
-    form.image = file
-    form.remove_image = false
-    imagePreview.value = URL.createObjectURL(file)
-}
-
-function removeImage() {
-    form.image = null
-    imagePreview.value = null
-    clientErrors.value.image = ''
-    if (existingImageUrl) {
-        form.remove_image = true
-    }
-}
-
 function submit() {
     clientErrors.value.title = form.title.trim() ? '' : 'El título de la publicación es obligatorio.'
     clientErrors.value.content = extractPlainText(form.content) ? '' : 'El contenido del blog es obligatorio.'
 
-    if (clientErrors.value.title || clientErrors.value.content || clientErrors.value.image) {
+    if (clientErrors.value.title || clientErrors.value.content) {
         return
     }
 
@@ -119,7 +91,7 @@ function submit() {
                         Editar Noticia / Publicación
                     </h1>
                     <p class="text-xs sm:text-sm text-gray-500 mt-1">
-                        Actualiza el contenido enriquecido, portada o visibilidad del artículo en el portal web.
+                        Actualiza el contenido enriquecido, galería de imágenes o visibilidad del artículo en el portal web.
                     </p>
                 </div>
 
@@ -162,40 +134,15 @@ function submit() {
                     </a>
                 </div>
 
-                <!-- Image Upload / Replace -->
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
-                        Imagen de Portada
-                    </label>
-                    <div class="border-2 border-dashed border-gray-300 hover:border-purple-400 rounded-2xl p-6 text-center transition-all bg-gray-50/50">
-                        <div v-if="imagePreview" class="relative inline-block">
-                            <img :src="imagePreview" alt="Previsualización" class="max-h-64 rounded-xl shadow-md mx-auto object-cover border border-gray-200" />
-                            <div class="mt-3 flex items-center justify-center gap-2">
-                                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold text-xs rounded-xl cursor-pointer transition-colors">
-                                    <i class="bi bi-arrow-repeat"></i> Cambiar Imagen
-                                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onFileChange" />
-                                </label>
-                                <button @click="removeImage"
-                                        type="button"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-xs rounded-xl transition-colors">
-                                    <i class="bi bi-trash3"></i> Quitar
-                                </button>
-                            </div>
-                        </div>
-                        <div v-else>
-                            <i class="bi bi-cloud-arrow-up text-4xl text-gray-400 mb-2 block"></i>
-                            <p class="text-xs font-semibold text-gray-700">Arrastra o selecciona una nueva imagen de portada</p>
-                            <p class="text-[11px] text-gray-400 mt-0.5">PNG, JPG, WEBP o GIF hasta 4 MB</p>
-                            <label class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold text-xs rounded-xl cursor-pointer transition-colors">
-                                <i class="bi bi-image"></i> Seleccionar Imagen
-                                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onFileChange" />
-                            </label>
-                        </div>
-                    </div>
-                    <p v-if="form.errors.image || clientErrors.image" class="text-xs text-rose-500 mt-1 font-medium">
-                        {{ form.errors.image || clientErrors.image }}
-                    </p>
-                </div>
+                <!-- Multi-Image Gallery Management -->
+                <BlogGalleryUpload
+                    :existing-images="blog.images || []"
+                    v-model:images="form.images"
+                    v-model:delete-images="form.delete_images"
+                    v-model:main-image-id="form.main_image_id"
+                    v-model:main-image-index="form.main_image_index"
+                    :error-message="galleryError"
+                />
 
                 <!-- Main Content (CKEditor 5) -->
                 <div>

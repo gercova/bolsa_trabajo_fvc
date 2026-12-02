@@ -486,6 +486,14 @@ const valueColorStyles = {
                         <h2 class="text-3xl sm:text-4xl font-extrabold text-white mt-2">Noticias y Novedades</h2>
                         <div class="w-20 h-1.5 bg-sky-400 mt-4 rounded-full"></div>
                     </div>
+                    <Link
+                        v-if="blogs && blogs.length > 0"
+                        :href="route('blog.index')"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-sky-300 hover:text-white transition-all self-start sm:self-auto"
+                    >
+                        <span>Ver todas las noticias</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </Link>
                 </div>
                 <div v-if="blogs && blogs.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <article v-for="post in blogs" :key="post.id"
@@ -513,13 +521,13 @@ const valueColorStyles = {
                                 {{ post.title }}
                             </h3>
                             <p class="text-blue-200/70 text-sm leading-relaxed line-clamp-3 flex-grow">
-                                {{ post.excerpt_text ?? post.details ?? post.content }}
+                                {{ post.excerpt_text ?? '' }}
                             </p>
                             <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
                                 <span class="text-xs text-blue-300/60 flex items-center gap-1.5">
-                                    <i class="bi bi-clock"></i> Reciente
+                                    <i class="bi bi-clock"></i> {{ post.reading_time ? `${post.reading_time} min` : 'Reciente' }}
                                 </span>
-                                <Link :href="`/blog/${post.slug}`"
+                                <Link :href="route('blog.show', post.slug)"
                                       class="text-xs font-bold text-sky-400 hover:text-sky-300 flex items-center gap-1 transition-colors">
                                     Leer más <i class="bi bi-arrow-right text-sm"></i>
                                 </Link>

@@ -43,6 +43,12 @@ Route::redirect('/robot.txt', '/robots.txt');
 
 Route::get('/', [AppController::class, 'index'])->name('inicio');
 
+// Blog / Noticias institucionales
+Route::get('/blog', [AppController::class, 'blogs'])->name('blog.index');
+Route::get('/blog/{blog:slug}', [AppController::class, 'blogDetail'])->name('blog.show');
+Route::redirect('/noticias', '/blog');
+Route::get('/noticias/{slug}', fn (string $slug) => redirect()->route('blog.show', $slug, 301));
+
 // Admisión y matrícula
 Route::get('/admision-y-matricula/cepre-fvc', [AppController::class, 'ceprefvc'])->name('cepre-fvc');
 Route::get('/admision-y-matricula/examen-de-admision', [AppController::class, 'admissionExam'])->name('examen-de-admision');

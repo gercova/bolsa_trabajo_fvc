@@ -79,7 +79,7 @@ class BlogController extends Controller
             $validated = $request->validated();
 
             // Generate unique slug
-            $baseSlug = Str::slug($validated['title']);
+            $baseSlug = Str::slug($validated['title']) ?: 'noticia-'.time();
             $slug = $baseSlug;
             $count = 1;
             while (Blog::where('slug', $slug)->exists()) {
@@ -105,7 +105,7 @@ class BlogController extends Controller
                 ]);
             }
 
-            if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {
+            if ($this->shouldReturnJson($request)) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Publicación creada con éxito.',
@@ -119,7 +119,7 @@ class BlogController extends Controller
         } catch (\Exception $e) {
             Log::error('Error creando blog: '.$e->getMessage());
 
-            if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {
+            if ($this->shouldReturnJson($request)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Error al guardar la publicación: '.$e->getMessage(),
@@ -152,7 +152,7 @@ class BlogController extends Controller
 
             // Update slug if title changed
             if ($validated['title'] !== $blog->title) {
-                $baseSlug = Str::slug($validated['title']);
+                $baseSlug = Str::slug($validated['title']) ?: 'noticia-'.$blog->id;
                 $slug = $baseSlug;
                 $count = 1;
                 while (Blog::where('slug', $slug)->where('id', '!=', $blog->id)->exists()) {
@@ -167,6 +167,16 @@ class BlogController extends Controller
             $blog->details = $validated['details'] ?? null;
             $blog->is_published = $request->has('is_published') ? (bool) $request->input('is_published') : false;
             $blog->save();
+
+            // Remove existing cover image when explicitly requested without a replacement file
+            if ($request->boolean('remove_image') && ! ($request->hasFile('image') && $request->file('image')->isValid())) {
+                foreach ($blog->images as $existingImage) {
+                    if ($existingImage->path && Storage::disk('public')->exists($existingImage->path)) {
+                        Storage::disk('public')->delete($existingImage->path);
+                    }
+                    $existingImage->delete();
+                }
+            }
 
             // Handle image update if a new image was uploaded
             if ($request->hasFile('image') && $request->file('image')->isValid()) {
@@ -185,7 +195,7 @@ class BlogController extends Controller
                 ]);
             }
 
-            if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {
+            if ($this->shouldReturnJson($request)) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Publicación actualizada correctamente.',
@@ -199,7 +209,7 @@ class BlogController extends Controller
         } catch (\Exception $e) {
             Log::error('Error actualizando blog: '.$e->getMessage());
 
-            if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {
+            if ($this->shouldReturnJson($request)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Error al actualizar la publicación: '.$e->getMessage(),
@@ -218,7 +228,7 @@ class BlogController extends Controller
         try {
             $blog->update(['is_published' => ! $blog->is_published]);
 
-            if (request()->expectsJson() || request()->ajax() || request()->wantsJson()) {
+            if ($this->shouldReturnJson(request())) {
                 return response()->json([
                     'success' => true,
                     'is_published' => $blog->is_published,
@@ -230,7 +240,7 @@ class BlogController extends Controller
         } catch (\Exception $e) {
             Log::error('Error alternando estado del blog: '.$e->getMessage());
 
-            if (request()->expectsJson() || request()->ajax() || request()->wantsJson()) {
+            if ($this->shouldReturnJson(request())) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Error al cambiar el estado.',
@@ -257,7 +267,7 @@ class BlogController extends Controller
 
             $blog->delete();
 
-            if (request()->expectsJson() || request()->ajax() || request()->wantsJson()) {
+            if ($this->shouldReturnJson(request())) {
                 return response()->json([
                     'success' => true,
                     'message' => 'La publicación de blog ha sido eliminada correctamente.',
@@ -269,7 +279,7 @@ class BlogController extends Controller
         } catch (\Exception $e) {
             Log::error('Error eliminando blog: '.$e->getMessage());
 
-            if (request()->expectsJson() || request()->ajax() || request()->wantsJson()) {
+            if ($this->shouldReturnJson(request())) {
                 return response()->json([
                     'success' => false,
                     'message' => 'No se pudo eliminar el registro.',
@@ -278,5 +288,17 @@ class BlogController extends Controller
 
             return back()->with('error', 'No se pudo eliminar la publicación.');
         }
+    }
+
+    /**
+     * Determine whether the caller expects raw JSON instead of an Inertia redirect.
+     */
+    private function shouldReturnJson(Request $request): bool
+    {
+        if ($request->header('X-Inertia')) {
+            return false;
+        }
+
+        return $request->expectsJson() || $request->ajax() || $request->wantsJson();
     }
 }

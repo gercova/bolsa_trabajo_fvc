@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\HtmlSanitizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Str;
@@ -28,6 +29,7 @@ class Blog extends Model
         'cover_image_url',
         'excerpt_text',
         'formatted_date',
+        'reading_time',
     ];
 
     public function getCoverImageUrlAttribute(): ?string
@@ -45,16 +47,23 @@ class Blog extends Model
         return $this->created_at ? $this->created_at->locale('es')->isoFormat('D MMM YYYY') : null;
     }
 
+    public function getReadingTimeAttribute(): int
+    {
+        $wordCount = str_word_count(HtmlSanitizer::toPlainText($this->content));
+
+        return max(1, (int) ceil($wordCount / 200));
+    }
+
     /** Returns a plain-text excerpt of the content. */
     public function excerpt(int $limit = 150): string
     {
-        return Str::limit(strip_tags($this->content), $limit);
+        return Str::limit(HtmlSanitizer::toPlainText($this->content), $limit);
     }
 
     /** Cover image (first attached image). */
     public function coverImage(): ?string
     {
-        $img = $this->images()->first();
+        $img = $this->relationLoaded('images') ? $this->images->first() : $this->images()->first();
 
         return $img ? asset('storage/'.$img->path) : null;
     }

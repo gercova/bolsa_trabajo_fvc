@@ -46,12 +46,54 @@ class AppController extends Controller
         $partners = Partner::where('is_active', true)->get();
         $jobOffers = JobOffer::where('is_active', true)->get();
         $users = User::where('is_active', true)->get();
-        $blogs = Blog::where('is_published', true)->latest()->take(3)->get();
+        $blogs = Blog::with('images')->where('is_published', true)->latest()->take(3)->get();
         $carousels = InstitutionalCarousel::with('image')->active()->ordered()->get();
         $totalVisits = VisitorCounter::getTotalVisits();
         $visitDigits = VisitorCounter::getPaddedDigits($totalVisits, 6);
 
         return Inertia::render('Home', compact('partners', 'jobOffers', 'users', 'programs', 'blogs', 'carousels', 'totalVisits', 'visitDigits'));
+    }
+
+    // blog / noticias listado público
+    public function blogs(Request $request): Response
+    {
+        $search = trim((string) $request->query('q', ''));
+
+        $blogs = Blog::with('images')
+            ->where('is_published', true)
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('title', 'like', "%{$search}%")
+                        ->orWhere('content', 'like', "%{$search}%")
+                        ->orWhere('details', 'like', "%{$search}%");
+                });
+            })
+            ->latest('created_at')
+            ->latest('id')
+            ->paginate(9)
+            ->withQueryString();
+
+        return Inertia::render('Blog/Index', compact('blogs', 'search'));
+    }
+
+    // blog/{blog:slug} detalle público
+    public function blogDetail(Blog $blog): Response
+    {
+        if (! $blog->is_published) {
+            abort(404);
+        }
+
+        $blog->load('images');
+
+        $relatedBlogs = Blog::with('images')
+            ->where('is_published', true)
+            ->where('id', '!=', $blog->id)
+            ->latest('created_at')
+            ->latest('id')
+            ->take(3)
+            ->get();
+
+        return Inertia::render('Blog/Show', compact('blog', 'relatedBlogs'));
     }
 
     // admision-y-matricula/cepre-fvc

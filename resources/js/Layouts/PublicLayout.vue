@@ -716,6 +716,7 @@ const navServices = [
                     <p class="text-white font-semibold mb-3 text-sm">Navegación</p>
                     <nav class="space-y-1 text-sm">
                         <Link href="/" class="block hover:text-white">Inicio</Link>
+                        <Link href="/blog" class="block hover:text-white">Noticias / Blog</Link>
                         <Link href="/servicios/bolsa-de-trabajo" class="block hover:text-white">Bolsa de Trabajo</Link>
                         <Link href="/programas-de-estudios" class="block hover:text-white">Programas de Estudio</Link>
                         <Link href="/nosotros/quienes-somos" class="block hover:text-white">Sobre Nosotros</Link>

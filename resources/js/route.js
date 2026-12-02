@@ -13,6 +13,8 @@ export const routesMap = {
     'logout': '/logout',
     'inicio': '/',
     'home': '/',
+    'blog.index': '/blog',
+    'blog.show': '/blog/{blog}',
     'mesa-de-partes': '/tramites/mesa-de-partes',
     'tupa': '/tramites/tupa',
     'bolsa-de-trabajo': '/servicios/bolsa-de-trabajo',

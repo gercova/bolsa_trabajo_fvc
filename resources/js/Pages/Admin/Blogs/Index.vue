@@ -214,11 +214,11 @@ function getImageUrl(blog) {
                                         {{ blog.title }}
                                     </div>
                                     <p class="text-xs text-gray-500 mt-1 line-clamp-2">
-                                        {{ blog.content }}
+                                        {{ blog.excerpt_text || 'Sin contenido' }}
                                     </p>
                                     <div class="flex items-center gap-2 mt-2">
                                         <span class="inline-flex items-center gap-1 text-[11px] font-mono font-medium text-gray-400 bg-gray-50 px-2 py-0.5 rounded border border-gray-200">
-                                            <i class="bi bi-link-45deg"></i> /{{ blog.slug }}
+                                            <i class="bi bi-link-45deg"></i> /blog/{{ blog.slug }}
                                         </span>
                                     </div>
                                 </td>
@@ -249,6 +249,14 @@ function getImageUrl(blog) {
                                 <!-- Actions -->
                                 <td class="p-4 text-center">
                                     <div class="flex items-center justify-center gap-1.5">
+                                        <a v-if="blog.is_published"
+                                           :href="route('blog.show', blog.slug)"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                                           title="Ver publicación en el portal">
+                                            <i class="bi bi-box-arrow-up-right text-base"></i>
+                                        </a>
                                         <Link :href="route('admin.blogs.edit', blog.id)"
                                               class="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                                               title="Editar noticia">

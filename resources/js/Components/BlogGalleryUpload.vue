@@ -26,6 +26,14 @@ const props = defineProps({
         type: String,
         default: '',
     },
+    label: {
+        type: String,
+        default: 'Galería de Fotos de Portada',
+    },
+    description: {
+        type: String,
+        default: 'Sube una o varias fotos para ilustrar la noticia. Si agregas más de una, se mostrarán en un carrusel interactivo. Formatos: PNG, JPG, WEBP, GIF, AVIF (Máx. 10MB c/u).',
+    },
 });
 
 const emit = defineEmits([
@@ -195,10 +203,10 @@ function toggleDeleteExisting(imageId) {
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                    Galería de Fotos de Portada <span class="text-gray-400 font-normal">(Opcional — Múltiples fotos)</span>
+                    {{ label }} <span class="text-gray-400 font-normal">(Opcional — Múltiples fotos)</span>
                 </label>
                 <p class="text-xs text-gray-500 mt-0.5">
-                    Sube una o varias fotos para ilustrar la noticia. Si agregas más de una, se mostrarán en un carrusel interactivo. Formatos: PNG, JPG, WEBP, GIF, AVIF (Máx. 10MB c/u).
+                    {{ description }}
                 </p>
             </div>
             <button

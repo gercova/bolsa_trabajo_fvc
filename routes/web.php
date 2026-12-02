@@ -31,6 +31,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StadisticController;
 use App\Http\Controllers\StudentCouncilController;
 use App\Http\Controllers\StudyProgramsController;
+use App\Http\Controllers\SuccessStoryController;
 use App\Http\Controllers\TeacherRoleController;
 use App\Http\Controllers\TupaController;
 use App\Http\Controllers\UsersController;
@@ -85,6 +86,7 @@ Route::get('/nosotros/locales', [AppController::class, 'locales'])->name('locale
 
 // servicios
 Route::get('/servicios/bolsa-de-trabajo', [AppController::class, 'offers'])->name('bolsa-de-trabajo');
+Route::get('/casos-de-exito/{successStory:slug}', [AppController::class, 'successStoryDetail'])->name('success-stories.show');
 
 // Validación de Certificados (QR / Código / Resúmenes estadísticos)
 Route::get('/validar-certificado/{certificate_code?}', [AppController::class, 'validateCertificate'])->name('validar-certificado');
@@ -397,6 +399,17 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{offer}', [JobsController::class, 'destroy'])->name('destroy');
         Route::patch('/estado/{offer}', [JobsController::class, 'toggleStatus'])->name('toggle-status');
         Route::post('/buscar-automatico', [JobsController::class, 'fetchJobs'])->name('fetch-jobs');
+    });
+
+    // casos de éxito
+    Route::prefix('admin-casos-exito')->name('admin.success-stories.')->group(function () {
+        Route::get('/', [SuccessStoryController::class, 'index'])->name('index');
+        Route::get('/crear', [SuccessStoryController::class, 'create'])->name('create');
+        Route::post('/guardar', [SuccessStoryController::class, 'store'])->name('store');
+        Route::get('/{successStory}/editar', [SuccessStoryController::class, 'edit'])->name('edit');
+        Route::put('/{successStory}', [SuccessStoryController::class, 'update'])->name('update');
+        Route::patch('/estado/{successStory}', [SuccessStoryController::class, 'toggleStatus'])->name('toggle-status');
+        Route::delete('/{successStory}', [SuccessStoryController::class, 'destroy'])->name('destroy');
     });
 
     // usuarios

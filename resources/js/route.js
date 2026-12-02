@@ -301,6 +301,14 @@ export const routesMap = {
     'biblioteca.read': '/biblioteca/leer/{book}',
     'biblioteca.stream': '/biblioteca/stream/{book}',
     'biblioteca.favorite.toggle': '/biblioteca/favorito/{book}',
+    'success-stories.show': '/casos-de-exito/{successStory}',
+    'admin.success-stories.index': '/admin-casos-exito',
+    'admin.success-stories.create': '/admin-casos-exito/crear',
+    'admin.success-stories.store': '/admin-casos-exito/guardar',
+    'admin.success-stories.edit': '/admin-casos-exito/{successStory}/editar',
+    'admin.success-stories.update': '/admin-casos-exito/{successStory}',
+    'admin.success-stories.toggle-status': '/admin-casos-exito/estado/{successStory}',
+    'admin.success-stories.destroy': '/admin-casos-exito/{successStory}',
     'password.update': '/password',
 };
 

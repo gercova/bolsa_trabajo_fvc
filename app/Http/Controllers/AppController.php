@@ -25,6 +25,7 @@ use App\Models\ScholarshipBeneficiary;
 use App\Models\StudentCouncil;
 use App\Models\StudentRecord;
 use App\Models\StudyProgram;
+use App\Models\SuccessStory;
 use App\Models\Tupa;
 use App\Models\TupaCategory;
 use App\Models\User;
@@ -817,6 +818,17 @@ class AppController extends Controller
             ->orderBy('name', 'asc')
             ->get();
 
+        $successStories = SuccessStory::where('is_published', true)
+            ->with(['images', 'studyProgram:id,name'])
+            ->orderByDesc('is_featured')
+            ->latest()
+            ->get();
+
+        $requestedTab = (string) $request->query('tab', 'ofertas');
+        $initialTab = in_array($requestedTab, ['ofertas', 'estudiantes', 'casos-exito'], true)
+            ? $requestedTab
+            : 'ofertas';
+
         return Inertia::render('Services/JobBoard', compact(
             'jobs',
             'enterprise',
@@ -826,8 +838,36 @@ class AppController extends Controller
             'selectedLocation',
             'selectedSource',
             'graduates',
-            'studyPrograms'
+            'studyPrograms',
+            'successStories',
+            'initialTab'
         ));
+    }
+
+    public function successStoryDetail(SuccessStory $successStory): Response
+    {
+        if (! $successStory->is_published) {
+            abort(404);
+        }
+
+        $successStory->load(['images', 'studyProgram:id,name']);
+        $enterprise = Enterprise::first() ?? Enterprise::getDefault();
+        $programs = StudyProgram::where('is_active', true)->get();
+
+        $relatedStories = SuccessStory::where('is_published', true)
+            ->where('id', '!=', $successStory->id)
+            ->with(['images', 'studyProgram:id,name'])
+            ->orderByDesc('is_featured')
+            ->latest()
+            ->take(3)
+            ->get();
+
+        return Inertia::render('SuccessStories/Show', [
+            'story' => $successStory,
+            'relatedStories' => $relatedStories,
+            'enterprise' => $enterprise,
+            'programs' => $programs,
+        ]);
     }
 
     public function institutionalLinks(): Response

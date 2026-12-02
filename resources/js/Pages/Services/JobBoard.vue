@@ -40,10 +40,44 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    successStories: {
+        type: Array,
+        default: () => [],
+    },
+    initialTab: {
+        type: String,
+        default: 'ofertas',
+    },
 });
 
-// Tab state: 'ofertas' | 'estudiantes'
-const activeTab = ref('ofertas');
+// Tab state: 'ofertas' | 'estudiantes' | 'casos-exito'
+const activeTab = ref(['ofertas', 'estudiantes', 'casos-exito'].includes(props.initialTab) ? props.initialTab : 'ofertas');
+
+// Casos de Éxito filters
+const storySearch = ref('');
+const storyProgramFilter = ref('');
+
+const filteredSuccessStories = computed(() => {
+    const q = storySearch.value.trim().toLowerCase();
+
+    return props.successStories.filter((story) => {
+        const matchesSearch =
+            !q ||
+            story.title?.toLowerCase().includes(q) ||
+            story.student_name?.toLowerCase().includes(q) ||
+            story.current_position?.toLowerCase().includes(q) ||
+            story.company?.toLowerCase().includes(q) ||
+            story.quote?.toLowerCase().includes(q) ||
+            story.excerpt_text?.toLowerCase().includes(q) ||
+            story.study_program?.name?.toLowerCase().includes(q);
+
+        const matchesProgram =
+            !storyProgramFilter.value ||
+            String(story.study_program_id || '') === String(storyProgramFilter.value);
+
+        return matchesSearch && matchesProgram;
+    });
+});
 
 // Search and filter forms for Jobs
 const formSearch = ref(props.search || '');
@@ -265,11 +299,11 @@ const jsonLd = computed(() => {
         <!-- TAB NAVIGATION -->
         <section aria-label="Navegación de pestañas laborales" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <nav class="flex gap-3 py-4" role="tablist">
+                <nav class="flex flex-wrap gap-3 py-4" role="tablist">
                     <button
                         type="button"
                         @click="activeTab = 'ofertas'"
-                        class="px-5 py-3 rounded-2xl text-sm font-extrabold transition-all flex items-center gap-2"
+                        class="px-5 py-3 rounded-2xl text-sm font-extrabold transition-all flex items-center gap-2 cursor-pointer"
                         :class="activeTab === 'ofertas' ? 'bg-blue-700 text-white shadow-md' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'"
                         role="tab"
                         :aria-selected="activeTab === 'ofertas'"
@@ -283,7 +317,7 @@ const jsonLd = computed(() => {
                     <button
                         type="button"
                         @click="activeTab = 'estudiantes'"
-                        class="px-5 py-3 rounded-2xl text-sm font-extrabold transition-all flex items-center gap-2"
+                        class="px-5 py-3 rounded-2xl text-sm font-extrabold transition-all flex items-center gap-2 cursor-pointer"
                         :class="activeTab === 'estudiantes' ? 'bg-blue-700 text-white shadow-md' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'"
                         role="tab"
                         :aria-selected="activeTab === 'estudiantes'"
@@ -292,6 +326,20 @@ const jsonLd = computed(() => {
                         <span>Perfiles de Egresados y Estudiantes</span>
                         <span class="text-xs px-2 py-0.5 rounded-full" :class="activeTab === 'estudiantes' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'">
                             {{ graduates.length }}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        @click="activeTab = 'casos-exito'"
+                        class="px-5 py-3 rounded-2xl text-sm font-extrabold transition-all flex items-center gap-2 cursor-pointer"
+                        :class="activeTab === 'casos-exito' ? 'bg-blue-700 text-white shadow-md' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'"
+                        role="tab"
+                        :aria-selected="activeTab === 'casos-exito'"
+                    >
+                        <i class="bi bi-trophy-fill"></i>
+                        <span>Casos de Éxito</span>
+                        <span class="text-xs px-2 py-0.5 rounded-full" :class="activeTab === 'casos-exito' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'">
+                            {{ successStories.length }}
                         </span>
                     </button>
                 </nav>
@@ -604,6 +652,170 @@ const jsonLd = computed(() => {
                 </div>
             </section>
         </div>
+        <!-- TAB CONTENT 3: CASOS DE ÉXITO -->
+        <div v-show="activeTab === 'casos-exito'" id="casos-exito" class="py-12 md:py-16 bg-slate-50/70">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <!-- Section Header -->
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+                    <div>
+                        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+                            <i class="bi bi-trophy-fill"></i>
+                            Orgullo Institucional
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                            Casos de Éxito de Nuestros Estudiantes y Egresados
+                        </h2>
+                        <p class="text-slate-600 text-sm sm:text-base mt-2 max-w-2xl">
+                            Conoce las historias de superación, inserción laboral, liderazgo y emprendimiento de quienes se formaron en el IESTP FVC.
+                        </p>
+                    </div>
+
+                    <!-- Search & Program Filters -->
+                    <div class="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+                        <div class="relative flex-1 sm:w-64">
+                            <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input
+                                v-model="storySearch"
+                                type="text"
+                                placeholder="Buscar por nombre, empresa o título..."
+                                class="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none shadow-sm"
+                            />
+                        </div>
+                        <select
+                            v-model="storyProgramFilter"
+                            class="px-4 py-2.5 text-sm font-semibold bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-none shadow-sm cursor-pointer sm:max-w-[230px]"
+                        >
+                            <option value="">Todas las carreras</option>
+                            <option v-for="prog in studyPrograms" :key="prog.id" :value="prog.id">
+                                {{ prog.name }}
+                            </option>
+                        </select>
+                        <button
+                            v-if="storySearch || storyProgramFilter"
+                            type="button"
+                            @click="storySearch = ''; storyProgramFilter = ''"
+                            class="px-4 py-2.5 text-xs font-bold text-slate-600 hover:text-rose-600 bg-white border border-slate-200 rounded-xl shadow-sm transition-colors cursor-pointer"
+                        >
+                            Limpiar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Blog-Style Grid -->
+                <div v-if="filteredSuccessStories.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+                    <Link
+                        v-for="story in filteredSuccessStories"
+                        :key="story.id"
+                        :href="route('success-stories.show', story.slug)"
+                        class="group bg-white rounded-3xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                    >
+                        <!-- Cover Image -->
+                        <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                            <img
+                                v-if="story.cover_image_url"
+                                :src="story.cover_image_url"
+                                :alt="story.title"
+                                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            />
+                            <div
+                                v-else
+                                class="w-full h-full bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 flex items-center justify-center"
+                            >
+                                <i class="bi bi-trophy-fill text-white/30 text-5xl"></i>
+                            </div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/10 to-transparent"></div>
+
+                            <!-- Badges -->
+                            <div class="absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between gap-2">
+                                <span
+                                    v-if="story.study_program?.name"
+                                    class="px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm text-blue-800 text-[11px] font-extrabold shadow-sm line-clamp-1 max-w-[72%]"
+                                >
+                                    {{ story.study_program.name }}
+                                </span>
+                                <span
+                                    v-if="story.is_featured"
+                                    class="ml-auto px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 text-[11px] font-black shadow-sm inline-flex items-center gap-1 shrink-0"
+                                >
+                                    <i class="bi bi-star-fill text-[10px]"></i>
+                                    Destacado
+                                </span>
+                            </div>
+
+                            <!-- Bottom Overlay Meta -->
+                            <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white text-xs font-semibold">
+                                <span class="inline-flex items-center gap-1.5 truncate">
+                                    <i class="bi bi-person-badge-fill text-amber-300"></i>
+                                    <span class="truncate">{{ story.student_name }}</span>
+                                </span>
+                                <span
+                                    v-if="story.images?.length > 1"
+                                    class="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-sm text-[11px] font-bold shrink-0 ml-2"
+                                >
+                                    <i class="bi bi-images mr-1"></i>{{ story.images.length }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Card Content -->
+                        <div class="p-6 flex-1 flex flex-col">
+                            <div class="flex items-center gap-3 text-xs text-slate-500 font-semibold mb-3">
+                                <span class="inline-flex items-center gap-1">
+                                    <i class="bi bi-calendar3 text-blue-600"></i>
+                                    {{ story.formatted_date }}
+                                </span>
+                                <span>·</span>
+                                <span class="inline-flex items-center gap-1">
+                                    <i class="bi bi-clock text-blue-600"></i>
+                                    {{ story.reading_time }}
+                                </span>
+                                <template v-if="story.graduation_year">
+                                    <span>·</span>
+                                    <span class="text-blue-700 font-bold">Prom. {{ story.graduation_year }}</span>
+                                </template>
+                            </div>
+
+                            <h3 class="text-lg font-black text-slate-900 group-hover:text-blue-700 transition-colors line-clamp-2 mb-2">
+                                {{ story.title }}
+                            </h3>
+
+                            <p
+                                v-if="story.current_position || story.company"
+                                class="text-xs font-bold text-indigo-700 mb-3 flex items-center gap-1.5"
+                            >
+                                <i class="bi bi-award-fill text-amber-500"></i>
+                                <span>{{ [story.current_position, story.company].filter(Boolean).join(' en ') }}</span>
+                            </p>
+
+                            <p class="text-sm text-slate-600 line-clamp-3 leading-relaxed flex-1">
+                                {{ story.excerpt_text }}
+                            </p>
+
+                            <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-blue-700">
+                                <span>Leer historia completa</span>
+                                <span class="w-8 h-8 rounded-full bg-blue-50 group-hover:bg-blue-700 text-blue-700 group-hover:text-white flex items-center justify-center transition-all">
+                                    <i class="bi bi-arrow-right transition-transform group-hover:translate-x-0.5"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </Link>
+                </div>
+
+                <!-- Empty State -->
+                <div v-else class="bg-white rounded-3xl border border-slate-200/80 p-12 text-center shadow-sm">
+                    <div class="w-16 h-16 rounded-2xl bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-4 text-3xl">
+                        <i class="bi bi-trophy"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-slate-900">
+                        {{ storySearch || storyProgramFilter ? 'No hay historias que coincidan con tu búsqueda' : 'Próximamente más Casos de Éxito' }}
+                    </h3>
+                    <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
+                        {{ storySearch || storyProgramFilter ? 'Prueba cambiando los filtros o el término de búsqueda.' : 'Estamos recopilando las trayectorias destacadas de nuestros estudiantes y egresados.' }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
         <!-- JOB DETAIL MODAL -->
         <div v-if="selectedJob" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
             <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto relative">

@@ -100,6 +100,10 @@ const transparencyOpen = ref(
     currentUrl.value.includes('/admin-licenciamiento') ||
     currentUrl.value.includes('/admin-inversiones')
 );
+const worksOpen = ref(
+    currentUrl.value.includes('/admin-trabajos') ||
+    currentUrl.value.includes('/admin-casos-exito')
+);
 
 const isCalendarActive      = computed(() => isRouteActive('/admin-exams') || isRouteActive('/admin-matriculas') || isRouteActive('/admin-scholarships'));
 const isDocsActive          = computed(() => isRouteActive('/admin-tupa') || isRouteActive('/admin-documentos'));
@@ -107,6 +111,7 @@ const isPeopleActive        = computed(() => isRouteActive('/admin-usuarios') ||
 const isCompanyActive       = computed(() => isRouteActive('/admin-empresa') || isRouteActive('/admin-carrusel') || isRouteActive('/admin-historia') || isRouteActive('/admin-socios') || isRouteActive('/admin-enlaces') || isRouteActive('/admin-areas'));
 const isProgramsActive      = computed(() => isRouteActive('/admin-programas') || isRouteActive('/admin-certificados') || isRouteActive('/admin-cursos') || isRouteActive('/admin-modulos') || isRouteActive('/admin-itinerarios'));
 const isTransparencyActive  = computed(() => isRouteActive('/admin-reclamos') || isRouteActive('/admin-estadisticas') || isRouteActive('/admin-titulos') || isRouteActive('/admin-licenciamiento') || isRouteActive('/admin-inversiones'));
+const isWorksActive         = computed(() => isRouteActive('/admin-trabajos') || isRouteActive('/admin-casos-exito'));
 
 // Close mobile sidebar on page navigation & auto-expand active accordion
 watch(() => page.url, (newUrl) => {
@@ -130,6 +135,9 @@ watch(() => page.url, (newUrl) => {
     }
     if (newUrl.includes('/admin-reclamos') || newUrl.includes('/admin-estadisticas') || newUrl.includes('/admin-titulos') || newUrl.includes('/admin-licenciamiento') || newUrl.includes('/admin-inversiones')) {
         transparencyOpen.value = true;
+    }
+    if (newUrl.includes('/admin-trabajos') || newUrl.includes('/admin-casos-exito')) {
+        worksOpen.value = true;
     }
 });
 
@@ -577,19 +585,40 @@ const logout = () => {
                                  class="absolute right-3.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-purple-400 shadow-lg shadow-purple-400/50"></div>
                         </Link>
 
-                        <!-- ── ENLACE: Bolsa de Trabajo ── -->
-                        <Link :href="route('admin.works.index')"
-                              class="flex items-center px-3.5 py-3 rounded-xl transition-all duration-200 group relative overflow-hidden"
-                              :class="isRouteActive('/admin-trabajos') ? 'bg-gradient-to-r from-purple-600/25 to-indigo-600/25 text-white shadow-lg shadow-purple-900/20' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'"
-                              title="Bolsa de Trabajo">
-                            <div class="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-purple-500 to-indigo-600 rounded-r-md transition-all duration-200"
-                                 :class="isRouteActive('/admin-trabajos') ? 'scale-y-100' : 'scale-y-0 group-hover:scale-y-75'"></div>
-                            <i class="bi bi-briefcase text-lg transition-transform group-hover:scale-110"
-                               :class="isRouteActive('/admin-trabajos') ? 'text-purple-400' : 'text-slate-400 group-hover:text-purple-400'"></i>
-                            <span v-show="sidebarOpen" class="ml-3 text-sm font-medium whitespace-nowrap">Bolsa de Trabajo</span>
-                            <div v-if="isRouteActive('/admin-trabajos')"
-                                 class="absolute right-3.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-purple-400 shadow-lg shadow-purple-400/50"></div>
-                        </Link>
+                        <!-- ── DESPLEGABLE: Bolsa de Trabajo ── -->
+                        <div class="space-y-1">
+                            <button @click="!sidebarOpen ? (sidebarOpen = true, worksOpen = true) : (worksOpen = !worksOpen)"
+                                    type="button"
+                                    class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition-all duration-200 group relative overflow-hidden cursor-pointer"
+                                    :class="isWorksActive ? 'bg-gradient-to-r from-purple-600/25 to-indigo-600/25 text-white shadow-lg shadow-purple-900/20' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'"
+                                    title="Bolsa de Trabajo">
+                                <div class="flex items-center min-w-0">
+                                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-purple-500 to-indigo-600 rounded-r-md transition-all duration-200"
+                                         :class="isWorksActive ? 'scale-y-100' : 'scale-y-0 group-hover:scale-y-75'"></div>
+                                    <i class="bi bi-briefcase text-lg transition-transform group-hover:scale-110"
+                                       :class="isWorksActive ? 'text-purple-400' : 'text-slate-400 group-hover:text-purple-400'"></i>
+                                    <span v-show="sidebarOpen" class="ml-3 text-sm font-medium whitespace-nowrap">Bolsa de Trabajo</span>
+                                </div>
+                                <i v-show="sidebarOpen"
+                                   class="bi bi-chevron-down text-xs transition-transform duration-200"
+                                   :class="worksOpen ? 'rotate-180 text-purple-400' : 'text-slate-500'"></i>
+                            </button>
+
+                            <div v-show="sidebarOpen && worksOpen" class="pl-4 space-y-1 border-l border-slate-800 ml-5 mt-1">
+                                <Link :href="route('admin.works.index')"
+                                      class="flex items-center px-3 py-2 rounded-lg text-xs font-medium transition-colors gap-2.5"
+                                      :class="isRouteActive('/admin-trabajos') ? 'text-white bg-purple-600/20 border-l-2 border-purple-500' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">
+                                    <i class="bi bi-briefcase-fill text-xs" :class="isRouteActive('/admin-trabajos') ? 'text-purple-400' : ''"></i>
+                                    <span>Ofertas Laborales</span>
+                                </Link>
+                                <Link :href="route('admin.success-stories.index')"
+                                      class="flex items-center px-3 py-2 rounded-lg text-xs font-medium transition-colors gap-2.5"
+                                      :class="isRouteActive('/admin-casos-exito') ? 'text-white bg-purple-600/20 border-l-2 border-purple-500' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">
+                                    <i class="bi bi-trophy-fill text-xs" :class="isRouteActive('/admin-casos-exito') ? 'text-purple-400' : ''"></i>
+                                    <span>Casos de Éxito</span>
+                                </Link>
+                            </div>
+                        </div>
 
                         <!-- ── ENLACE: Roles del sistema ── -->
                         <Link :href="route('admin.roles.index')"

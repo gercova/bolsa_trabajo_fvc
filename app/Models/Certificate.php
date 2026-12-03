@@ -64,6 +64,7 @@ class Certificate extends Model
         'formatted_issue_date',
         'topics_list',
         'english_modules_data',
+        'is_technical_week_network_admin',
     ];
 
     /**
@@ -234,6 +235,94 @@ class Certificate extends Model
 
         return in_array($certType, ['ingles', 'basic_english', 'english'], true)
             || in_array($courseCertType, ['ingles', 'basic_english', 'english'], true);
+    }
+
+    /**
+     * Check if this certificate belongs to "SEMANA TÉCNICA: ADMINISTRACIÓN DE REDES Y COMUNICACIONES".
+     */
+    public function isTechnicalWeekNetworkAdmin(): bool
+    {
+        if ($this->isBasicEnglish() || $this->isSmartOffice()) {
+            return false;
+        }
+
+        $courseName = mb_strtolower($this->course?->name ?? '', 'UTF-8');
+        $eventName = mb_strtolower($this->event_name ?? '', 'UTF-8');
+        $desc = mb_strtolower($this->description ?? '', 'UTF-8');
+        $combined = $courseName.' '.$eventName.' '.$desc;
+
+        $isTechnicalWeek = str_contains($combined, 'semana técnica')
+            || str_contains($combined, 'semana tecnica')
+            || str_contains($combined, 'technical week');
+
+        if (! $isTechnicalWeek) {
+            return false;
+        }
+
+        $programName = mb_strtolower($this->studyProgram?->name ?? $this->course?->studyProgram?->name ?? '', 'UTF-8');
+
+        return str_contains($combined, 'redes y comunicaciones')
+            || str_contains($combined, 'network and communications')
+            || str_contains($programName, 'redes y comunicaciones');
+    }
+
+    public function getIsTechnicalWeekNetworkAdminAttribute(): bool
+    {
+        return $this->isTechnicalWeekNetworkAdmin();
+    }
+
+    /**
+     * Resolve an official certificate asset to an inline Base64 data URI for reliable printing.
+     */
+    public static function resolveCertificateAssetDataUri(string $relativePath): string
+    {
+        $clean = ltrim($relativePath, '/');
+        $fullPath = public_path($clean);
+
+        if (is_file($fullPath) && is_readable($fullPath)) {
+            $mime = mime_content_type($fullPath) ?: 'image/png';
+            $contents = file_get_contents($fullPath);
+            if ($contents !== false) {
+                return 'data:'.$mime.';base64,'.base64_encode($contents);
+            }
+        }
+
+        return asset($clean);
+    }
+
+    /**
+     * Signatory blocks (Director General & Program Coordinator) with official seals and handwritten signatures.
+     *
+     * @return array<int, array{role_key: string, name: string, title: string, institution: string, seal_src: string, signature_src: string, seal_url: string, signature_url: string}>
+     */
+    public function getSignatoriesData(): array
+    {
+        if (! $this->isTechnicalWeekNetworkAdmin()) {
+            return [];
+        }
+
+        return [
+            [
+                'role_key' => 'director',
+                'name' => 'Mg. Teodorico Ganoza Medina',
+                'title' => 'DIRECTOR GENERAL',
+                'institution' => 'I.E.S.T.P. “F.V.C”',
+                'seal_src' => self::resolveCertificateAssetDataUri('images/certificates/director_seal.png'),
+                'signature_src' => self::resolveCertificateAssetDataUri('images/certificates/director_signature.png'),
+                'seal_url' => asset('images/certificates/director_seal.png'),
+                'signature_url' => asset('images/certificates/director_signature.png'),
+            ],
+            [
+                'role_key' => 'coordinator',
+                'name' => 'Mg. Leyber Panduro Alvarado',
+                'title' => 'COORDINADOR DE ADM. DE REDES Y COMUN',
+                'institution' => 'I.E.S.T.P “F.V.C”',
+                'seal_src' => self::resolveCertificateAssetDataUri('images/certificates/coordinator_seal.png'),
+                'signature_src' => self::resolveCertificateAssetDataUri('images/certificates/coordinator_signature.png'),
+                'seal_url' => asset('images/certificates/coordinator_seal.png'),
+                'signature_url' => asset('images/certificates/coordinator_signature.png'),
+            ],
+        ];
     }
 
     /**

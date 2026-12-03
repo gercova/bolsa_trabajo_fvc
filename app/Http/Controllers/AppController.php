@@ -1101,7 +1101,7 @@ class AppController extends Controller
     /**
      * Public print/view view for official verifiable certificates.
      */
-    public function printCertificate(string $certificate_code): Response|View
+    public function printCertificate(Request $request, string $certificate_code): Response|View
     {
         $certificate = Certificate::with([
             'user',
@@ -1120,11 +1120,13 @@ class AppController extends Controller
             ->firstOrFail();
 
         $enterprise = Enterprise::first() ?? Enterprise::getDefault();
+        $includeSignatures = $request->has('include_signatures') ? $request->boolean('include_signatures') : true;
+        $signatories = $certificate->getSignatoriesData();
 
-        if (request()->header('X-Inertia') || request()->query('spa') || request()->query('view') === 'inertia') {
-            return Inertia::render('Certificates/PrintCertificate', compact('certificate', 'enterprise'));
+        if ($request->header('X-Inertia') || $request->query('spa') || $request->query('view') === 'inertia') {
+            return Inertia::render('Certificates/PrintCertificate', compact('certificate', 'enterprise', 'includeSignatures', 'signatories'));
         }
 
-        return view('admin.certificates.print', compact('certificate', 'enterprise'));
+        return view('admin.certificates.print', compact('certificate', 'enterprise', 'includeSignatures'));
     }
 }

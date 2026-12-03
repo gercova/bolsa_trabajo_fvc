@@ -1447,4 +1447,136 @@ class CertificateFormatAndValidationTest extends TestCase
             ->where('certificate.id', $cert->id)
         );
     }
+
+    public function test_technical_week_network_admin_certificate_includes_director_and_coordinator_signatures_and_seals_by_default(): void
+    {
+        $this->assertTrue($this->certificate->isTechnicalWeekNetworkAdmin());
+        $signatories = $this->certificate->getSignatoriesData();
+        $this->assertCount(2, $signatories);
+        $this->assertSame('Mg. Teodorico Ganoza Medina', $signatories[0]['name']);
+        $this->assertSame('DIRECTOR GENERAL', $signatories[0]['title']);
+        $this->assertSame('Mg. Leyber Panduro Alvarado', $signatories[1]['name']);
+        $this->assertSame('COORDINADOR DE ADM. DE REDES Y COMUN', $signatories[1]['title']);
+
+        foreach (['director_seal.png', 'director_signature.png', 'coordinator_seal.png', 'coordinator_signature.png'] as $asset) {
+            $this->assertFileExists(public_path('images/certificates/'.$asset));
+        }
+
+        // 1. Admin single certificate print view
+        $singleResponse = $this->actingAs($this->adminUser)
+            ->get(route('admin.certificates.print', $this->certificate));
+        $singleResponse->assertStatus(200)
+            ->assertSee('Mg. Teodorico Ganoza Medina', false)
+            ->assertSee('DIRECTOR GENERAL', false)
+            ->assertSee('Mg. Leyber Panduro Alvarado', false)
+            ->assertSee('COORDINADOR DE ADM. DE REDES Y COMUN', false)
+            ->assertSee('Firmas y Sellos', false)
+            ->assertSee('data-cert-signatures', false);
+        $this->assertStringNotContainsString('body class="hide-signatures"', $singleResponse->getContent());
+
+        // 2. Admin bulk PDF export view
+        $bulkResponse = $this->actingAs($this->adminUser)
+            ->get(route('admin.certificates.bulk-export-pdf', [
+                'scope' => 'courses',
+                'course_ids' => [$this->certificate->course_id],
+                'auto_print' => 0,
+            ]));
+        $bulkResponse->assertStatus(200)
+            ->assertSee('Mg. Teodorico Ganoza Medina', false)
+            ->assertSee('Mg. Leyber Panduro Alvarado', false)
+            ->assertSee('Firmas y Sellos', false);
+
+        // 3. Public certificate print view & Inertia view
+        $publicPrint = $this->get(route('validar-certificado.print', $this->certificate->certificate_code));
+        $publicPrint->assertStatus(200)
+            ->assertSee('Mg. Teodorico Ganoza Medina', false)
+            ->assertSee('Mg. Leyber Panduro Alvarado', false);
+
+        $inertiaPrint = $this->get(route('validar-certificado.print', [
+            'certificate_code' => $this->certificate->certificate_code,
+            'view' => 'inertia',
+        ]));
+        $inertiaPrint->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Certificates/PrintCertificate')
+                ->where('includeSignatures', true)
+                ->where('certificate.is_technical_week_network_admin', true)
+                ->has('signatories', 2)
+            );
+    }
+
+    public function test_technical_week_network_admin_signatures_are_optional_via_include_signatures_parameter(): void
+    {
+        $singleHidden = $this->actingAs($this->adminUser)
+            ->get(route('admin.certificates.print', [
+                'certificate' => $this->certificate->id,
+                'include_signatures' => 0,
+            ]));
+        $singleHidden->assertStatus(200)
+            ->assertSee('hide-signatures', false)
+            ->assertSee('display: none;', false)
+            ->assertSee('Firmas y Sellos', false);
+
+        $bulkHidden = $this->actingAs($this->adminUser)
+            ->get(route('admin.certificates.bulk-export-pdf', [
+                'scope' => 'courses',
+                'course_ids' => [$this->certificate->course_id],
+                'include_signatures' => 0,
+                'auto_print' => 0,
+            ]));
+        $bulkHidden->assertStatus(200)
+            ->assertSee('hide-signatures', false)
+            ->assertSee('display: none;', false);
+
+        $inertiaHidden = $this->get(route('validar-certificado.print', [
+            'certificate_code' => $this->certificate->certificate_code,
+            'include_signatures' => 0,
+            'view' => 'inertia',
+        ]));
+        $inertiaHidden->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Certificates/PrintCertificate')
+                ->where('includeSignatures', false)
+                ->has('signatories', 2)
+            );
+    }
+
+    public function test_other_courses_do_not_receive_technical_week_network_admin_signatures(): void
+    {
+        $otherCourse = Course::create([
+            'name' => 'CURSO DE CONTABILIDAD GUBERNAMENTAL 2026',
+            'certificate_type' => 'capacitacion',
+            'study_program_id' => $this->certificate->study_program_id,
+            'event_name' => 'Capacitación Contable 2026',
+            'is_active' => true,
+        ]);
+
+        $otherCert = Certificate::create([
+            'user_id' => $this->certificate->user_id,
+            'course_id' => $otherCourse->id,
+            'certificate_type' => 'capacitacion',
+            'participation_type' => 'ASISTENTE',
+            'event_name' => 'Capacitación Contable 2026',
+            'study_program_id' => $this->certificate->study_program_id,
+            'certificate_code' => '999-2026-OTHER-TEST',
+            'issue_date' => '2026-09-30',
+            'is_active' => true,
+        ]);
+
+        try {
+            $this->assertFalse($otherCert->isTechnicalWeekNetworkAdmin());
+            $this->assertEmpty($otherCert->getSignatoriesData());
+
+            $response = $this->actingAs($this->adminUser)
+                ->get(route('admin.certificates.print', $otherCert));
+
+            $response->assertStatus(200)
+                ->assertDontSee('class="cert-signatures-group"', false)
+                ->assertDontSee('Mg. Teodorico Ganoza Medina', false)
+                ->assertDontSee('Mg. Leyber Panduro Alvarado', false);
+        } finally {
+            $otherCert->delete();
+            $otherCourse->delete();
+        }
+    }
 }

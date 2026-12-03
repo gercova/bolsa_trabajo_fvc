@@ -1286,9 +1286,10 @@
             text-align: center;
         }
     </style>
+    @include('admin.certificates.partials.signatures-styles')
 </head>
 
-<body class="{{ $faces === 'front' ? 'print-front-only' : ($faces === 'back' ? 'print-back-only' : '') }}">
+<body class="{{ $faces === 'front' ? 'print-front-only' : ($faces === 'back' ? 'print-back-only' : '') }} {{ !($includeSignatures ?? true) ? 'hide-signatures' : '' }}">
 
     <!-- Floating Toolbar for Screen View -->
     <header class="toolbar no-print">
@@ -1299,6 +1300,13 @@
             <span class="toolbar-code">EXPORTACIÓN MASIVA PDF</span>
         </div>
         <div class="toolbar-actions">
+            @if ($certificates->contains(fn ($c) => $c->isTechnicalWeekNetworkAdmin()))
+                <label class="sig-toolbar-toggle no-print" title="Incluir u omitir firmas y sellos oficiales en certificados de Semana Técnica">
+                    <input type="checkbox" {{ ($includeSignatures ?? true) ? 'checked' : '' }}
+                        onchange="toggleCertSignatures(this.checked)">
+                    <span>Firmas y Sellos</span>
+                </label>
+            @endif
             <div class="view-switch-group no-print">
                 <button type="button" class="btn btn-tab {{ $faces === 'all' ? 'active' : '' }}"
                     onclick="switchCertView('all', this)">Ambas Caras</button>
@@ -1916,8 +1924,11 @@
                             </div>
                         </div>
                     </div>
-                    <!-- ── Bottom Area: QR in Bottom-Right Corner & Certificate Code ── -->
+                    <!-- ── Bottom Area: Signatories, QR in Bottom-Right Corner & Certificate Code ── -->
                     <footer class="cert-bottom-bar">
+                        <div class="cert-signatures-slot">
+                            @include('admin.certificates.partials.signatures', ['certificate' => $certificate, 'includeSignatures' => $includeSignatures ?? true])
+                        </div>
                         <div class="qr-corner-container">
                             <a href="{{ $certificate->validation_url }}" target="_blank"
                                 class="qr-svg-wrapper block" style="text-decoration: none; color: inherit;"
@@ -1953,6 +1964,13 @@
                 frontSheets.forEach(el => el.style.display = 'flex');
                 backSheets.forEach(el => el.style.display = 'flex');
             }
+        }
+
+        function toggleCertSignatures(include) {
+            document.body.classList.toggle('hide-signatures', !include);
+            document.querySelectorAll('[data-cert-signatures]').forEach(function (el) {
+                el.style.display = include ? 'flex' : 'none';
+            });
         }
 
         @if (!empty($autoPrint))

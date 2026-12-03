@@ -232,7 +232,7 @@ class CertificateController extends Controller
     /**
      * Display the official printable certificate document with QR validation.
      */
-    public function print(Certificate $certificate): View
+    public function print(Request $request, Certificate $certificate): View
     {
         $certificate->load([
             'user',
@@ -245,8 +245,9 @@ class CertificateController extends Controller
         ]);
 
         $enterprise = Enterprise::first() ?? Enterprise::getDefault();
+        $includeSignatures = $request->has('include_signatures') ? $request->boolean('include_signatures') : true;
 
-        return view('admin.certificates.print', compact('certificate', 'enterprise'));
+        return view('admin.certificates.print', compact('certificate', 'enterprise', 'includeSignatures'));
     }
 
     /**
@@ -347,8 +348,9 @@ class CertificateController extends Controller
         $enterprise = Enterprise::first() ?? Enterprise::getDefault();
         $faces = $request->input('faces', 'all');
         $autoPrint = $request->boolean('auto_print', true);
+        $includeSignatures = $request->has('include_signatures') ? $request->boolean('include_signatures') : true;
 
-        return view('admin.certificates.bulk-print', compact('certificates', 'enterprise', 'faces', 'autoPrint'));
+        return view('admin.certificates.bulk-print', compact('certificates', 'enterprise', 'faces', 'autoPrint', 'includeSignatures'));
     }
 
     /**

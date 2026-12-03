@@ -11,9 +11,18 @@ const props = defineProps({
         type: Object,
         default: () => ({}),
     },
+    includeSignatures: {
+        type: Boolean,
+        default: true,
+    },
+    signatories: {
+        type: Array,
+        default: () => [],
+    },
 });
 
 const activeView = ref('both'); // 'both', 'front', 'back'
+const showSignatures = ref(props.includeSignatures);
 
 const isBasicEnglish = computed(() => {
     const cert = props.certificate;
@@ -88,6 +97,14 @@ const goBack = () => {
                 </button>
             </div>
             <div class="toolbar-actions flex items-center gap-2">
+                <label
+                    v-if="certificate.is_technical_week_network_admin && signatories.length > 0"
+                    class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-slate-100 cursor-pointer select-none"
+                    title="Incluir u omitir firmas y sellos oficiales"
+                >
+                    <input type="checkbox" v-model="showSignatures" class="rounded accent-amber-400 cursor-pointer" />
+                    <span>Firmas y Sellos</span>
+                </label>
                 <Link :href="route('validar-certificado', { certificate_code: certificate.certificate_code })"
                     class="btn btn-secondary">
                     <i class="bi bi-shield-check"></i>
@@ -349,12 +366,39 @@ const goBack = () => {
                             </ul>
                         </div>
                     </div>
-                    <!-- Bottom Bar: QR and Certificate Code -->
-                    <footer class="cert-bottom-bar flex items-center justify-between border-t border-slate-200 pt-3 mt-4">
-                        <div class="text-[10px] text-slate-400">
+                    <!-- Bottom Bar: Signatories (Optional), QR and Certificate Code -->
+                    <footer class="cert-bottom-bar flex items-end justify-between border-t border-slate-200 pt-3 mt-4 gap-4">
+                        <div
+                            v-if="certificate.is_technical_week_network_admin && showSignatures && signatories.length > 0"
+                            class="cert-signatures-group flex-1 flex items-end justify-center gap-6 pl-12 pr-2"
+                        >
+                            <div
+                                v-for="sig in signatories"
+                                :key="sig.role_key"
+                                class="inline-flex items-end gap-1.5"
+                            >
+                                <img
+                                    :src="sig.seal_src || sig.seal_url"
+                                    :alt="`Sello ${sig.title}`"
+                                    class="w-16 h-16 object-contain shrink-0"
+                                />
+                                <div class="relative border-t border-dotted border-slate-800 w-36 pt-1 text-center shrink-0">
+                                    <img
+                                        :src="sig.signature_src || sig.signature_url"
+                                        :alt="`Firma ${sig.name}`"
+                                        class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none"
+                                        :class="sig.role_key === 'coordinator' ? 'h-16 -mb-4' : 'h-12 -mb-1'"
+                                    />
+                                    <div class="font-serif italic font-bold text-[10.5px] leading-tight text-slate-900 whitespace-nowrap">{{ sig.name }}</div>
+                                    <div class="font-bold text-[7.5px] leading-tight text-slate-800 uppercase whitespace-nowrap mt-0.5">{{ sig.title }}</div>
+                                    <div class="font-semibold text-[7.5px] leading-tight text-slate-800 whitespace-nowrap">{{ sig.institution }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else class="text-[10px] text-slate-400">
                             Registro Oficial IESTP FVC • R.M. N° 0450-1997-ED
                         </div>
-                        <div class="qr-corner-container flex items-center gap-3">
+                        <div class="qr-corner-container flex items-center gap-3 shrink-0">
                             <span class="cert-serial-code font-mono text-xs font-extrabold text-slate-700">{{ certificate.certificate_code }}</span>
                             <div class="w-16 h-16 bg-white border border-slate-200 rounded p-0.5">
                                 <div v-if="certificate.qr_code_svg" class="w-full h-full [&>svg]:w-full [&>svg]:h-full" v-html="certificate.qr_code_svg"></div>

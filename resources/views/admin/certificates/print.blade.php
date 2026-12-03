@@ -1294,8 +1294,9 @@
             text-align: center;
         }
     </style>
+    @include('admin.certificates.partials.signatures-styles')
 </head>
-<body>
+<body class="{{ !($includeSignatures ?? true) ? 'hide-signatures' : '' }}">
     <!-- Floating Toolbar for Screen View -->
     <header class="toolbar no-print">
         <div class="toolbar-info">
@@ -1311,6 +1312,13 @@
                     <button type="button" class="btn btn-tab" onclick="switchCertView('front', this)">Frente</button>
                     <button type="button" class="btn btn-tab" onclick="switchCertView('back', this)">Reverso</button>
                 </div>
+            @endif
+            @if ($certificate->isTechnicalWeekNetworkAdmin())
+                <label class="sig-toolbar-toggle no-print" title="Incluir u omitir firmas y sellos oficiales">
+                    <input type="checkbox" {{ ($includeSignatures ?? true) ? 'checked' : '' }}
+                        onchange="toggleCertSignatures(this.checked)">
+                    <span>Firmas y Sellos</span>
+                </label>
             @endif
             <a href="{{ $certificate->validation_url }}" target="_blank" class="btn btn-secondary">
                 <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1867,8 +1875,11 @@
                         </div>
                     </div>
                 </div>
-                <!-- ── Bottom Area: QR in Bottom-Right Corner & Certificate Code ── -->
+                <!-- ── Bottom Area: Signatories, QR in Bottom-Right Corner & Certificate Code ── -->
                 <footer class="cert-bottom-bar">
+                    <div class="cert-signatures-slot">
+                        @include('admin.certificates.partials.signatures', ['certificate' => $certificate, 'includeSignatures' => $includeSignatures ?? true])
+                    </div>
                     <div class="qr-corner-container">
                         <a href="{{ $certificate->validation_url }}" target="_blank" class="qr-svg-wrapper block"
                             style="text-decoration: none; color: inherit;"
@@ -1903,6 +1914,13 @@
                 if (front) front.style.display  = 'flex';
                 if (back) back.style.display    = 'flex';
             }
+        }
+
+        function toggleCertSignatures(include) {
+            document.body.classList.toggle('hide-signatures', !include);
+            document.querySelectorAll('[data-cert-signatures]').forEach(function (el) {
+                el.style.display = include ? 'flex' : 'none';
+            });
         }
     </script>
 </body>

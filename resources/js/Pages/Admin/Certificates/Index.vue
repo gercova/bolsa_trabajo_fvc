@@ -376,6 +376,7 @@ const pdfParticipationType = ref('all');
 const pdfOrderBy = ref('names_asc');
 const pdfDateFrom = ref('');
 const pdfDateTo = ref('');
+const pdfIncludeSignatures = ref(true);
 const isExportingBulkPdf = ref(false);
 
 const openBulkPdfModal = () => {
@@ -388,6 +389,7 @@ const openBulkPdfModal = () => {
     pdfOrderBy.value = 'names_asc';
     pdfDateFrom.value = '';
     pdfDateTo.value = '';
+    pdfIncludeSignatures.value = true;
     bulkPdfModalOpen.value = true;
 };
 
@@ -455,6 +457,7 @@ const submitBulkPdf = () => {
         params.append('modality', pdfModality.value || 'all');
         params.append('participation_type', pdfParticipationType.value || 'all');
         params.append('order_by', pdfOrderBy.value || 'names_asc');
+        params.append('include_signatures', pdfIncludeSignatures.value ? '1' : '0');
         params.append('auto_print', '1');
 
         if (pdfDateFrom.value) params.append('date_from', pdfDateFrom.value);
@@ -1886,6 +1889,24 @@ const toggleStatus = (cert) => {
                                     <p class="text-[11px] text-gray-500">Notas y temario</p>
                                 </label>
                             </div>
+                        </div>
+
+                        <!-- Optional Signatures & Official Seals Toggle -->
+                        <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/60 flex items-start gap-3">
+                            <input
+                                id="pdf-include-signatures"
+                                type="checkbox"
+                                v-model="pdfIncludeSignatures"
+                                class="mt-0.5 rounded text-rose-600 focus:ring-rose-500 cursor-pointer"
+                            />
+                            <label for="pdf-include-signatures" class="cursor-pointer space-y-0.5">
+                                <span class="block text-xs font-bold text-gray-900">
+                                    Incluir firmas y sellos oficiales (Director y Coordinador)
+                                </span>
+                                <span class="block text-[11px] text-gray-600 leading-snug">
+                                    Opcional para certificados de Semana Técnica: Administración de Redes y Comunicaciones. Desmárquelo si prefiere imprimir sin firmas digitales.
+                                </span>
+                            </label>
                         </div>
 
                         <!-- Modality, Condition & Order -->

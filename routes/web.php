@@ -153,6 +153,8 @@ Route::middleware(['auth'])->group(function () {
     // examenes, matrículas
     Route::prefix('admin-exams')->name('admin.exams.')->group(function () {
         Route::get('/', [AdmissionsController::class, 'index'])->name('index');
+        Route::get('/plantilla', [AdmissionsController::class, 'downloadTemplate'])->name('template');
+        Route::post('/importar', [AdmissionsController::class, 'import'])->name('import');
         Route::get('/crear-examen', [AdmissionsController::class, 'create'])->name('create');
         Route::post('/guardar', [AdmissionsController::class, 'store'])->name('store');
         Route::get('/editar-examen/{admission}', [AdmissionsController::class, 'edit'])->name('edit');
@@ -538,6 +540,8 @@ Route::middleware(['auth'])->group(function () {
     // Cronogramas de matrícula
     Route::prefix('admin-matriculas')->name('admin.enrollments.')->group(function () {
         Route::get('/', [EnrollmentScheduleController::class, 'index'])->name('index');
+        Route::get('/plantilla', [EnrollmentScheduleController::class, 'downloadTemplate'])->name('template');
+        Route::post('/importar', [EnrollmentScheduleController::class, 'import'])->name('import');
         Route::get('/crear', [EnrollmentScheduleController::class, 'create'])->name('create');
         Route::post('/guardar', [EnrollmentScheduleController::class, 'store'])->name('store');
         Route::get('/editar/{schedule}', [EnrollmentScheduleController::class, 'edit'])->name('edit');

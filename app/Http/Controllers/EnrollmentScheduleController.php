@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\EnrollmentScheduleTemplateExport;
+use App\Http\Requests\EnrollmentScheduleImportRequest;
 use App\Http\Requests\EnrollmentScheduleRequest;
+use App\Imports\EnrollmentScheduleImport;
 use App\Models\EnrollmentSchedule;
 use App\Models\StudyProgram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class EnrollmentScheduleController extends Controller
 {
@@ -127,5 +132,84 @@ class EnrollmentScheduleController extends Controller
         $schedule->update(['is_active' => ! $schedule->is_active]);
 
         return redirect()->back()->with('success', 'Estado del cronograma actualizado correctamente.');
+    }
+
+    /**
+     * Download an Excel template (.xlsx) for enrollment schedules import.
+     */
+    public function downloadTemplate(): BinaryFileResponse
+    {
+        return Excel::download(
+            new EnrollmentScheduleTemplateExport,
+            'plantilla-matriculas.xlsx',
+            \Maatwebsite\Excel\Excel::XLSX
+        );
+    }
+
+    /**
+     * Import enrollment schedules and per-program slots from an Excel (.xlsx/.xls) or CSV file.
+     */
+    public function import(EnrollmentScheduleImportRequest $request): RedirectResponse
+    {
+        $prevErrorHandler = set_error_handler(
+            function (int $errno, string $errstr) use (&$prevErrorHandler): bool {
+                if (str_contains($errstr, 'iconv') && str_contains($errstr, 'multibyte')) {
+                    return true;
+                }
+
+                if ($prevErrorHandler !== null) {
+                    return (bool) call_user_func($prevErrorHandler, $errno, $errstr);
+                }
+
+                return false;
+            }
+        );
+
+        try {
+            $importer = new EnrollmentScheduleImport;
+            Excel::import($importer, $request->file('file'));
+
+            $totalSaved = $importer->createdCount + $importer->updatedCount;
+
+            if ($totalSaved === 0) {
+                $firstError = $importer->errors[0] ?? 'No se encontraron cronogramas válidos para importar en el archivo.';
+
+                return redirect()
+                    ->route('admin.enrollments.index')
+                    ->withErrors(['file' => $firstError])
+                    ->with('error', $firstError)
+                    ->with('import_errors', array_slice($importer->errors, 0, 25));
+            }
+
+            $parts = [];
+            if ($importer->createdCount > 0) {
+                $parts[] = "{$importer->createdCount} cronograma(s) creado(s)";
+            }
+            if ($importer->updatedCount > 0) {
+                $parts[] = "{$importer->updatedCount} cronograma(s) actualizado(s)";
+            }
+            if ($importer->detailCount > 0) {
+                $parts[] = "{$importer->detailCount} detalle(s) de cupos por carrera";
+            }
+            if ($importer->skippedCount > 0) {
+                $parts[] = "{$importer->skippedCount} fila(s) omitida(s) por validación";
+            }
+
+            $message = 'Importación completada: '.implode(', ', $parts).'.';
+            $redirect = redirect()->route('admin.enrollments.index')->with('success', $message);
+
+            if (! empty($importer->errors)) {
+                $redirect = $redirect->with('import_errors', array_slice($importer->errors, 0, 25));
+            }
+
+            return $redirect;
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('admin.enrollments.index')
+                ->withErrors(['file' => 'Error al procesar el archivo: '.$e->getMessage()])
+                ->with('error', 'Error al procesar el archivo: '.$e->getMessage());
+        } finally {
+            restore_error_handler();
+        }
     }
 }

@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\AdmissionTemplateExport;
+use App\Http\Requests\AdmissionImportRequest;
 use App\Http\Requests\AdmissionRequest;
+use App\Imports\AdmissionImport;
 use App\Models\Admission;
 use App\Models\Area;
 use App\Models\Image;
@@ -13,6 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdmissionsController extends Controller
 {
@@ -251,5 +256,84 @@ class AdmissionsController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'Estado del examen de admisión actualizado correctamente');
+    }
+
+    /**
+     * Download an Excel template (.xlsx) for Admission Exams and CEPRE preparatory cycles.
+     */
+    public function downloadTemplate(): BinaryFileResponse
+    {
+        return Excel::download(
+            new AdmissionTemplateExport,
+            'plantilla-admision-cepre.xlsx',
+            \Maatwebsite\Excel\Excel::XLSX
+        );
+    }
+
+    /**
+     * Import Admission Exams and CEPRE cycles in bulk from an Excel (.xlsx/.xls) or CSV file.
+     */
+    public function import(AdmissionImportRequest $request): RedirectResponse
+    {
+        $prevErrorHandler = set_error_handler(
+            function (int $errno, string $errstr) use (&$prevErrorHandler): bool {
+                if (str_contains($errstr, 'iconv') && str_contains($errstr, 'multibyte')) {
+                    return true;
+                }
+
+                if ($prevErrorHandler !== null) {
+                    return (bool) call_user_func($prevErrorHandler, $errno, $errstr);
+                }
+
+                return false;
+            }
+        );
+
+        try {
+            $importer = new AdmissionImport($request->input('default_process'));
+            Excel::import($importer, $request->file('file'));
+
+            $totalSaved = $importer->createdCount + $importer->updatedCount;
+
+            if ($totalSaved === 0) {
+                $firstError = $importer->errors[0] ?? 'No se encontraron registros válidos para importar en el archivo.';
+
+                return redirect()
+                    ->route('admin.exams.index')
+                    ->withErrors(['file' => $firstError])
+                    ->with('error', $firstError)
+                    ->with('import_errors', array_slice($importer->errors, 0, 25));
+            }
+
+            $parts = [];
+            if ($importer->createdCount > 0) {
+                $parts[] = "{$importer->createdCount} convocatoria(s) creada(s)";
+            }
+            if ($importer->updatedCount > 0) {
+                $parts[] = "{$importer->updatedCount} convocatoria(s) actualizada(s)";
+            }
+            if ($importer->detailCount > 0) {
+                $parts[] = "{$importer->detailCount} detalle(s) de vacantes";
+            }
+            if ($importer->skippedCount > 0) {
+                $parts[] = "{$importer->skippedCount} fila(s) omitida(s) por validación";
+            }
+
+            $message = 'Importación completada: '.implode(', ', $parts).'.';
+            $redirect = redirect()->route('admin.exams.index')->with('success', $message);
+
+            if (! empty($importer->errors)) {
+                $redirect = $redirect->with('import_errors', array_slice($importer->errors, 0, 25));
+            }
+
+            return $redirect;
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('admin.exams.index')
+                ->withErrors(['file' => 'Error al procesar el archivo: '.$e->getMessage()])
+                ->with('error', 'Error al procesar el archivo: '.$e->getMessage());
+        } finally {
+            restore_error_handler();
+        }
     }
 }

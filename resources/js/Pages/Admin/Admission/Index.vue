@@ -1,7 +1,9 @@
 <script setup>
-import { ref, computed } from 'vue';
-import { Link, router, useForm } from '@inertiajs/vue3';
+import { ref, computed, watch } from 'vue';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+
+const page = usePage();
 
 const props = defineProps({
     cepreAdmissions: { type: Object, default: () => ({ data: [] }) },
@@ -119,6 +121,96 @@ const storageUrl = (path) => {
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
     return `/storage/${path.replace(/^\//, '')}`;
 };
+
+// Excel Import Modal & Validation Errors
+const showImportModal = ref(false);
+const importFileInput = ref(null);
+const importFileName = ref('');
+const clientFileError = ref('');
+const showImportErrors = ref(true);
+
+const importErrors = computed(() => page.props.flash?.import_errors || []);
+watch(importErrors, (val) => {
+    if (val && val.length > 0) {
+        showImportErrors.value = true;
+    }
+});
+
+const importForm = useForm({
+    file: null,
+    default_process: '',
+});
+
+const openImportModal = () => {
+    importForm.clearErrors();
+    clientFileError.value = '';
+    importForm.default_process = activeTab.value === 'cepre' ? 'cepre' : 'admisión';
+    showImportModal.value = true;
+};
+
+const closeImportModal = () => {
+    if (importForm.processing) return;
+    showImportModal.value = false;
+    importForm.reset();
+    importForm.clearErrors();
+    importFileName.value = '';
+    clientFileError.value = '';
+    if (importFileInput.value) {
+        importFileInput.value.value = '';
+    }
+};
+
+const handleImportFileChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    clientFileError.value = '';
+    importForm.clearErrors('file');
+
+    if (!file) {
+        importForm.file = null;
+        importFileName.value = '';
+        return;
+    }
+
+    const allowedExtensions = ['xlsx', 'xls', 'csv'];
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!allowedExtensions.includes(ext)) {
+        clientFileError.value = 'Formato no válido. Solo se permiten archivos .xlsx, .xls o .csv.';
+        importForm.file = null;
+        importFileName.value = '';
+        return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+        clientFileError.value = 'El archivo supera el límite máximo de 10 MB.';
+        importForm.file = null;
+        importFileName.value = '';
+        return;
+    }
+
+    importForm.file = file;
+    importFileName.value = file.name;
+};
+
+const submitImport = () => {
+    if (!importForm.file) {
+        clientFileError.value = 'Debe seleccionar un archivo Excel o CSV para continuar.';
+        return;
+    }
+
+    importForm.post(route('admin.exams.import'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            showImportModal.value = false;
+            importForm.reset();
+            importFileName.value = '';
+            clientFileError.value = '';
+            if (importFileInput.value) {
+                importFileInput.value.value = '';
+            }
+        },
+    });
+};
 </script>
 
 <template>
@@ -158,11 +250,37 @@ const storageUrl = (path) => {
                     </button>
                 </div>
 
-                <Link :href="route('admin.exams.create')"
-                      class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md shadow-purple-500/20 transition-all">
-                    <i class="bi bi-plus-circle-fill text-base"></i>
-                    <span>Nuevo Examen / Ciclo</span>
-                </Link>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button type="button"
+                            @click="openImportModal"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md shadow-emerald-600/20 transition-all cursor-pointer">
+                        <i class="bi bi-file-earmark-spreadsheet-fill text-base"></i>
+                        <span>Importar Excel</span>
+                    </button>
+
+                    <Link :href="route('admin.exams.create')"
+                          class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md shadow-purple-500/20 transition-all">
+                        <i class="bi bi-plus-circle-fill text-base"></i>
+                        <span>Nuevo Examen / Ciclo</span>
+                    </Link>
+                </div>
+            </div>
+
+            <!-- Row-level Excel validation errors -->
+            <div v-if="showImportErrors && importErrors.length > 0"
+                 class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-2 shadow-sm">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 text-amber-900 font-extrabold text-xs uppercase tracking-wider">
+                        <i class="bi bi-exclamation-octagon-fill text-amber-600 text-base"></i>
+                        <span>Observaciones de Validación en Importación Excel ({{ importErrors.length }})</span>
+                    </div>
+                    <button type="button" @click="showImportErrors = false" class="text-amber-700 hover:text-amber-900 p-1 cursor-pointer">
+                        <i class="bi bi-x-lg text-xs"></i>
+                    </button>
+                </div>
+                <ul class="list-disc pl-5 space-y-1 text-xs text-amber-900 max-h-44 overflow-y-auto">
+                    <li v-for="(err, idx) in importErrors" :key="idx">{{ err }}</li>
+                </ul>
             </div>
 
             <!-- ══ HERO BANNERS MANAGEMENT SECTION ══ -->
@@ -517,6 +635,119 @@ const storageUrl = (path) => {
                             Sí, Eliminar
                         </button>
                     </div>
+                </div>
+            </div>
+
+            <!-- ══ EXCEL IMPORT MODAL ══ -->
+            <div v-if="showImportModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 overflow-hidden">
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                                <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900">Importar Exámenes de Admisión y CEPRE</h3>
+                                <p class="text-xs text-slate-500">Carga masiva en Excel (.xlsx, .xls) o CSV (.csv)</p>
+                            </div>
+                        </div>
+                        <button type="button"
+                                @click="closeImportModal"
+                                :disabled="importForm.processing"
+                                class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">
+                            <i class="bi bi-x-lg text-sm"></i>
+                        </button>
+                    </div>
+
+                    <form @submit.prevent="submitImport" class="p-6 space-y-5">
+                        <!-- Template Download Banner -->
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="text-xs text-emerald-900 space-y-0.5">
+                                <p class="font-extrabold">¿Necesitas el formato oficial?</p>
+                                <p class="text-emerald-700">Descarga la plantilla Excel con ejemplos para Admisión, CEPRE y vacantes por carrera.</p>
+                            </div>
+                            <a :href="route('admin.exams.template')"
+                               class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition shrink-0">
+                                <i class="bi bi-download"></i>
+                                <span>Descargar Plantilla</span>
+                            </a>
+                        </div>
+
+                        <!-- Default process selector -->
+                        <div>
+                            <label for="default_process" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                Proceso por Defecto (si la columna Proceso está vacía)
+                            </label>
+                            <select id="default_process"
+                                    v-model="importForm.default_process"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <option value="">Requerir columna Proceso en cada fila</option>
+                                <option value="admisión">Examen de Admisión (admisión)</option>
+                                <option value="cepre">Curso Preparatorio (cepre)</option>
+                            </select>
+                            <p v-if="importForm.errors.default_process" class="text-xs text-rose-600 font-semibold mt-1">
+                                {{ importForm.errors.default_process }}
+                            </p>
+                        </div>
+
+                        <!-- File upload dropzone -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                Archivo Excel o CSV <span class="text-rose-500">*</span>
+                            </label>
+                            <label for="exams_import_file"
+                                   class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-2xl cursor-pointer transition-all group"
+                                   :class="(importForm.errors.file || clientFileError) ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300 bg-slate-50 hover:bg-emerald-50/60 hover:border-emerald-400'">
+                                <div v-if="!importFileName" class="flex flex-col items-center gap-1.5 px-4 text-center">
+                                    <i class="bi bi-cloud-arrow-up-fill text-3xl text-slate-400 group-hover:text-emerald-600 transition"></i>
+                                    <p class="text-xs text-slate-600 group-hover:text-emerald-700 font-medium">
+                                        Haz clic para seleccionar un archivo <span class="font-bold">.xlsx, .xls o .csv</span>
+                                    </p>
+                                    <p class="text-[11px] text-slate-400">Tamaño máximo: 10 MB</p>
+                                </div>
+                                <div v-else class="flex flex-col items-center gap-1 px-4 text-center">
+                                    <i class="bi bi-file-earmark-check-fill text-3xl text-emerald-600"></i>
+                                    <p class="text-xs font-bold text-emerald-800">{{ importFileName }}</p>
+                                    <p class="text-[11px] text-slate-400">Haz clic para cambiar el archivo</p>
+                                </div>
+                                <input id="exams_import_file"
+                                       ref="importFileInput"
+                                       type="file"
+                                       accept=".xlsx,.xls,.csv"
+                                       class="hidden"
+                                       @change="handleImportFileChange" />
+                            </label>
+                            <p v-if="importForm.errors.file || clientFileError" class="text-xs text-rose-600 font-semibold mt-1.5">
+                                {{ importForm.errors.file || clientFileError }}
+                            </p>
+                        </div>
+
+                        <!-- Validation Summary Box -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-[11px] text-blue-900 space-y-1 leading-relaxed">
+                            <p class="font-bold flex items-center gap-1.5">
+                                <i class="bi bi-shield-check text-blue-600"></i> Validaciones aplicadas automáticamente:
+                            </p>
+                            <p>• <strong>Campos obligatorios:</strong> Período, Proceso (<code>admisión</code> o <code>cepre</code>), Tipo (<code>ordinario</code> o <code>extraordinario</code>), Actividad, Fecha Examen, Fechas de Inscripción (<code>Fin >= Inicio</code>) y Costo Inscripción (&gt;= 0).</p>
+                            <p>• <strong>Cursos Preparatorios (CEPRE):</strong> Requieren obligatoriamente Costo Matrícula (&gt;= 0), Cuota Mensual (&gt;= 0) y Duración.</p>
+                            <p>• <strong>Vacantes por programa:</strong> Enteros &gt;= 0 que no excedan el Total de Vacantes si se especifica.</p>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                            <button type="button"
+                                    @click="closeImportModal"
+                                    :disabled="importForm.processing"
+                                    class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition cursor-pointer">
+                                Cancelar
+                            </button>
+                            <button type="submit"
+                                    :disabled="importForm.processing || !importForm.file"
+                                    class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+                                <i v-if="importForm.processing" class="bi bi-arrow-repeat animate-spin"></i>
+                                <i v-else class="bi bi-upload"></i>
+                                <span>{{ importForm.processing ? 'Validando e Importando...' : 'Importar Datos' }}</span>
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
 

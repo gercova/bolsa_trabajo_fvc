@@ -455,7 +455,7 @@ class AcademicLibraryService
         // Batch processing helper closure to deduplicate and safely persist items
         $processBatch = function (array $batchItems, string $sourceLabel, string $term, string $progName) use (
             &$savedCount, &$updatedCount, &$skippedCount, &$importedList, &$log, &$checkedUrlSet, &$newlyCheckedUrls,
-            $limit, $strictPdfOnly, $createdBy, $isOverTime
+            $limit, $strictPdfOnly, $createdBy, $maxExecutionSeconds
         ): void {
             if (empty($batchItems)) {
                 return;
@@ -478,7 +478,7 @@ class AcademicLibraryService
             }
 
             foreach ($batchItems as $item) {
-                if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
+                if (($savedCount + $updatedCount) >= $limit || ($maxExecutionSeconds <= 0) || $this->isDeadlineReached()) {
                     break;
                 }
 
@@ -846,32 +846,55 @@ class AcademicLibraryService
         }
 
         $batches = [];
+        $collectedCount = 0;
 
         if (isset($responses['openalex']) && ! $this->isDeadlineReached()) {
             $r = $responses['openalex'];
             if (! $r instanceof \Throwable && $r->successful()) {
-                $batches['OpenAlex/SciELO/Redalyc'] = $this->parseOpenAlexItems((array) ($r->json('results') ?? []), $config, $programId, $categoryFilter, $pageSize);
+                $parsed = $this->parseOpenAlexItems(
+                    (array) ($r->json('results') ?? []),
+                    $config,
+                    $programId,
+                    $categoryFilter,
+                    $pageSize,
+                    $this->remainingSeconds() >= 10.0
+                );
+                $batches['OpenAlex/SciELO/Redalyc'] = $parsed;
+                $collectedCount += count($parsed);
             }
         }
 
         if (isset($responses['doaj']) && ! $this->isDeadlineReached()) {
             $r = $responses['doaj'];
             if (! $r instanceof \Throwable && $r->successful()) {
-                $batches['DOAJ'] = $this->parseDoajItems((array) ($r->json('results') ?? []), $config, $programId, $categoryFilter, $pageSize);
+                $parsed = $this->parseDoajItems(
+                    (array) ($r->json('results') ?? []),
+                    $config,
+                    $programId,
+                    $categoryFilter,
+                    $pageSize,
+                    $collectedCount < $batchLimit && $this->remainingSeconds() >= 10.0
+                );
+                $batches['DOAJ'] = $parsed;
+                $collectedCount += count($parsed);
             }
         }
 
         if (isset($responses['europe_pmc']) && ! $this->isDeadlineReached()) {
             $r = $responses['europe_pmc'];
             if (! $r instanceof \Throwable && $r->successful()) {
-                $batches['Europe PMC'] = $this->parseEuropePmcItems((array) ($r->json('resultList.result') ?? []), $config, $programId, $categoryFilter, $pageSize);
+                $parsed = $this->parseEuropePmcItems((array) ($r->json('resultList.result') ?? []), $config, $programId, $categoryFilter, $pageSize);
+                $batches['Europe PMC'] = $parsed;
+                $collectedCount += count($parsed);
             }
         }
 
         if (isset($responses['open_library']) && ! $this->isDeadlineReached()) {
             $r = $responses['open_library'];
             if (! $r instanceof \Throwable && $r->successful()) {
-                $batches['Open Library (Libros)'] = $this->parseOpenLibraryItems((array) ($r->json('docs') ?? []), $programId, $pageSize);
+                $parsed = $this->parseOpenLibraryItems((array) ($r->json('docs') ?? []), $programId, $pageSize);
+                $batches['Open Library (Libros)'] = $parsed;
+                $collectedCount += count($parsed);
             }
         }
 
@@ -881,6 +904,7 @@ class AcademicLibraryService
                 $parsed = $this->parseGoogleScholarHtml($r->body(), $config, $programId, $categoryFilter, $pageSize);
                 if (! empty($parsed)) {
                     $batches['Google Scholar'] = $parsed;
+                    $collectedCount += count($parsed);
                 }
             }
         }
@@ -888,14 +912,30 @@ class AcademicLibraryService
         if (isset($responses['semanticscholar']) && ! $this->isDeadlineReached()) {
             $r = $responses['semanticscholar'];
             if (! $r instanceof \Throwable && $r->successful()) {
-                $batches['Semantic Scholar'] = $this->parseSemanticScholarItems((array) ($r->json('data') ?? []), $config, $programId, $categoryFilter, $pageSize);
+                $parsed = $this->parseSemanticScholarItems(
+                    (array) ($r->json('data') ?? []),
+                    $config,
+                    $programId,
+                    $categoryFilter,
+                    $pageSize,
+                    $collectedCount < $batchLimit && $this->remainingSeconds() >= 10.0
+                );
+                $batches['Semantic Scholar'] = $parsed;
+                $collectedCount += count($parsed);
             }
         }
 
         if (isset($responses['crossref']) && ! $this->isDeadlineReached()) {
             $r = $responses['crossref'];
             if (! $r instanceof \Throwable && $r->successful()) {
-                $batches['Crossref (DOI)'] = $this->parseCrossrefItems((array) ($r->json('message.items') ?? []), $config, $programId, $categoryFilter, $pageSize);
+                $batches['Crossref (DOI)'] = $this->parseCrossrefItems(
+                    (array) ($r->json('message.items') ?? []),
+                    $config,
+                    $programId,
+                    $categoryFilter,
+                    $pageSize,
+                    $collectedCount < $batchLimit && $this->remainingSeconds() >= 10.0
+                );
             }
         }
 
@@ -973,7 +1013,7 @@ class AcademicLibraryService
 
             if ($blocks->count() > 0) {
                 $blocks->each(function (Crawler $block) use (&$results, $maxItems, $config, $programId, $categoryFilter): void {
-                    if (count($results) >= $maxItems) {
+                    if ($this->isDeadlineReached() || count($results) >= $maxItems) {
                         return;
                     }
 
@@ -1053,7 +1093,7 @@ class AcademicLibraryService
 
                         // 5. Resolve to direct document / PDF link; if badge link fails, also try scraping landingUrl
                         $finalUrl = $this->resolveDirectDocumentLink($candidateUrl);
-                        if (! $this->isDirectDocumentOrPdfUrl($finalUrl, false) && $landingUrl !== '' && $landingUrl !== $candidateUrl) {
+                        if (! $this->isBulkMode && ! $this->isDirectDocumentOrPdfUrl($finalUrl, false) && $landingUrl !== '' && $landingUrl !== $candidateUrl) {
                             $fromLanding = $this->resolveDirectDocumentLink($landingUrl);
                             if ($this->isDirectDocumentOrPdfUrl($fromLanding, false)) {
                                 $finalUrl = $fromLanding;
@@ -1248,7 +1288,7 @@ class AcademicLibraryService
      * @param  array<string, mixed>  $config
      * @return array<int, array<string, mixed>>
      */
-    private function parseDoajItems(array $items, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15): array
+    private function parseDoajItems(array $items, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15, bool $allowSlowFallback = true): array
     {
         $directQueue = [];
         $indirectQueue = [];
@@ -1318,7 +1358,7 @@ class AcademicLibraryService
             $isDirect = $entry['isDirect'];
 
             if (! $isDirect && $this->isBulkMode) {
-                if (count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 9.0) {
+                if (! $allowSlowFallback || count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 10.0) {
                     continue;
                 }
                 $indirectResolved++;
@@ -1733,7 +1773,7 @@ class AcademicLibraryService
      * @param  array<string, mixed>  $config
      * @return array<int, array<string, mixed>>
      */
-    private function parseOpenAlexItems(array $data, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15): array
+    private function parseOpenAlexItems(array $data, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15, bool $allowSlowFallback = true): array
     {
         $directQueue = [];
         $indirectQueue = [];
@@ -1805,7 +1845,7 @@ class AcademicLibraryService
             $candidateUrl = $entry['candidateUrl'];
 
             if (! $entry['isDirect'] && $this->isBulkMode) {
-                if (count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 9.0) {
+                if (! $allowSlowFallback || count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 10.0) {
                     continue;
                 }
                 $indirectResolved++;
@@ -1931,7 +1971,7 @@ class AcademicLibraryService
      * @param  array<string, mixed>  $config
      * @return array<int, array<string, mixed>>
      */
-    private function parseCrossrefItems(array $items, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15): array
+    private function parseCrossrefItems(array $items, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15, bool $allowSlowFallback = true): array
     {
         $directQueue = [];
         $indirectQueue = [];
@@ -1993,7 +2033,7 @@ class AcademicLibraryService
             $candidateUrl = $entry['candidateUrl'];
 
             if (! $entry['isDirect'] && $this->isBulkMode) {
-                if (count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 9.0) {
+                if (! $allowSlowFallback || count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 10.0) {
                     continue;
                 }
                 $indirectResolved++;
@@ -2110,7 +2150,7 @@ class AcademicLibraryService
      * @param  array<string, mixed>  $config
      * @return array<int, array<string, mixed>>
      */
-    private function parseSemanticScholarItems(array $papers, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15): array
+    private function parseSemanticScholarItems(array $papers, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15, bool $allowSlowFallback = true): array
     {
         $directQueue = [];
         $indirectQueue = [];
@@ -2160,7 +2200,7 @@ class AcademicLibraryService
             $candidateUrl = $entry['candidateUrl'];
 
             if (! $entry['isDirect'] && $this->isBulkMode) {
-                if (count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 9.0) {
+                if (! $allowSlowFallback || count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 10.0) {
                     continue;
                 }
                 $indirectResolved++;
@@ -2322,7 +2362,7 @@ class AcademicLibraryService
         }
 
         // Tier 3: OpenAlex Works API (only in bulk mode if ample time remains)
-        if (! $this->isDeadlineReached() && (! $this->isBulkMode || $this->remainingSeconds() >= 5.0)) {
+        if (! $this->isDeadlineReached() && (! $this->isBulkMode || $this->remainingSeconds() >= 10.0)) {
             try {
                 $oaRequest = Http::connectTimeout($connectTimeout)
                     ->timeout($timeout)
@@ -2474,7 +2514,7 @@ class AcademicLibraryService
             return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = $url;
         }
 
-        if ($this->isDeadlineReached() || ($this->isBulkMode && $this->remainingSeconds() < 5.0)) {
+        if ($this->isDeadlineReached() || ($this->isBulkMode && $this->remainingSeconds() < 9.0)) {
             return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = ($fallback ?? $url);
         }
 

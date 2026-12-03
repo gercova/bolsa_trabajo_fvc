@@ -4,6 +4,7 @@ import { ref, reactive, computed } from 'vue';
 import axios from 'axios';
 import LibraryLayout from './Layout.vue';
 import route from '@/route';
+import { useAcademicBulkImport } from '@/academicBulkImport';
 
 const props = defineProps({
     books: { type: Object, required: true },
@@ -217,8 +218,21 @@ const submitEdit = () => {
 
 // ── 3. MODAL: BÚSQUEDA Y CARGA MASIVA ACADÉMICA (ACADEMIC IMPORT) ──────────────
 const showAcademicModal = ref(false);
-const importingAcademic = ref(false);
-const importResults = ref(null);
+
+const {
+    isImporting: importingAcademic,
+    stopRequested: stopAcademicRequested,
+    result: importResults,
+    progress: academicProgress,
+    reset: resetAcademicImport,
+    requestStop: stopAcademicImport,
+    runImport: executeAcademicImport,
+} = useAcademicBulkImport({
+    routeUrl: route('admin.library.fetch-academic'),
+    onBatchSaved: () => {
+        router.reload({ only: ['books', 'totalCount'], preserveScroll: true, preserveState: true });
+    },
+});
 
 const importForm = reactive({
     study_program_id: 'all',
@@ -229,62 +243,27 @@ const importForm = reactive({
 });
 
 const openAcademicModal = () => {
-    importResults.value = null;
-    importingAcademic.value = false;
+    resetAcademicImport();
     showAcademicModal.value = true;
 };
 
 const runAcademicImport = async () => {
-    importingAcademic.value = true;
-    importResults.value = null;
+    const data = await executeAcademicImport({
+        study_program_id: importForm.study_program_id,
+        category: importForm.category,
+        limit: importForm.limit,
+        sources: importForm.sources,
+        custom_query: importForm.custom_query,
+    });
 
-    try {
-        const response = await axios.post(route('admin.library.fetch-academic'), importForm, {
-            headers: {
-                'Accept': 'application/json',
-            },
-            timeout: 200000,
-        });
-
-        const data = response.data;
-        importResults.value = data;
-
-        if (data.success) {
-            const count = (data.saved || 0) + (data.updated || 0);
-            notify(data.message || `Se importaron ${count} recursos académicos.`);
-            // Refresh list in background
-            router.reload({ only: ['books', 'totalCount'] });
-        } else {
-            notify(data.message || 'Error en la importación masiva.', 'error');
-        }
-    } catch (err) {
-        const isTimeout = err.code === 'ECONNABORTED' || (err.message && err.message.toLowerCase().includes('timeout'));
-
-        if (isTimeout) {
-            router.reload({ only: ['books', 'totalCount'] });
-            importResults.value = {
-                success: true,
-                message: 'Se alcanzó el límite de tiempo de 3 minutos. Los recursos encontrados hasta ese momento han sido guardados con éxito en el catálogo.',
-                saved: 'Preservados',
-                updated: 0,
-                skipped: 0,
-                errors: ['Búsqueda detenida preventivamente al límite de 3 minutos. Los registros procesados se conservaron en la biblioteca.'],
-            };
-            notify('Tiempo límite de 3 minutos alcanzado. Registros preservados en el catálogo.', 'info');
-        } else {
-            const errMessage = err.response?.data?.message || err.message || 'Ocurrió un problema de conexión al procesar la búsqueda académica.';
-            importResults.value = {
-                success: false,
-                message: errMessage,
-                saved: 0,
-                updated: 0,
-                skipped: 0,
-                errors: [errMessage],
-            };
-            notify(errMessage, 'error');
-        }
-    } finally {
-        importingAcademic.value = false;
+    if (data.success) {
+        const count = (data.saved || 0) + (data.updated || 0);
+        notify(data.message || `Se importaron ${count} recursos académicos.`);
+        router.reload({ only: ['books', 'totalCount'], preserveScroll: true, preserveState: true });
+    } else if (!data.errors || data.errors.length === 0) {
+        notify(data.message || 'No se encontraron nuevos recursos para importar.', 'info');
+    } else {
+        notify(data.message || 'Error en la importación masiva.', 'error');
     }
 };
 
@@ -1288,7 +1267,7 @@ const toggleStatus = (book) => {
         <div
             v-if="showAcademicModal"
             class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
-            @click.self="!isImportingAcademic && (showAcademicModal = false)"
+            @click.self="!importingAcademic && (showAcademicModal = false)"
         >
             <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl relative space-y-5 my-auto border border-slate-200 max-h-[94vh] overflow-y-auto">
                 <div class="flex items-start justify-between border-b border-slate-100 pb-4">
@@ -1452,14 +1431,40 @@ const toggleStatus = (book) => {
                         </div>
                     </div>
                     <!-- Loading Banner -->
-                    <div v-if="importingAcademic" class="p-4 bg-indigo-50 border border-indigo-200 rounded-2xl flex items-center gap-3 animate-pulse">
-                        <div class="animate-spin text-indigo-600 text-xl flex-shrink-0">
-                            <i class="bi bi-arrow-repeat"></i>
+                    <div v-if="importingAcademic" class="p-4 bg-indigo-50 border border-indigo-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="animate-spin text-indigo-600 text-xl flex-shrink-0 mt-0.5">
+                                <i class="bi bi-arrow-repeat"></i>
+                            </div>
+                            <div class="text-xs text-indigo-900 space-y-1">
+                                <p class="font-bold">
+                                    Procesando por lotes seguros ({{ academicProgress.batches }} {{ academicProgress.batches === 1 ? 'lote' : 'lotes' }} · {{ academicProgress.elapsedSeconds }}s)
+                                </p>
+                                <p class="text-[11px] text-indigo-700">
+                                    {{ academicProgress.currentLabel }}
+                                </p>
+                                <div class="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] font-semibold">
+                                    <span class="px-2 py-0.5 bg-white/90 rounded-md border border-indigo-200">
+                                        Guardados: <strong>{{ academicProgress.saved }}</strong>
+                                    </span>
+                                    <span class="px-2 py-0.5 bg-white/90 rounded-md border border-indigo-200">
+                                        Actualizados: <strong>{{ academicProgress.updated }}</strong>
+                                    </span>
+                                    <span class="px-2 py-0.5 bg-white/90 rounded-md border border-indigo-200">
+                                        Omitidos: <strong>{{ academicProgress.skipped }}</strong>
+                                    </span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="text-xs text-indigo-900">
-                            <p class="font-bold">Consultando fuentes científicas abiertas (SciELO, Google Scholar, Redalyc, OpenAlex, Crossref)...</p>
-                            <p class="text-[11px] text-indigo-700 mt-0.5">Analizando contenidos, extrayendo enlaces directos a documentos y registrando en la biblioteca institucional.</p>
-                        </div>
+
+                        <button
+                            type="button"
+                            @click="stopAcademicImport"
+                            :disabled="stopAcademicRequested"
+                            class="px-3.5 py-2 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold rounded-xl transition flex-shrink-0 disabled:opacity-60"
+                        >
+                            {{ stopAcademicRequested ? 'Deteniendo al cerrar lote...' : 'Detener búsqueda' }}
+                        </button>
                     </div>
 
                     <!-- Footer -->
@@ -1493,13 +1498,21 @@ const toggleStatus = (book) => {
                 <div v-else class="space-y-4">
                     <div
                         class="p-5 rounded-2xl border flex items-start gap-4"
-                        :class="importResults.success ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'"
+                        :class="importResults.success
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                            : ((importResults.errors && importResults.errors.length > 0)
+                                ? 'bg-rose-50 border-rose-200 text-rose-900'
+                                : 'bg-amber-50 border-amber-200 text-amber-900')"
                     >
                         <div
                             class="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0"
-                            :class="importResults.success ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'"
+                            :class="importResults.success
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : ((importResults.errors && importResults.errors.length > 0)
+                                    ? 'bg-rose-100 text-rose-700'
+                                    : 'bg-amber-100 text-amber-700')"
                         >
-                            <i :class="importResults.success ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill'"></i>
+                            <i :class="importResults.success ? 'bi bi-check-circle-fill' : ((importResults.errors && importResults.errors.length > 0) ? 'bi bi-exclamation-triangle-fill' : 'bi bi-info-circle-fill')"></i>
                         </div>
                         <div class="space-y-1">
                             <h4 class="font-bold text-sm">

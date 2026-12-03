@@ -83,14 +83,21 @@ class LibraryController extends Controller
     public function fetchAcademicResources(Request $request, AcademicLibraryService $service): JsonResponse
     {
         $user = auth()->user();
-        if (! $user || ! in_array($user->role, ['Admin', 'Administrador', 'Director', 'Docente', 'Bibliotecario'])) {
+        $allowedRoles = ['Admin', 'Administrador', 'Director', 'Docente', 'Bibliotecario'];
+        $hasRole = $user && (
+            in_array($user->role, $allowedRoles, true)
+            || (method_exists($user, 'hasAnyRole') && $user->hasAnyRole($allowedRoles))
+        );
+
+        if (! $hasRole) {
             return response()->json([
                 'success' => false,
                 'message' => 'No autorizado para realizar importaciones masivas en el repositorio.',
             ], 403);
         }
 
-        set_time_limit(240);
+        // Mantener un presupuesto corto por petición para responder siempre antes del timeout del gateway (504).
+        set_time_limit(60);
 
         try {
             $defaultSources = ['scielo', 'google_scholar', 'redalyc', 'scopus', 'openalex', 'crossref', 'doaj', 'europe_pmc', 'open_library', 'semanticscholar'];
@@ -98,19 +105,28 @@ class LibraryController extends Controller
             if (empty($sources) && $request->filled('engine')) {
                 $sources = [$request->input('engine')];
             }
-            if (empty($sources) || ! is_array($sources)) {
+            if (empty($sources) || ! is_array($sources) || in_array('all', $sources, true)) {
                 $sources = $defaultSources;
+            }
+
+            $cursor = $request->input('cursor');
+            $excludeUrls = $request->input('exclude_urls', []);
+            if (! is_array($excludeUrls)) {
+                $excludeUrls = [];
             }
 
             $options = [
                 'study_program_id' => $request->input('study_program_id'),
                 'category' => $request->input('category'),
-                'sources' => $sources,
+                'sources' => array_values(array_unique(array_filter(array_map('strval', $sources)))),
                 'custom_query' => $request->input('custom_query'),
-                'limit' => (int) $request->input('limit', 10),
+                'limit' => max(1, min((int) $request->input('limit', 10), 25)),
                 'created_by' => auth()->id(),
                 'strict_pdf_only' => true,
-                'max_execution_time' => 160,
+                'max_execution_time' => max(5, min((int) $request->input('max_execution_time', 18), 25)),
+                'chunked' => $request->boolean('chunked', false),
+                'cursor' => is_array($cursor) ? $cursor : null,
+                'exclude_urls' => array_slice(array_values(array_filter(array_map('strval', $excludeUrls))), 0, 500),
             ];
 
             $result = $service->fetchAndImport($options);

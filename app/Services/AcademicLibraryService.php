@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Book;
 use App\Models\StudyProgram;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -225,10 +227,93 @@ class AcademicLibraryService
      */
     private array $urlReachabilityCache = [];
 
+    /**
+     * In-memory cache for direct PDF verification results during a batch run.
+     *
+     * @var array<string, bool>
+     */
+    private array $urlPdfCheckCache = [];
+
+    /**
+     * Ephemeral binary PDF buffer populated during reachability probing so downloadAndCachePdf avoids duplicate downloads.
+     *
+     * @var array<string, string>
+     */
+    private array $inMemoryPdfCache = [];
+
+    private ?float $activeDeadline = null;
+
+    private bool $isBulkMode = false;
+
     public function __construct(
         protected ?VirtualDocumentGeneratorService $virtualDocService = null
     ) {
         $this->virtualDocService = $this->virtualDocService ?? new VirtualDocumentGeneratorService;
+    }
+
+    private function remainingSeconds(): float
+    {
+        if ($this->activeDeadline === null) {
+            return 999.0;
+        }
+
+        return max(0.0, $this->activeDeadline - microtime(true));
+    }
+
+    private function isDeadlineReached(): bool
+    {
+        return $this->activeDeadline !== null && microtime(true) >= $this->activeDeadline;
+    }
+
+    private function effectiveTimeout(int $defaultSeconds): int
+    {
+        if (! $this->isBulkMode) {
+            return $defaultSeconds;
+        }
+
+        $capped = min($defaultSeconds, 6);
+        $remaining = (int) floor($this->remainingSeconds());
+
+        return max(1, min($capped, max(1, $remaining)));
+    }
+
+    /**
+     * Read at most $maxBytes from a streamed HTTP response body and close the stream cleanly
+     * so large multi-megabyte PDFs never trigger download timeouts during header/magic-byte verification.
+     */
+    private function readStreamPrefix(Response $response, int $maxBytes = 32768, ?bool &$reachedEof = null): string
+    {
+        $reachedEof = false;
+
+        try {
+            $stream = $response->toPsrResponse()->getBody();
+            if ($stream->isSeekable()) {
+                $stream->rewind();
+            }
+
+            $buffer = '';
+            while (! $stream->eof() && strlen($buffer) < $maxBytes) {
+                $chunk = $stream->read(min(8192, $maxBytes - strlen($buffer)));
+                if ($chunk === '') {
+                    break;
+                }
+                $buffer .= $chunk;
+            }
+
+            $reachedEof = $stream->eof();
+            if ($stream->isSeekable()) {
+                $stream->rewind();
+            } else {
+                $stream->close();
+            }
+
+            return $buffer;
+        } catch (\Throwable) {
+            $fallback = substr((string) $response->body(), 0, $maxBytes);
+            $reachedEof = strlen((string) $response->body()) <= $maxBytes;
+
+            return $fallback;
+        }
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -262,20 +347,43 @@ class AcademicLibraryService
     public function fetchAndImport(array $options = []): array
     {
         $startTime = microtime(true);
-        $maxExecutionSeconds = app()->runningUnitTests() && isset($options['max_execution_time'])
-            ? (int) $options['max_execution_time']
-            : max(30, min((int) ($options['max_execution_time'] ?? 160), 175));
-        $timeLimitReached = false;
+        $requestedBudget = (int) ($options['max_execution_time'] ?? 20);
+        $maxExecutionSeconds = (app()->runningUnitTests() && isset($options['max_execution_time']))
+            ? $requestedBudget
+            : max(8, min($requestedBudget, 175));
+        $timeLimitReached = $maxExecutionSeconds <= 0;
+        $isChunked = (bool) ($options['chunked'] ?? false);
+
+        $this->activeDeadline = $startTime + $maxExecutionSeconds;
+        $this->isBulkMode = true;
+        $this->inMemoryPdfCache = [];
 
         $limit = max(1, min((int) ($options['limit'] ?? 10), 100));
         $programId = ! empty($options['study_program_id']) && $options['study_program_id'] !== 'all' ? (int) $options['study_program_id'] : null;
         $categoryFilter = ! empty($options['category']) && $options['category'] !== 'all' ? (string) $options['category'] : null;
-        $sources = ! empty($options['sources']) && is_array($options['sources'])
-            ? $options['sources']
-            : ['scielo', 'google_scholar', 'redalyc', 'openalex', 'crossref', 'doaj', 'europe_pmc', 'open_library', 'semanticscholar'];
+        $defaultSources = ['scielo', 'google_scholar', 'redalyc', 'openalex', 'crossref', 'doaj', 'europe_pmc', 'open_library', 'semanticscholar'];
+        $rawSources = $options['sources'] ?? null;
+        if (empty($rawSources) || ! is_array($rawSources) || in_array('all', $rawSources, true)) {
+            $sources = $defaultSources;
+        } else {
+            $sources = array_values(array_unique(array_filter(array_map('strval', $rawSources))));
+        }
+
         $customQuery = $this->sanitizeSearchTerm((string) ($options['custom_query'] ?? ''));
         $createdBy = $options['created_by'] ?? auth()->id();
         $strictPdfOnly = (bool) ($options['strict_pdf_only'] ?? true);
+
+        $cursor = is_array($options['cursor'] ?? null) ? $options['cursor'] : [];
+        $startProgramIndex = max(0, (int) ($cursor['program_index'] ?? 0));
+        $startTermIndex = max(0, (int) ($cursor['term_index'] ?? 0));
+
+        $checkedUrlSet = [];
+        foreach ((array) ($options['exclude_urls'] ?? []) as $exUrl) {
+            if (is_string($exUrl) && $exUrl !== '') {
+                $checkedUrlSet[$exUrl] = true;
+            }
+        }
+        $newlyCheckedUrls = [];
 
         $savedCount = 0;
         $updatedCount = 0;
@@ -328,21 +436,79 @@ class AcademicLibraryService
             }
         }
 
+        $targetList = [];
+        foreach ($targets as $tid => $tConfig) {
+            if (! empty($customQuery)) {
+                $terms = [$customQuery.($programId ? ' '.$tConfig['name'] : '')];
+            } elseif ($categoryFilter === 'Libro' && ! empty($tConfig['book_terms'])) {
+                $terms = array_merge($tConfig['book_terms'], $tConfig['terms']);
+            } else {
+                $terms = $tConfig['terms'];
+            }
+            $targetList[] = [
+                'program_id' => $tid,
+                'config' => $tConfig,
+                'terms' => array_values($terms),
+            ];
+        }
+
         // Batch processing helper closure to deduplicate and safely persist items
         $processBatch = function (array $batchItems, string $sourceLabel, string $term, string $progName) use (
-            &$savedCount, &$updatedCount, &$skippedCount, &$importedList, &$log, $limit, $strictPdfOnly, $createdBy,
-            $isOverTime
+            &$savedCount, &$updatedCount, &$skippedCount, &$importedList, &$log, &$checkedUrlSet, &$newlyCheckedUrls,
+            $limit, $strictPdfOnly, $createdBy, $isOverTime
         ): void {
+            if (empty($batchItems)) {
+                return;
+            }
+
             $importedInBatch = 0;
+
+            // Preload existing books with local files matching URLs in this batch to skip redundant network probes
+            $candidateUrls = array_values(array_unique(array_filter(array_map(
+                fn ($item) => Str::limit((string) ($item['external_url'] ?? ''), 495),
+                $batchItems
+            ))));
+            $alreadyStoredWithFile = [];
+            if (! empty($candidateUrls)) {
+                $alreadyStoredWithFile = Book::whereIn('external_url', $candidateUrls)
+                    ->whereNotNull('file_path')
+                    ->pluck('external_url')
+                    ->flip()
+                    ->all();
+            }
 
             foreach ($batchItems as $item) {
                 if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
                     break;
                 }
 
-                $extUrl = (string) ($item['external_url'] ?? '');
+                $extUrl = trim((string) ($item['external_url'] ?? ''));
+                $limitedUrl = Str::limit($extUrl, 495);
 
-                // Filtro para prevenir la inclusión de enlaces inexistentes o no válidos
+                if ($extUrl === '' || isset($checkedUrlSet[$limitedUrl])) {
+                    $skippedCount++;
+
+                    continue;
+                }
+
+                $checkedUrlSet[$limitedUrl] = true;
+                $newlyCheckedUrls[] = $limitedUrl;
+
+                // Fast syntactic & pattern rejection without hitting network
+                if ($this->isExcludedPdfUrl($extUrl)) {
+                    $skippedCount++;
+
+                    continue;
+                }
+
+                // If exact URL is already cached locally with PDF, skip remote HTTP probe
+                if (isset($alreadyStoredWithFile[$limitedUrl])) {
+                    $skippedCount++;
+
+                    continue;
+                }
+
+                // Fast check for reachable URL (caches %PDF- bytes in memory on hit!)
                 if (! $this->isValidAndReachableUrl($extUrl)) {
                     $skippedCount++;
 
@@ -371,289 +537,103 @@ class AcademicLibraryService
                 }
             }
 
-            if (! empty($batchItems)) {
-                $log[] = "{$sourceLabel} [{$progName}] «{$term}»: ".count($batchItems)." recuperados ({$importedInBatch} importados/actualizados).";
-            }
+            $log[] = "{$sourceLabel} [{$progName}] «{$term}»: ".count($batchItems)." recuperados ({$importedInBatch} importados/actualizados).";
         };
 
-        // Target search terms
-        foreach ($targets as $currentProgramId => $config) {
+        $nextCursor = null;
+        $hasMore = false;
+        $totalTargets = count($targetList);
+
+        for ($pIdx = $startProgramIndex; $pIdx < $totalTargets; $pIdx++) {
             if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
+                if (($savedCount + $updatedCount) < $limit) {
+                    $hasMore = true;
+                    $nextCursor = ['program_index' => $pIdx, 'term_index' => 0];
+                }
                 break;
             }
 
-            if (! empty($customQuery)) {
-                $searchTerms = [$customQuery.($programId ? ' '.$config['name'] : '')];
-            } elseif ($categoryFilter === 'Libro' && ! empty($config['book_terms'])) {
-                $searchTerms = array_merge($config['book_terms'], $config['terms']);
-            } else {
-                $searchTerms = $config['terms'];
-            }
+            $entry = $targetList[$pIdx];
+            $currentProgramId = $entry['program_id'];
+            $config = $entry['config'];
+            $searchTerms = $entry['terms'];
+            $tStart = ($pIdx === $startProgramIndex) ? $startTermIndex : 0;
+            $totalTerms = count($searchTerms);
 
-            foreach ($searchTerms as $term) {
+            for ($tIdx = $tStart; $tIdx < $totalTerms; $tIdx++) {
                 if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
-                    break;
+                    if (($savedCount + $updatedCount) < $limit) {
+                        $hasMore = true;
+                        $nextCursor = ['program_index' => $pIdx, 'term_index' => $tIdx];
+                    }
+                    break 2;
                 }
 
-                // ── When specifically searching for Books ('Libro'), prioritize specialized book providers ──
-                if ($categoryFilter === 'Libro') {
-                    // Open Library (Millions of verified digitized books & manuals)
-                    if (in_array('open_library', $sources) && ! $isOverTime()) {
-                        try {
-                            $olResults = $this->queryOpenLibrary(
-                                $term,
-                                $config,
-                                $currentProgramId,
-                                $categoryFilter,
-                                $limit - ($savedCount + $updatedCount)
-                            );
-                            $processBatch($olResults, 'Open Library (Libros)', $term, $config['name']);
-                        } catch (\Throwable $e) {
-                            $errors[] = "Open Library [{$term}]: {$e->getMessage()}";
-                            Log::warning("AcademicLibraryService Open Library error [{$term}]: ".$e->getMessage());
-                        }
-                    }
+                $term = $searchTerms[$tIdx];
+                $needed = $limit - ($savedCount + $updatedCount);
 
-                    if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
+                $sourceBatches = $this->queryTermSourcesConcurrently(
+                    $term,
+                    $config,
+                    $currentProgramId,
+                    $categoryFilter,
+                    $sources,
+                    $needed,
+                    $errors
+                );
+
+                // Ensure already-fetched candidates get a brief saving grace window so results are never discarded
+                if (! empty($sourceBatches) && $maxExecutionSeconds > 0) {
+                    $saveGraceDeadline = microtime(true) + min(6.0, max(3.0, $needed * 1.2));
+                    if ($this->activeDeadline < $saveGraceDeadline) {
+                        $this->activeDeadline = $saveGraceDeadline;
+                    }
+                }
+
+                foreach ($sourceBatches as $sourceLabel => $batchItems) {
+                    if (($savedCount + $updatedCount) >= $limit || ($this->isDeadlineReached() && $savedCount + $updatedCount > 0)) {
                         break;
                     }
+                    $processBatch($batchItems, $sourceLabel, $term, $config['name']);
+                }
 
-                    // OpenAlex (DOAB, Book Chapters, Open Access Books)
-                    if ((in_array('openalex', $sources) || in_array('scielo', $sources) || in_array('redalyc', $sources) || in_array('scopus', $sources)) && ! $isOverTime()) {
-                        try {
-                            $oaResults = $this->queryOpenAlex(
-                                $term,
-                                $config,
-                                $currentProgramId,
-                                $categoryFilter,
-                                $sources,
-                                $limit - ($savedCount + $updatedCount)
-                            );
-                            $processBatch($oaResults, 'OpenAlex Books/DOAB', $term, $config['name']);
-                        } catch (\Throwable $e) {
-                            $errors[] = "OpenAlex [{$term}]: {$e->getMessage()}";
-                            Log::warning("AcademicLibraryService OpenAlex error [{$term}]: ".$e->getMessage());
-                        }
+                if (($savedCount + $updatedCount) >= $limit) {
+                    break 2;
+                }
+
+                if ($isOverTime()) {
+                    $hasMore = ($tIdx + 1 < $totalTerms) || ($pIdx + 1 < $totalTargets);
+                    if ($hasMore) {
+                        $nextCursor = ($tIdx + 1 < $totalTerms)
+                            ? ['program_index' => $pIdx, 'term_index' => $tIdx + 1]
+                            : ['program_index' => $pIdx + 1, 'term_index' => 0];
                     }
-
-                    if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
-                        break;
-                    }
-
-                    // Google Scholar with Book modifiers
-                    if (in_array('google_scholar', $sources) && ! $isOverTime()) {
-                        try {
-                            $scholarResults = $this->queryGoogleScholar(
-                                $term,
-                                $config,
-                                $currentProgramId,
-                                $categoryFilter,
-                                $limit - ($savedCount + $updatedCount)
-                            );
-                            $processBatch($scholarResults, 'Google Scholar (Libros)', $term, $config['name']);
-                        } catch (\Throwable $e) {
-                            $errors[] = "Google Scholar [{$term}]: {$e->getMessage()}";
-                            Log::warning("AcademicLibraryService Google Scholar error [{$term}]: ".$e->getMessage());
-                        }
-                    }
-
-                    if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
-                        break;
-                    }
-
-                    // Crossref with book works
-                    if (in_array('crossref', $sources) && ! $isOverTime()) {
-                        try {
-                            $crossrefResults = $this->queryCrossref(
-                                $term,
-                                $config,
-                                $currentProgramId,
-                                $categoryFilter,
-                                $limit - ($savedCount + $updatedCount)
-                            );
-                            $processBatch($crossrefResults, 'Crossref (Libros/Capítulos)', $term, $config['name']);
-                        } catch (\Throwable $e) {
-                            $errors[] = "Crossref [{$term}]: {$e->getMessage()}";
-                            Log::warning("AcademicLibraryService Crossref error [{$term}]: ".$e->getMessage());
-                        }
-                    }
-
-                    usleep(50000);
-
-                    continue;
+                    break 2;
                 }
-
-                // ── Standard Multi-Source Strategy (Journals, Papers, Theses, Articles) ──
-
-                // 1. Google Scholar (Direct PDF badges & peer-reviewed citations)
-                if (in_array('google_scholar', $sources) && ! $isOverTime()) {
-                    try {
-                        $scholarResults = $this->queryGoogleScholar(
-                            $term,
-                            $config,
-                            $currentProgramId,
-                            $categoryFilter,
-                            $limit - ($savedCount + $updatedCount)
-                        );
-                        $processBatch($scholarResults, 'Google Scholar', $term, $config['name']);
-                    } catch (\Throwable $e) {
-                        $errors[] = "Google Scholar [{$term}]: {$e->getMessage()}";
-                        Log::warning("AcademicLibraryService Google Scholar error [{$term}]: ".$e->getMessage());
-                    }
-                }
-
-                if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
-                    break;
-                }
-
-                // 2. DOAJ API (Directory of Open Access Journals)
-                if (in_array('doaj', $sources) && ! $isOverTime()) {
-                    try {
-                        $doajResults = $this->queryDoaj(
-                            $term,
-                            $config,
-                            $currentProgramId,
-                            $categoryFilter,
-                            $limit - ($savedCount + $updatedCount)
-                        );
-                        $processBatch($doajResults, 'DOAJ', $term, $config['name']);
-                    } catch (\Throwable $e) {
-                        $errors[] = "DOAJ [{$term}]: {$e->getMessage()}";
-                        Log::warning("AcademicLibraryService DOAJ error [{$term}]: ".$e->getMessage());
-                    }
-                }
-
-                if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
-                    break;
-                }
-
-                // 3. Europe PMC API (Peer-reviewed life-sciences, veterinary, health & agricultural Open Access)
-                if (in_array('europe_pmc', $sources) && ! $isOverTime()) {
-                    try {
-                        $pmcResults = $this->queryEuropePmc(
-                            $term,
-                            $config,
-                            $currentProgramId,
-                            $categoryFilter,
-                            $limit - ($savedCount + $updatedCount)
-                        );
-                        $processBatch($pmcResults, 'Europe PMC', $term, $config['name']);
-                    } catch (\Throwable $e) {
-                        $errors[] = "Europe PMC [{$term}]: {$e->getMessage()}";
-                        Log::warning("AcademicLibraryService Europe PMC error [{$term}]: ".$e->getMessage());
-                    }
-                }
-
-                if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
-                    break;
-                }
-
-                // 4. OpenAlex API (SciELO, Redalyc, Scopus OA, Dialnet, University Repositories & Books)
-                if (
-                    (in_array('scielo', $sources) ||
-                    in_array('redalyc', $sources) ||
-                    in_array('openalex', $sources) ||
-                    in_array('scopus', $sources)) && ! $isOverTime()
-                ) {
-                    try {
-                        $openAlexResults = $this->queryOpenAlex(
-                            $term,
-                            $config,
-                            $currentProgramId,
-                            $categoryFilter,
-                            $sources,
-                            $limit - ($savedCount + $updatedCount)
-                        );
-                        $processBatch($openAlexResults, 'OpenAlex/SciELO/Redalyc', $term, $config['name']);
-                    } catch (\Throwable $e) {
-                        $errors[] = "OpenAlex [{$term}]: {$e->getMessage()}";
-                        Log::warning("AcademicLibraryService OpenAlex error [{$term}]: ".$e->getMessage());
-                    }
-                }
-
-                if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
-                    break;
-                }
-
-                // 5. Open Library (Digitized textbooks, manuals and complete books)
-                if (in_array('open_library', $sources) && ! $isOverTime()) {
-                    try {
-                        $olResults = $this->queryOpenLibrary(
-                            $term,
-                            $config,
-                            $currentProgramId,
-                            $categoryFilter,
-                            $limit - ($savedCount + $updatedCount)
-                        );
-                        $processBatch($olResults, 'Open Library (Libros)', $term, $config['name']);
-                    } catch (\Throwable $e) {
-                        $errors[] = "Open Library [{$term}]: {$e->getMessage()}";
-                        Log::warning("AcademicLibraryService Open Library error [{$term}]: ".$e->getMessage());
-                    }
-                }
-
-                if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
-                    break;
-                }
-
-                // 6. Semantic Scholar (AI-powered scholarly graph with verified open access PDFs)
-                if (in_array('semanticscholar', $sources) && ! $isOverTime()) {
-                    try {
-                        $semResults = $this->querySemanticScholar(
-                            $term,
-                            $config,
-                            $currentProgramId,
-                            $categoryFilter,
-                            $limit - ($savedCount + $updatedCount)
-                        );
-                        $processBatch($semResults, 'Semantic Scholar', $term, $config['name']);
-                    } catch (\Throwable $e) {
-                        $errors[] = "Semantic Scholar [{$term}]: {$e->getMessage()}";
-                        Log::warning("AcademicLibraryService Semantic Scholar error [{$term}]: ".$e->getMessage());
-                    }
-                }
-
-                if (($savedCount + $updatedCount) >= $limit || $isOverTime()) {
-                    break;
-                }
-
-                // 7. Crossref API (Official Scholarly DOI Registry + Unpaywall OA PDF)
-                if (in_array('crossref', $sources) && ! $isOverTime()) {
-                    try {
-                        $crossrefResults = $this->queryCrossref(
-                            $term,
-                            $config,
-                            $currentProgramId,
-                            $categoryFilter,
-                            $limit - ($savedCount + $updatedCount)
-                        );
-                        $processBatch($crossrefResults, 'Crossref (DOI)', $term, $config['name']);
-                    } catch (\Throwable $e) {
-                        $errors[] = "Crossref [{$term}]: {$e->getMessage()}";
-                        Log::warning("AcademicLibraryService Crossref error [{$term}]: ".$e->getMessage());
-                    }
-                }
-
-                // Respectful pause between iterations to prevent rate limits
-                usleep(50000);
             }
         }
+
+        $this->isBulkMode = false;
+        $this->activeDeadline = null;
+        $this->inMemoryPdfCache = [];
 
         $total = $savedCount + $updatedCount;
         $elapsed = round(microtime(true) - $startTime, 1);
 
         if ($timeLimitReached) {
-            $log[] = "Límite de tiempo máximo de 3 minutos alcanzado ({$elapsed}s). Se conservaron con éxito los {$total} recursos obtenidos.";
+            $log[] = "Corte preventivo completado ({$elapsed}s) dentro del límite máximo de 3 minutos. Se conservaron {$total} recursos obtenidos.";
         }
 
         if ($total > 0) {
-            $message = $timeLimitReached
+            $message = ($timeLimitReached && ! $isChunked)
                 ? "Búsqueda finalizada por tiempo máximo (3 min): {$savedCount} nuevos documentos guardados y {$updatedCount} actualizados ({$skippedCount} omitidos)."
                 : "Búsqueda académica completada: {$savedCount} nuevos documentos indexados y {$updatedCount} actualizados ({$skippedCount} omitidos).";
         } else {
-            $message = $timeLimitReached
+            $message = ($timeLimitReached && ! $isChunked)
                 ? 'El tiempo límite de 3 minutos se alcanzó mientras se consultaban los repositorios externos. Intente acotar la búsqueda seleccionando un programa de estudio específico o término más puntual.'
-                : 'Búsqueda completada. No se encontraron nuevos documentos bajo los criterios seleccionados.';
+                : ($hasMore
+                    ? 'Lote procesado sin nuevos ingresos todavía; continuando con el siguiente lote de repositorios...'
+                    : 'Búsqueda completada. No se encontraron nuevos documentos bajo los criterios seleccionados.');
         }
 
         return [
@@ -667,8 +647,259 @@ class AcademicLibraryService
             'errors' => $errors,
             'time_limit_reached' => $timeLimitReached,
             'time_elapsed' => $elapsed,
+            'has_more' => $hasMore,
+            'next_cursor' => $nextCursor,
+            'checked_urls' => array_slice($newlyCheckedUrls, 0, 150),
             'message' => $message,
         ];
+    }
+
+    /**
+     * Query all enabled academic source APIs concurrently for a single search term using Http::pool().
+     * Eliminates multi-source sequential network waterfalls.
+     *
+     * @param  array<string, mixed>  $config
+     * @param  array<string>  $sources
+     * @param  array<int, string>  $errors
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    private function queryTermSourcesConcurrently(
+        string $term,
+        array $config,
+        int $programId,
+        ?string $categoryFilter,
+        array $sources,
+        int $batchLimit,
+        array &$errors
+    ): array {
+        if ($this->isDeadlineReached()) {
+            return [];
+        }
+
+        $cleanTerm = $this->sanitizeSearchTerm($term);
+        $strippedTerm = trim((string) preg_replace('/\b(scielo|redalyc|google\s+scholar|open\s+access|pdf)\b/i', '', $cleanTerm));
+        if ($strippedTerm === '') {
+            $strippedTerm = $config['name'] ?? 'investigacion tecnologica';
+        }
+
+        $timeout = $this->effectiveTimeout(6);
+        $connectTimeout = min(3, $timeout);
+        $pageSize = max(1, min($batchLimit, 12));
+
+        $enableOpenLibrary = in_array('open_library', $sources, true);
+        $enableOpenAlex = in_array('openalex', $sources, true)
+            || in_array('scielo', $sources, true)
+            || in_array('redalyc', $sources, true)
+            || in_array('scopus', $sources, true);
+        $enableGoogleScholar = in_array('google_scholar', $sources, true);
+        $enableCrossref = in_array('crossref', $sources, true);
+        $enableDoaj = $categoryFilter !== 'Libro' && in_array('doaj', $sources, true);
+        $enableEuropePmc = $categoryFilter !== 'Libro' && in_array('europe_pmc', $sources, true);
+        $enableSemanticScholar = $categoryFilter !== 'Libro' && in_array('semanticscholar', $sources, true);
+
+        $scholarModifier = match ($categoryFilter) {
+            'Libro' => ' (libro OR manual OR tratado OR book OR pdf)',
+            'Revista' => ' (revista OR journal OR scielo OR redalyc OR pdf)',
+            'Tesis' => ' (tesis OR repositorio OR dissertation OR pdf)',
+            'Documento' => ' (informe OR manual OR guia OR pdf)',
+            default => ' (scielo OR redalyc OR repositorio OR "open access" OR pdf)',
+        };
+
+        $openAlexFilters = ['is_oa:true'];
+        $openAlexSearch = $cleanTerm;
+        if ($categoryFilter === 'Libro') {
+            $openAlexFilters[] = 'type:book';
+            $openAlexSearch .= ' libro OR book OR manual';
+        } elseif ($categoryFilter === 'Revista') {
+            $openAlexFilters[] = 'type:article';
+            $openAlexSearch .= ' revista OR journal';
+        } elseif ($categoryFilter === 'Tesis') {
+            $openAlexFilters[] = 'type:dissertation';
+            $openAlexSearch .= ' tesis';
+        }
+        if (in_array('scielo', $sources, true) && ! str_contains(mb_strtolower($openAlexSearch), 'scielo')) {
+            $openAlexSearch .= ' scielo';
+        }
+
+        $pmcQuery = $strippedTerm.' OPEN_ACCESS:y'.($categoryFilter === 'Libro' ? ' HAS_BOOK:y' : '');
+
+        try {
+            $responses = Http::pool(function (Pool $pool) use (
+                $enableGoogleScholar,
+                $enableDoaj,
+                $enableEuropePmc,
+                $enableOpenLibrary,
+                $enableOpenAlex,
+                $enableCrossref,
+                $enableSemanticScholar,
+                $cleanTerm,
+                $strippedTerm,
+                $scholarModifier,
+                $openAlexSearch,
+                $openAlexFilters,
+                $pmcQuery,
+                $pageSize,
+                $connectTimeout,
+                $timeout
+            ): array {
+                $requests = [];
+
+                if ($enableGoogleScholar) {
+                    $requests['google_scholar'] = $pool->as('google_scholar')
+                        ->connectTimeout($connectTimeout)
+                        ->timeout($timeout)
+                        ->withOptions(['verify' => false])
+                        ->withHeaders(array_merge(self::SCRAPE_HEADERS, [
+                            'Referer' => self::SCRAPE_REFERERS[array_rand(self::SCRAPE_REFERERS)],
+                        ]))
+                        ->get('https://scholar.google.com/scholar', [
+                            'q' => $cleanTerm.$scholarModifier,
+                            'hl' => 'es',
+                        ]);
+                }
+
+                if ($enableDoaj) {
+                    $requests['doaj'] = $pool->as('doaj')
+                        ->connectTimeout($connectTimeout)
+                        ->timeout($timeout)
+                        ->withOptions(['verify' => false])
+                        ->withHeaders(self::API_HEADERS)
+                        ->get('https://doaj.org/api/search/articles/'.rawurlencode($strippedTerm), [
+                            'pageSize' => $pageSize,
+                        ]);
+                }
+
+                if ($enableEuropePmc) {
+                    $requests['europe_pmc'] = $pool->as('europe_pmc')
+                        ->connectTimeout($connectTimeout)
+                        ->timeout($timeout)
+                        ->withOptions(['verify' => false])
+                        ->withHeaders(self::API_HEADERS)
+                        ->get('https://www.ebi.ac.uk/europepmc/webservices/rest/search', [
+                            'query' => $pmcQuery,
+                            'format' => 'json',
+                            'pageSize' => $pageSize,
+                            'resultType' => 'core',
+                        ]);
+                }
+
+                if ($enableOpenLibrary) {
+                    $requests['open_library'] = $pool->as('open_library')
+                        ->connectTimeout($connectTimeout)
+                        ->timeout($timeout)
+                        ->withOptions(['verify' => false])
+                        ->withHeaders(self::API_HEADERS)
+                        ->get('https://openlibrary.org/search.json', [
+                            'q' => $strippedTerm,
+                            'limit' => $pageSize,
+                            'mode' => 'everything',
+                        ]);
+                }
+
+                if ($enableOpenAlex) {
+                    $requests['openalex'] = $pool->as('openalex')
+                        ->connectTimeout($connectTimeout)
+                        ->timeout($timeout)
+                        ->withOptions(['verify' => false])
+                        ->withHeaders(self::API_HEADERS)
+                        ->get('https://api.openalex.org/works', [
+                            'search' => $openAlexSearch,
+                            'filter' => implode(',', $openAlexFilters),
+                            'per_page' => $pageSize,
+                        ]);
+                }
+
+                if ($enableSemanticScholar) {
+                    $requests['semanticscholar'] = $pool->as('semanticscholar')
+                        ->connectTimeout($connectTimeout)
+                        ->timeout($timeout)
+                        ->withOptions(['verify' => false])
+                        ->withHeaders(self::API_HEADERS)
+                        ->get('https://api.semanticscholar.org/graph/v1/paper/search', [
+                            'query' => $strippedTerm,
+                            'limit' => $pageSize,
+                            'fields' => 'title,authors,year,abstract,venue,publicationTypes,openAccessPdf,externalIds,url',
+                        ]);
+                }
+
+                if ($enableCrossref) {
+                    $requests['crossref'] = $pool->as('crossref')
+                        ->connectTimeout($connectTimeout)
+                        ->timeout($timeout)
+                        ->withOptions(['verify' => false])
+                        ->withHeaders(self::API_HEADERS)
+                        ->get('https://api.crossref.org/works', [
+                            'query' => $cleanTerm,
+                            'rows' => $pageSize,
+                            'filter' => 'has-full-text:true',
+                            'mailto' => 'contacto@iestpfvc.edu.pe',
+                        ]);
+                }
+
+                return $requests;
+            });
+        } catch (\Throwable $e) {
+            $errors[] = "Consulta paralela [{$term}]: {$e->getMessage()}";
+            Log::warning("AcademicLibraryService pool error [{$term}]: ".$e->getMessage());
+
+            return [];
+        }
+
+        $batches = [];
+
+        if (isset($responses['openalex']) && ! $this->isDeadlineReached()) {
+            $r = $responses['openalex'];
+            if (! $r instanceof \Throwable && $r->successful()) {
+                $batches['OpenAlex/SciELO/Redalyc'] = $this->parseOpenAlexItems((array) ($r->json('results') ?? []), $config, $programId, $categoryFilter, $pageSize);
+            }
+        }
+
+        if (isset($responses['doaj']) && ! $this->isDeadlineReached()) {
+            $r = $responses['doaj'];
+            if (! $r instanceof \Throwable && $r->successful()) {
+                $batches['DOAJ'] = $this->parseDoajItems((array) ($r->json('results') ?? []), $config, $programId, $categoryFilter, $pageSize);
+            }
+        }
+
+        if (isset($responses['europe_pmc']) && ! $this->isDeadlineReached()) {
+            $r = $responses['europe_pmc'];
+            if (! $r instanceof \Throwable && $r->successful()) {
+                $batches['Europe PMC'] = $this->parseEuropePmcItems((array) ($r->json('resultList.result') ?? []), $config, $programId, $categoryFilter, $pageSize);
+            }
+        }
+
+        if (isset($responses['open_library']) && ! $this->isDeadlineReached()) {
+            $r = $responses['open_library'];
+            if (! $r instanceof \Throwable && $r->successful()) {
+                $batches['Open Library (Libros)'] = $this->parseOpenLibraryItems((array) ($r->json('docs') ?? []), $programId, $pageSize);
+            }
+        }
+
+        if (isset($responses['google_scholar']) && ! $this->isDeadlineReached()) {
+            $r = $responses['google_scholar'];
+            if (! $r instanceof \Throwable && $r->successful()) {
+                $parsed = $this->parseGoogleScholarHtml($r->body(), $config, $programId, $categoryFilter, $pageSize);
+                if (! empty($parsed)) {
+                    $batches['Google Scholar'] = $parsed;
+                }
+            }
+        }
+
+        if (isset($responses['semanticscholar']) && ! $this->isDeadlineReached()) {
+            $r = $responses['semanticscholar'];
+            if (! $r instanceof \Throwable && $r->successful()) {
+                $batches['Semantic Scholar'] = $this->parseSemanticScholarItems((array) ($r->json('data') ?? []), $config, $programId, $categoryFilter, $pageSize);
+            }
+        }
+
+        if (isset($responses['crossref']) && ! $this->isDeadlineReached()) {
+            $r = $responses['crossref'];
+            if (! $r instanceof \Throwable && $r->successful()) {
+                $batches['Crossref (DOI)'] = $this->parseCrossrefItems((array) ($r->json('message.items') ?? []), $config, $programId, $categoryFilter, $pageSize);
+            }
+        }
+
+        return $batches;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -699,6 +930,7 @@ class AcademicLibraryService
         try {
             $response = Http::connectTimeout(3)
                 ->timeout(7)
+                ->withOptions(['verify' => false])
                 ->withHeaders(array_merge(self::SCRAPE_HEADERS, [
                     'Referer' => self::SCRAPE_REFERERS[array_rand(self::SCRAPE_REFERERS)],
                 ]))
@@ -985,7 +1217,8 @@ class AcademicLibraryService
 
         try {
             $response = Http::connectTimeout(3)
-                ->timeout(8)
+                ->timeout($this->effectiveTimeout(8))
+                ->withOptions(['verify' => false])
                 ->withHeaders(self::API_HEADERS)
                 ->get('https://doaj.org/api/search/articles/'.rawurlencode($cleanTerm), [
                     'pageSize' => $pageSize,
@@ -995,106 +1228,158 @@ class AcademicLibraryService
                 return [];
             }
 
-            $results = [];
-            $items = $response->json('results') ?? [];
-
-            foreach ($items as $item) {
-                $bib = $item['bibjson'] ?? [];
-                $title = trim((string) ($bib['title'] ?? ''));
-                if ($title === '' || mb_strlen($title) < 5) {
-                    continue;
-                }
-
-                $authors = collect($bib['author'] ?? [])
-                    ->map(fn ($a) => is_array($a) ? trim($a['name'] ?? '') : (string) $a)
-                    ->filter()
-                    ->take(3)
-                    ->implode(', ');
-                $author = $authors ?: 'Varios Autores / Colectivo Académico';
-
-                $journalTitle = $bib['journal']['title'] ?? ($bib['journal']['publisher'] ?? 'DOAJ Open Access');
-                $publisherName = Str::limit('DOAJ / '.$journalTitle, 145);
-
-                // Prioritize links explicitly marked as PDF over generic fulltext links
-                $candidateUrl = null;
-                $links = (array) ($bib['link'] ?? []);
-                foreach ($links as $link) {
-                    $cType = strtolower((string) ($link['content_type'] ?? ''));
-                    $u = trim((string) ($link['url'] ?? ''));
-                    if ($u !== '' && (str_contains($cType, 'pdf') || preg_match('/\.pdf($|\?)|script=sci_pdf|\/pdf\//i', $u))) {
-                        $candidateUrl = $u;
-                        break;
-                    }
-                }
-
-                if (! $candidateUrl) {
-                    foreach ($links as $link) {
-                        $type = strtolower((string) ($link['type'] ?? ''));
-                        $u = trim((string) ($link['url'] ?? ''));
-                        if ($u !== '' && $type === 'fulltext') {
-                            $candidateUrl = $u;
-                            break;
-                        }
-                    }
-                }
-
-                $doi = null;
-                foreach ((array) ($bib['identifier'] ?? []) as $idObj) {
-                    if (($idObj['type'] ?? '') === 'doi') {
-                        $doi = $idObj['id'] ?? null;
-                        break;
-                    }
-                }
-
-                if ($doi && (! $candidateUrl || ! $this->isDirectDocumentOrPdfUrl($candidateUrl, false))) {
-                    $unpaywallPdf = $this->resolveDoiToOpenAccessPdf($doi);
-                    if ($unpaywallPdf) {
-                        $candidateUrl = $unpaywallPdf;
-                    }
-                }
-
-                if (! $candidateUrl) {
-                    continue;
-                }
-
-                $externalUrl = $this->resolveDirectDocumentLink($candidateUrl);
-                if ($externalUrl === '' || str_starts_with($externalUrl, 'javascript:')) {
-                    continue;
-                }
-
-                $abstract = trim((string) ($bib['abstract'] ?? ''));
-                $year = ! empty($bib['year']) ? (int) $bib['year'] : null;
-
-                if ($abstract === '') {
-                    $abstract = "Artículo científico revisado por pares («{$title}»). Publicado en {$publisherName}".($year ? " ({$year})" : '').'. Acceso abierto verificado por DOAJ para investigación y educación tecnológica.';
-                }
-
-                $category = $this->mapCategory('article', $categoryFilter ?: ($config['default_category'] ?? 'Paper'));
-
-                $results[] = [
-                    'title' => Str::limit($title, 250),
-                    'author' => Str::limit($author, 250),
-                    'study_program_id' => $programId > 0 ? $programId : null,
-                    'category' => $category,
-                    'description' => Str::limit($abstract, 950),
-                    'publisher' => $publisherName,
-                    'publication_year' => $year,
-                    'edition' => '1ª Edición Digital',
-                    'pages' => ! empty($bib['end_page']) && ! empty($bib['start_page']) ? max(1, (int) $bib['end_page'] - (int) $bib['start_page'] + 1) : null,
-                    'isbn' => $doi ? Str::limit($doi, 45) : null,
-                    'language' => 'Español',
-                    'external_url' => Str::limit($externalUrl, 495),
-                    'rating' => 5.0,
-                    'is_active' => true,
-                ];
-            }
-
-            return $results;
+            return $this->parseDoajItems(
+                (array) ($response->json('results') ?? []),
+                $config,
+                $programId,
+                $categoryFilter
+            );
         } catch (\Throwable $e) {
             Log::info("DOAJ query note [{$term}]: ".$e->getMessage());
 
             return [];
         }
+    }
+
+    /**
+     * Parse raw DOAJ article entries into normalized book/resource payloads.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  array<string, mixed>  $config
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseDoajItems(array $items, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15): array
+    {
+        $directQueue = [];
+        $indirectQueue = [];
+
+        foreach ($items as $item) {
+            $bib = $item['bibjson'] ?? [];
+            $title = trim((string) ($bib['title'] ?? ''));
+            if ($title === '' || mb_strlen($title) < 5) {
+                continue;
+            }
+
+            $pdfCandidate = null;
+            $fallbackCandidate = null;
+            $links = (array) ($bib['link'] ?? []);
+            foreach ($links as $link) {
+                $cType = strtolower((string) ($link['content_type'] ?? ''));
+                $type = strtolower((string) ($link['type'] ?? ''));
+                $u = trim((string) ($link['url'] ?? ''));
+                if ($u === '') {
+                    continue;
+                }
+                if (! $pdfCandidate && (str_contains($cType, 'pdf') || preg_match('/\.pdf($|\?)|script=sci_pdf|\/pdf\//i', $u))) {
+                    $pdfCandidate = $u;
+                } elseif (! $fallbackCandidate && $type === 'fulltext') {
+                    $fallbackCandidate = $u;
+                }
+            }
+
+            $doi = null;
+            foreach ((array) ($bib['identifier'] ?? []) as $idObj) {
+                if (($idObj['type'] ?? '') === 'doi') {
+                    $doi = $idObj['id'] ?? null;
+                    break;
+                }
+            }
+
+            $candidateUrl = $pdfCandidate ?: $fallbackCandidate;
+            if (! $candidateUrl && ! $doi) {
+                continue;
+            }
+
+            $entry = [
+                'bib' => $bib,
+                'title' => $title,
+                'candidateUrl' => $candidateUrl,
+                'doi' => $doi,
+                'isDirect' => $candidateUrl !== null && $this->hasFastDirectDocumentPattern($candidateUrl),
+            ];
+
+            if ($entry['isDirect']) {
+                $directQueue[] = $entry;
+            } else {
+                $indirectQueue[] = $entry;
+            }
+        }
+
+        $results = [];
+        $indirectResolved = 0;
+
+        foreach (array_merge($directQueue, $indirectQueue) as $entry) {
+            if ($this->isDeadlineReached() || count($results) >= $maxResults) {
+                break;
+            }
+
+            $candidateUrl = $entry['candidateUrl'];
+            $doi = $entry['doi'];
+            $isDirect = $entry['isDirect'];
+
+            if (! $isDirect && $this->isBulkMode) {
+                if (count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 9.0) {
+                    continue;
+                }
+                $indirectResolved++;
+            }
+
+            if ($doi && (! $candidateUrl || ! $this->isDirectDocumentOrPdfUrl($candidateUrl, false)) && (! $this->isBulkMode || $this->remainingSeconds() >= 9.0)) {
+                $unpaywallPdf = $this->resolveDoiToOpenAccessPdf((string) $doi);
+                if ($unpaywallPdf) {
+                    $candidateUrl = $unpaywallPdf;
+                }
+            }
+
+            if (! $candidateUrl) {
+                continue;
+            }
+
+            $externalUrl = $this->resolveDirectDocumentLink($candidateUrl);
+            if ($externalUrl === '' || str_starts_with($externalUrl, 'javascript:')) {
+                continue;
+            }
+
+            $bib = $entry['bib'];
+            $title = $entry['title'];
+            $authors = collect($bib['author'] ?? [])
+                ->map(fn ($a) => is_array($a) ? trim($a['name'] ?? '') : (string) $a)
+                ->filter()
+                ->take(3)
+                ->implode(', ');
+            $author = $authors ?: 'Varios Autores / Colectivo Académico';
+
+            $journalTitle = $bib['journal']['title'] ?? ($bib['journal']['publisher'] ?? 'DOAJ Open Access');
+            $publisherName = Str::limit('DOAJ / '.$journalTitle, 145);
+
+            $abstract = trim((string) ($bib['abstract'] ?? ''));
+            $year = ! empty($bib['year']) ? (int) $bib['year'] : null;
+
+            if ($abstract === '') {
+                $abstract = "Artículo científico revisado por pares («{$title}»). Publicado en {$publisherName}".($year ? " ({$year})" : '').'. Acceso abierto verificado por DOAJ para investigación y educación tecnológica.';
+            }
+
+            $category = $this->mapCategory('article', $categoryFilter ?: ($config['default_category'] ?? 'Paper'));
+
+            $results[] = [
+                'title' => Str::limit($title, 250),
+                'author' => Str::limit($author, 250),
+                'study_program_id' => $programId > 0 ? $programId : null,
+                'category' => $category,
+                'description' => Str::limit($abstract, 950),
+                'publisher' => $publisherName,
+                'publication_year' => $year,
+                'edition' => '1ª Edición Digital',
+                'pages' => ! empty($bib['end_page']) && ! empty($bib['start_page']) ? max(1, (int) $bib['end_page'] - (int) $bib['start_page'] + 1) : null,
+                'isbn' => $doi ? Str::limit((string) $doi, 45) : null,
+                'language' => 'Español',
+                'external_url' => Str::limit($externalUrl, 495),
+                'rating' => 5.0,
+                'is_active' => true,
+            ];
+        }
+
+        return $results;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -1124,7 +1409,8 @@ class AcademicLibraryService
 
         try {
             $response = Http::connectTimeout(3)
-                ->timeout(8)
+                ->timeout($this->effectiveTimeout(8))
+                ->withOptions(['verify' => false])
                 ->withHeaders(self::API_HEADERS)
                 ->get('https://www.ebi.ac.uk/europepmc/webservices/rest/search', [
                     'query' => $query,
@@ -1137,91 +1423,111 @@ class AcademicLibraryService
                 return [];
             }
 
-            $items = $response->json('resultList.result') ?? [];
-            $results = [];
-
-            foreach ($items as $item) {
-                $title = trim((string) ($item['title'] ?? ''));
-                if ($title === '' || mb_strlen($title) < 5) {
-                    continue;
-                }
-
-                $author = ! empty($item['authorString'])
-                    ? Str::limit(trim((string) $item['authorString']), 250)
-                    : 'Varios Autores / Colectivo Académico';
-
-                $journalTitle = $item['journalTitle'] ?? ($item['bookOrReportDetails']['publisher'] ?? 'Europe PMC Open Access');
-                $publisherName = Str::limit('Europe PMC / '.$journalTitle, 145);
-
-                $pmcId = $item['pmcid'] ?? null;
-                $doi = $item['doi'] ?? null;
-
-                // Direct PDF resolution
-                $directPdf = null;
-                if ($pmcId) {
-                    $directPdf = "https://europepmc.org/backend/ptpmcrender.fcgi?accid={$pmcId}&blobtype=pdf";
-                } elseif ($doi) {
-                    $directPdf = $this->resolveDoiToOpenAccessPdf($doi);
-                }
-
-                if (! $directPdf && ! empty($item['fullTextUrlList']['fullTextUrl'])) {
-                    foreach ((array) $item['fullTextUrlList']['fullTextUrl'] as $ft) {
-                        $u = (string) ($ft['url'] ?? '');
-                        if (str_contains(strtolower((string) ($ft['documentStyle'] ?? '')), 'pdf') || preg_match('/\.pdf($|\?)/i', $u)) {
-                            $directPdf = $u;
-                            break;
-                        }
-                    }
-                }
-
-                if (! $directPdf) {
-                    continue;
-                }
-
-                $finalUrl = $this->resolveDirectDocumentLink($directPdf);
-                if ($finalUrl === '' || str_starts_with($finalUrl, 'javascript:')) {
-                    continue;
-                }
-
-                $pubYear = null;
-                if (! empty($item['pubYear'])) {
-                    $pubYear = (int) $item['pubYear'];
-                } elseif (! empty($item['firstPublicationDate']) && preg_match('/^(\d{4})/', (string) $item['firstPublicationDate'], $ym)) {
-                    $pubYear = (int) $ym[1];
-                }
-
-                $abstract = trim((string) ($item['abstractText'] ?? ''));
-                if ($abstract === '') {
-                    $abstract = "Publicación académica arbitrada por pares («{$title}»). Publicado en {$publisherName}".($pubYear ? " ({$pubYear})" : '').'. Acceso abierto verificado por Europe PMC para educación superior tecnológica.';
-                }
-
-                $pubType = strtolower((string) ($item['pubType'] ?? ''));
-                $category = $this->mapCategory($pubType, $categoryFilter ?: ($config['default_category'] ?? 'Paper'));
-
-                $results[] = [
-                    'title' => Str::limit($title, 250),
-                    'author' => $author,
-                    'study_program_id' => $programId > 0 ? $programId : null,
-                    'category' => $category,
-                    'description' => Str::limit($abstract, 950),
-                    'publisher' => $publisherName,
-                    'publication_year' => $pubYear,
-                    'edition' => '1ª Edición Digital',
-                    'pages' => ! empty($item['pageInfo']) ? (int) Str::before($item['pageInfo'], '-') : null,
-                    'isbn' => $doi ? Str::limit($doi, 45) : null,
-                    'language' => 'Español',
-                    'external_url' => Str::limit($finalUrl, 495),
-                    'rating' => 5.0,
-                    'is_active' => true,
-                ];
-            }
-
-            return $results;
+            return $this->parseEuropePmcItems(
+                (array) ($response->json('resultList.result') ?? []),
+                $config,
+                $programId,
+                $categoryFilter
+            );
         } catch (\Throwable $e) {
             Log::info("Europe PMC query note [{$term}]: ".$e->getMessage());
 
             return [];
         }
+    }
+
+    /**
+     * Parse raw Europe PMC records into normalized book/resource payloads.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  array<string, mixed>  $config
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseEuropePmcItems(array $items, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15): array
+    {
+        $results = [];
+
+        foreach ($items as $item) {
+            if ($this->isDeadlineReached() || count($results) >= $maxResults) {
+                break;
+            }
+
+            $title = trim((string) ($item['title'] ?? ''));
+            if ($title === '' || mb_strlen($title) < 5) {
+                continue;
+            }
+
+            $author = ! empty($item['authorString'])
+                ? Str::limit(trim((string) $item['authorString']), 250)
+                : 'Varios Autores / Colectivo Académico';
+
+            $journalTitle = $item['journalTitle'] ?? ($item['bookOrReportDetails']['publisher'] ?? 'Europe PMC Open Access');
+            $publisherName = Str::limit('Europe PMC / '.$journalTitle, 145);
+
+            $pmcId = $item['pmcid'] ?? null;
+            $doi = $item['doi'] ?? null;
+
+            // Direct PDF resolution
+            $directPdf = null;
+            if ($pmcId) {
+                $directPdf = "https://europepmc.org/backend/ptpmcrender.fcgi?accid={$pmcId}&blobtype=pdf";
+            } elseif ($doi && (! $this->isBulkMode || $this->remainingSeconds() >= 4.0)) {
+                $directPdf = $this->resolveDoiToOpenAccessPdf((string) $doi);
+            }
+
+            if (! $directPdf && ! empty($item['fullTextUrlList']['fullTextUrl'])) {
+                foreach ((array) $item['fullTextUrlList']['fullTextUrl'] as $ft) {
+                    $u = (string) ($ft['url'] ?? '');
+                    if (str_contains(strtolower((string) ($ft['documentStyle'] ?? '')), 'pdf') || preg_match('/\.pdf($|\?)/i', $u)) {
+                        $directPdf = $u;
+                        break;
+                    }
+                }
+            }
+
+            if (! $directPdf) {
+                continue;
+            }
+
+            $finalUrl = $this->resolveDirectDocumentLink($directPdf);
+            if ($finalUrl === '' || str_starts_with($finalUrl, 'javascript:')) {
+                continue;
+            }
+
+            $pubYear = null;
+            if (! empty($item['pubYear'])) {
+                $pubYear = (int) $item['pubYear'];
+            } elseif (! empty($item['firstPublicationDate']) && preg_match('/^(\d{4})/', (string) $item['firstPublicationDate'], $ym)) {
+                $pubYear = (int) $ym[1];
+            }
+
+            $abstract = trim((string) ($item['abstractText'] ?? ''));
+            if ($abstract === '') {
+                $abstract = "Publicación académica arbitrada por pares («{$title}»). Publicado en {$publisherName}".($pubYear ? " ({$pubYear})" : '').'. Acceso abierto verificado por Europe PMC para educación superior tecnológica.';
+            }
+
+            $pubType = strtolower((string) ($item['pubType'] ?? ''));
+            $category = $this->mapCategory($pubType, $categoryFilter ?: ($config['default_category'] ?? 'Paper'));
+
+            $results[] = [
+                'title' => Str::limit($title, 250),
+                'author' => $author,
+                'study_program_id' => $programId > 0 ? $programId : null,
+                'category' => $category,
+                'description' => Str::limit($abstract, 950),
+                'publisher' => $publisherName,
+                'publication_year' => $pubYear,
+                'edition' => '1ª Edición Digital',
+                'pages' => ! empty($item['pageInfo']) ? (int) Str::before($item['pageInfo'], '-') : null,
+                'isbn' => $doi ? Str::limit((string) $doi, 45) : null,
+                'language' => 'Español',
+                'external_url' => Str::limit($finalUrl, 495),
+                'rating' => 5.0,
+                'is_active' => true,
+            ];
+        }
+
+        return $results;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -1246,7 +1552,8 @@ class AcademicLibraryService
 
         try {
             $response = Http::connectTimeout(3)
-                ->timeout(7)
+                ->timeout($this->effectiveTimeout(7))
+                ->withOptions(['verify' => false])
                 ->withHeaders(self::API_HEADERS)
                 ->get('https://openlibrary.org/search.json', [
                     'q' => $cleanTerm,
@@ -1258,83 +1565,96 @@ class AcademicLibraryService
                 return [];
             }
 
-            $docs = $response->json('docs') ?? [];
-            $results = [];
-
-            foreach ($docs as $doc) {
-                $title = trim((string) ($doc['title'] ?? ''));
-                if ($title === '' || mb_strlen($title) < 4) {
-                    continue;
-                }
-
-                $authors = ! empty($doc['author_name']) && is_array($doc['author_name'])
-                    ? implode(', ', array_slice($doc['author_name'], 0, 3))
-                    : 'Varios Autores / Colectivo Académico';
-                $author = Str::limit($authors, 250);
-
-                $publisherRaw = ! empty($doc['publisher']) && is_array($doc['publisher'])
-                    ? $doc['publisher'][0]
-                    : 'Open Library / Fondo Editorial';
-                $publisherName = Str::limit('Open Library / '.$publisherRaw, 145);
-
-                $year = ! empty($doc['first_publish_year']) ? (int) $doc['first_publish_year'] : null;
-
-                // Direct document links from Internet Archive
-                $candidateUrl = null;
-                if (! empty($doc['ia']) && is_array($doc['ia'])) {
-                    $iaId = trim((string) $doc['ia'][0]);
-                    if ($iaId !== '') {
-                        $candidateUrl = "https://archive.org/download/{$iaId}/{$iaId}.pdf";
-                    }
-                }
-
-                if (! $candidateUrl && ! empty($doc['key'])) {
-                    $candidateUrl = 'https://openlibrary.org'.$doc['key'];
-                }
-
-                if (! $candidateUrl) {
-                    continue;
-                }
-
-                $finalUrl = $this->resolveDirectDocumentLink($candidateUrl);
-                if ($finalUrl === '' || str_starts_with($finalUrl, 'javascript:')) {
-                    continue;
-                }
-
-                $pages = ! empty($doc['number_of_pages_median'])
-                    ? (int) $doc['number_of_pages_median']
-                    : null;
-
-                $isbn = ! empty($doc['isbn']) && is_array($doc['isbn'])
-                    ? Str::limit($doc['isbn'][0], 45)
-                    : null;
-
-                $description = "Libro y tratado académico digitalizado («{$title}»). Publicado por {$publisherName}".($year ? " ({$year})" : '').'. Material bibliográfico completo indexado para lectura e investigación formativa.';
-
-                $results[] = [
-                    'title' => Str::limit($title, 250),
-                    'author' => $author,
-                    'study_program_id' => $programId > 0 ? $programId : null,
-                    'category' => 'Libro',
-                    'description' => Str::limit($description, 950),
-                    'publisher' => $publisherName,
-                    'publication_year' => $year,
-                    'edition' => '1ª Edición Digital',
-                    'pages' => $pages,
-                    'isbn' => $isbn,
-                    'language' => 'Español',
-                    'external_url' => Str::limit($finalUrl, 495),
-                    'rating' => 5.0,
-                    'is_active' => true,
-                ];
-            }
-
-            return $results;
+            return $this->parseOpenLibraryItems((array) ($response->json('docs') ?? []), $programId);
         } catch (\Throwable $e) {
             Log::info("Open Library query note [{$term}]: ".$e->getMessage());
 
             return [];
         }
+    }
+
+    /**
+     * Parse raw Open Library docs into normalized book/resource payloads.
+     *
+     * @param  array<int, array<string, mixed>>  $docs
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseOpenLibraryItems(array $docs, int $programId, int $maxResults = 15): array
+    {
+        $results = [];
+
+        foreach ($docs as $doc) {
+            if ($this->isDeadlineReached() || count($results) >= $maxResults) {
+                break;
+            }
+
+            $title = trim((string) ($doc['title'] ?? ''));
+            if ($title === '' || mb_strlen($title) < 4) {
+                continue;
+            }
+
+            $authors = ! empty($doc['author_name']) && is_array($doc['author_name'])
+                ? implode(', ', array_slice($doc['author_name'], 0, 3))
+                : 'Varios Autores / Colectivo Académico';
+            $author = Str::limit($authors, 250);
+
+            $publisherRaw = ! empty($doc['publisher']) && is_array($doc['publisher'])
+                ? $doc['publisher'][0]
+                : 'Open Library / Fondo Editorial';
+            $publisherName = Str::limit('Open Library / '.$publisherRaw, 145);
+
+            $year = ! empty($doc['first_publish_year']) ? (int) $doc['first_publish_year'] : null;
+
+            // Direct document links from Internet Archive
+            $candidateUrl = null;
+            if (! empty($doc['ia']) && is_array($doc['ia'])) {
+                $iaId = trim((string) $doc['ia'][0]);
+                if ($iaId !== '') {
+                    $candidateUrl = "https://archive.org/download/{$iaId}/{$iaId}.pdf";
+                }
+            }
+
+            if (! $candidateUrl) {
+                if ($this->isBulkMode || empty($doc['key'])) {
+                    continue;
+                }
+                $candidateUrl = 'https://openlibrary.org'.$doc['key'];
+            }
+
+            $finalUrl = $this->resolveDirectDocumentLink($candidateUrl);
+            if ($finalUrl === '' || str_starts_with($finalUrl, 'javascript:')) {
+                continue;
+            }
+
+            $pages = ! empty($doc['number_of_pages_median'])
+                ? (int) $doc['number_of_pages_median']
+                : null;
+
+            $isbn = ! empty($doc['isbn']) && is_array($doc['isbn'])
+                ? Str::limit((string) $doc['isbn'][0], 45)
+                : null;
+
+            $description = "Libro y tratado académico digitalizado («{$title}»). Publicado por {$publisherName}".($year ? " ({$year})" : '').'. Material bibliográfico completo indexado para lectura e investigación formativa.';
+
+            $results[] = [
+                'title' => Str::limit($title, 250),
+                'author' => $author,
+                'study_program_id' => $programId > 0 ? $programId : null,
+                'category' => 'Libro',
+                'description' => Str::limit($description, 950),
+                'publisher' => $publisherName,
+                'publication_year' => $year,
+                'edition' => '1ª Edición Digital',
+                'pages' => $pages,
+                'isbn' => $isbn,
+                'language' => 'Español',
+                'external_url' => Str::limit($finalUrl, 495),
+                'rating' => 5.0,
+                'is_active' => true,
+            ];
+        }
+
+        return $results;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -1372,7 +1692,8 @@ class AcademicLibraryService
         }
 
         $baseHttp = Http::connectTimeout(3)
-            ->timeout(8)
+            ->timeout($this->effectiveTimeout(8))
+            ->withOptions(['verify' => false])
             ->withHeaders(self::API_HEADERS);
 
         $response = $baseHttp->get('https://api.openalex.org/works', [
@@ -1381,9 +1702,10 @@ class AcademicLibraryService
             'per_page' => $perPage,
         ]);
 
-        if (! $response->successful() && $categoryFilter === 'Libro') {
+        if (! $response->successful() && $categoryFilter === 'Libro' && ! $this->isDeadlineReached()) {
             $response = Http::connectTimeout(3)
-                ->timeout(8)
+                ->timeout($this->effectiveTimeout(8))
+                ->withOptions(['verify' => false])
                 ->withHeaders(self::API_HEADERS)
                 ->get('https://api.openalex.org/works', [
                     'search' => $enhancedSearch,
@@ -1396,8 +1718,25 @@ class AcademicLibraryService
             return [];
         }
 
-        $data = $response->json('results') ?? [];
-        $results = [];
+        return $this->parseOpenAlexItems(
+            (array) ($response->json('results') ?? []),
+            $config,
+            $programId,
+            $categoryFilter
+        );
+    }
+
+    /**
+     * Parse raw OpenAlex works into normalized book/resource payloads.
+     *
+     * @param  array<int, array<string, mixed>>  $data
+     * @param  array<string, mixed>  $config
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseOpenAlexItems(array $data, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15): array
+    {
+        $directQueue = [];
+        $indirectQueue = [];
 
         foreach ($data as $item) {
             $title = trim((string) ($item['title'] ?? ''));
@@ -1405,31 +1744,6 @@ class AcademicLibraryService
                 continue;
             }
 
-            $authors = collect($item['authorships'] ?? [])
-                ->pluck('author.display_name')
-                ->filter()
-                ->take(3)
-                ->implode(', ');
-            $author = $authors ?: 'Varios Autores / Colectivo Académico';
-
-            $sourceName = $item['primary_location']['source']['display_name'] ?? null;
-            $hostOrg = $item['primary_location']['source']['host_organization_name'] ?? null;
-            $publisherName = $sourceName ? ($hostOrg ? "{$sourceName} ({$hostOrg})" : $sourceName) : 'Repositorio Científico Abierto';
-
-            $tag = '';
-            $checkText = mb_strtolower($publisherName.' '.json_encode($item));
-            if (str_contains($checkText, 'scielo')) {
-                $tag = 'SciELO / ';
-            } elseif (str_contains($checkText, 'redalyc')) {
-                $tag = 'Redalyc / ';
-            } elseif (str_contains($checkText, 'elsevier') || str_contains($checkText, 'scopus')) {
-                $tag = 'Scopus - Elsevier OA / ';
-            } elseif (! empty($item['primary_location']['source']['is_in_doaj'])) {
-                $tag = 'DOAJ / ';
-            }
-            $finalPublisher = Str::limit($tag.$publisherName, 145);
-
-            // Extract URLs: prioritize direct PDF / Galley from best OA location or any indexed location
             $pdfUrl = $item['best_oa_location']['pdf_url']
                 ?? $item['primary_location']['pdf_url']
                 ?? null;
@@ -1461,9 +1775,45 @@ class AcademicLibraryService
                 continue;
             }
 
-            // If we don't have a direct PDF yet, query multi-tier DOI resolver
-            $doiClean = ! empty($item['doi']) ? Str::after($item['doi'], 'doi.org/') : null;
-            if (! $pdfUrl && $doiClean) {
+            $isDirect = ! empty($pdfUrl) || $this->hasFastDirectDocumentPattern((string) $candidateUrl);
+            $entry = [
+                'item' => $item,
+                'title' => $title,
+                'pdfUrl' => $pdfUrl,
+                'candidateUrl' => (string) $candidateUrl,
+                'isDirect' => $isDirect,
+            ];
+
+            if ($isDirect) {
+                $directQueue[] = $entry;
+            } else {
+                $indirectQueue[] = $entry;
+            }
+        }
+
+        $results = [];
+        $indirectResolved = 0;
+
+        foreach (array_merge($directQueue, $indirectQueue) as $entry) {
+            if ($this->isDeadlineReached() || count($results) >= $maxResults) {
+                break;
+            }
+
+            $item = $entry['item'];
+            $title = $entry['title'];
+            $pdfUrl = $entry['pdfUrl'];
+            $candidateUrl = $entry['candidateUrl'];
+
+            if (! $entry['isDirect'] && $this->isBulkMode) {
+                if (count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 9.0) {
+                    continue;
+                }
+                $indirectResolved++;
+            }
+
+            // If we don't have a direct PDF yet, query multi-tier DOI resolver (only if budget permits)
+            $doiClean = ! empty($item['doi']) ? Str::after((string) $item['doi'], 'doi.org/') : null;
+            if (! $pdfUrl && $doiClean && (! $this->isBulkMode || $this->remainingSeconds() >= 9.0)) {
                 $unpaywallPdf = $this->resolveDoiToOpenAccessPdf($doiClean);
                 if ($unpaywallPdf) {
                     $candidateUrl = $unpaywallPdf;
@@ -1474,6 +1824,30 @@ class AcademicLibraryService
             if ($externalUrl === '' || str_starts_with($externalUrl, 'javascript:')) {
                 continue;
             }
+
+            $authors = collect($item['authorships'] ?? [])
+                ->pluck('author.display_name')
+                ->filter()
+                ->take(3)
+                ->implode(', ');
+            $author = $authors ?: 'Varios Autores / Colectivo Académico';
+
+            $sourceName = $item['primary_location']['source']['display_name'] ?? null;
+            $hostOrg = $item['primary_location']['source']['host_organization_name'] ?? null;
+            $publisherName = $sourceName ? ($hostOrg ? "{$sourceName} ({$hostOrg})" : $sourceName) : 'Repositorio Científico Abierto';
+
+            $tag = '';
+            $checkText = mb_strtolower($publisherName.' '.json_encode($item));
+            if (str_contains($checkText, 'scielo')) {
+                $tag = 'SciELO / ';
+            } elseif (str_contains($checkText, 'redalyc')) {
+                $tag = 'Redalyc / ';
+            } elseif (str_contains($checkText, 'elsevier') || str_contains($checkText, 'scopus')) {
+                $tag = 'Scopus - Elsevier OA / ';
+            } elseif (! empty($item['primary_location']['source']['is_in_doaj'])) {
+                $tag = 'DOAJ / ';
+            }
+            $finalPublisher = Str::limit($tag.$publisherName, 145);
 
             $year = ! empty($item['publication_year']) ? (int) $item['publication_year'] : null;
             $type = $item['type'] ?? 'article';
@@ -1523,7 +1897,8 @@ class AcademicLibraryService
 
         try {
             $response = Http::connectTimeout(3)
-                ->timeout(8)
+                ->timeout($this->effectiveTimeout(8))
+                ->withOptions(['verify' => false])
                 ->withHeaders(self::API_HEADERS)
                 ->get('https://api.crossref.org/works', [
                     'query' => $cleanTerm,
@@ -1536,94 +1911,149 @@ class AcademicLibraryService
                 return [];
             }
 
-            $items = $response->json('message.items') ?? [];
-            $results = [];
-
-            foreach ($items as $item) {
-                $rawTitle = $item['title'][0] ?? null;
-                if (! $rawTitle || mb_strlen($rawTitle) < 5) {
-                    continue;
-                }
-                $title = trim(strip_tags((string) $rawTitle));
-
-                $authors = collect($item['author'] ?? [])
-                    ->map(fn ($a) => trim(($a['given'] ?? '').' '.($a['family'] ?? '')))
-                    ->filter()
-                    ->take(3)
-                    ->implode(', ');
-                $author = $authors ?: 'Varios Autores / Colectivo Académico';
-
-                $containerTitle = $item['container-title'][0] ?? null;
-                $publisherRaw = $item['publisher'] ?? 'Crossref';
-                $publisherName = $containerTitle ? "{$containerTitle} ({$publisherRaw})" : $publisherRaw;
-                $finalPublisher = Str::limit($publisherName, 145);
-
-                // Extract ONLY genuine PDF / Galley links from Crossref
-                $crossrefPdfUrl = null;
-                if (! empty($item['link']) && is_array($item['link'])) {
-                    foreach ($item['link'] as $lnk) {
-                        $ct = strtolower((string) ($lnk['content-type'] ?? ''));
-                        $u = (string) ($lnk['URL'] ?? '');
-                        if ($u !== '' && (str_contains($ct, 'pdf') || preg_match('/\.pdf($|\?)|\/article\/(?:view|download)\/\d+\/\d+|format=pdf|script=sci_pdf/i', $u))) {
-                            $crossrefPdfUrl = $u;
-                            break;
-                        }
-                    }
-                }
-
-                $doi = $item['DOI'] ?? null;
-                $landingUrl = $item['resource']['primary']['URL'] ?? ($item['URL'] ?? null);
-                $candidateUrl = $crossrefPdfUrl ?: $landingUrl;
-
-                // Multi-tier DOI resolution if no direct PDF was found in Crossref links
-                if (! $crossrefPdfUrl && $doi) {
-                    $resolvedPdf = $this->resolveDoiToOpenAccessPdf($doi);
-                    if ($resolvedPdf) {
-                        $candidateUrl = $resolvedPdf;
-                    }
-                }
-
-                if (! $candidateUrl) {
-                    continue;
-                }
-
-                $externalUrl = $this->resolveDirectDocumentLink($candidateUrl);
-                if ($externalUrl === '' || str_starts_with($externalUrl, 'javascript:')) {
-                    continue;
-                }
-
-                $yearParts = $item['published-print']['date-parts'][0][0] ?? ($item['published-online']['date-parts'][0][0] ?? ($item['created']['date-parts'][0][0] ?? null));
-                $year = $yearParts ? (int) $yearParts : null;
-
-                $type = $item['type'] ?? 'journal-article';
-                $category = $this->mapCategory($type, $categoryFilter ?: ($config['default_category'] ?? 'Paper'));
-
-                $description = "Artículo / documento científico revisado por pares («{$title}»). Indexado en DOI Crossref / {$finalPublisher}".($year ? " ({$year})" : '').'. Acceso abierto verificado para la comunidad académica institucional.';
-
-                $results[] = [
-                    'title' => Str::limit($title, 250),
-                    'author' => Str::limit($author, 250),
-                    'study_program_id' => $programId > 0 ? $programId : null,
-                    'category' => $category,
-                    'description' => Str::limit($description, 950),
-                    'publisher' => $finalPublisher,
-                    'publication_year' => $year,
-                    'edition' => '1ª Edición Digital',
-                    'pages' => ! empty($item['page']) ? (int) Str::before($item['page'], '-') : null,
-                    'isbn' => $doi ? Str::limit($doi, 45) : null,
-                    'language' => 'Español',
-                    'external_url' => Str::limit($externalUrl, 495),
-                    'rating' => 5.0,
-                    'is_active' => true,
-                ];
-            }
-
-            return $results;
+            return $this->parseCrossrefItems(
+                (array) ($response->json('message.items') ?? []),
+                $config,
+                $programId,
+                $categoryFilter
+            );
         } catch (\Throwable $e) {
             Log::info("Crossref query note [{$term}]: ".$e->getMessage());
 
             return [];
         }
+    }
+
+    /**
+     * Parse raw Crossref items into normalized book/resource payloads.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @param  array<string, mixed>  $config
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseCrossrefItems(array $items, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15): array
+    {
+        $directQueue = [];
+        $indirectQueue = [];
+
+        foreach ($items as $item) {
+            $rawTitle = $item['title'][0] ?? null;
+            if (! $rawTitle || mb_strlen($rawTitle) < 5) {
+                continue;
+            }
+
+            $crossrefPdfUrl = null;
+            if (! empty($item['link']) && is_array($item['link'])) {
+                foreach ($item['link'] as $lnk) {
+                    $ct = strtolower((string) ($lnk['content-type'] ?? ''));
+                    $u = (string) ($lnk['URL'] ?? '');
+                    if ($u !== '' && (str_contains($ct, 'pdf') || preg_match('/\.pdf($|\?)|\/article\/(?:view|download)\/\d+\/\d+|format=pdf|script=sci_pdf/i', $u))) {
+                        $crossrefPdfUrl = $u;
+                        break;
+                    }
+                }
+            }
+
+            $doi = $item['DOI'] ?? null;
+            $landingUrl = $item['resource']['primary']['URL'] ?? ($item['URL'] ?? null);
+            $candidateUrl = $crossrefPdfUrl ?: $landingUrl;
+            if (! $candidateUrl && ! $doi) {
+                continue;
+            }
+
+            $isDirect = ! empty($crossrefPdfUrl) || ($candidateUrl && $this->hasFastDirectDocumentPattern((string) $candidateUrl));
+            $entry = [
+                'item' => $item,
+                'title' => trim(strip_tags((string) $rawTitle)),
+                'crossrefPdfUrl' => $crossrefPdfUrl,
+                'doi' => $doi,
+                'candidateUrl' => $candidateUrl,
+                'isDirect' => $isDirect,
+            ];
+
+            if ($isDirect) {
+                $directQueue[] = $entry;
+            } else {
+                $indirectQueue[] = $entry;
+            }
+        }
+
+        $results = [];
+        $indirectResolved = 0;
+
+        foreach (array_merge($directQueue, $indirectQueue) as $entry) {
+            if ($this->isDeadlineReached() || count($results) >= $maxResults) {
+                break;
+            }
+
+            $item = $entry['item'];
+            $title = $entry['title'];
+            $crossrefPdfUrl = $entry['crossrefPdfUrl'];
+            $doi = $entry['doi'];
+            $candidateUrl = $entry['candidateUrl'];
+
+            if (! $entry['isDirect'] && $this->isBulkMode) {
+                if (count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 9.0) {
+                    continue;
+                }
+                $indirectResolved++;
+            }
+
+            if (! $crossrefPdfUrl && $doi && (! $this->isBulkMode || $this->remainingSeconds() >= 9.0)) {
+                $resolvedPdf = $this->resolveDoiToOpenAccessPdf((string) $doi);
+                if ($resolvedPdf) {
+                    $candidateUrl = $resolvedPdf;
+                }
+            }
+
+            if (! $candidateUrl) {
+                continue;
+            }
+
+            $externalUrl = $this->resolveDirectDocumentLink((string) $candidateUrl);
+            if ($externalUrl === '' || str_starts_with($externalUrl, 'javascript:')) {
+                continue;
+            }
+
+            $authors = collect($item['author'] ?? [])
+                ->map(fn ($a) => trim(($a['given'] ?? '').' '.($a['family'] ?? '')))
+                ->filter()
+                ->take(3)
+                ->implode(', ');
+            $author = $authors ?: 'Varios Autores / Colectivo Académico';
+
+            $containerTitle = $item['container-title'][0] ?? null;
+            $publisherRaw = $item['publisher'] ?? 'Crossref';
+            $publisherName = $containerTitle ? "{$containerTitle} ({$publisherRaw})" : $publisherRaw;
+            $finalPublisher = Str::limit($publisherName, 145);
+
+            $yearParts = $item['published-print']['date-parts'][0][0] ?? ($item['published-online']['date-parts'][0][0] ?? ($item['created']['date-parts'][0][0] ?? null));
+            $year = $yearParts ? (int) $yearParts : null;
+
+            $type = $item['type'] ?? 'journal-article';
+            $category = $this->mapCategory($type, $categoryFilter ?: ($config['default_category'] ?? 'Paper'));
+
+            $description = "Artículo / documento científico revisado por pares («{$title}»). Indexado en DOI Crossref / {$finalPublisher}".($year ? " ({$year})" : '').'. Acceso abierto verificado para la comunidad académica institucional.';
+
+            $results[] = [
+                'title' => Str::limit($title, 250),
+                'author' => Str::limit($author, 250),
+                'study_program_id' => $programId > 0 ? $programId : null,
+                'category' => $category,
+                'description' => Str::limit($description, 950),
+                'publisher' => $finalPublisher,
+                'publication_year' => $year,
+                'edition' => '1ª Edición Digital',
+                'pages' => ! empty($item['page']) ? (int) Str::before($item['page'], '-') : null,
+                'isbn' => $doi ? Str::limit((string) $doi, 45) : null,
+                'language' => 'Español',
+                'external_url' => Str::limit($externalUrl, 495),
+                'rating' => 5.0,
+                'is_active' => true,
+            ];
+        }
+
+        return $results;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -1647,7 +2077,8 @@ class AcademicLibraryService
 
         try {
             $response = Http::connectTimeout(3)
-                ->timeout(8)
+                ->timeout($this->effectiveTimeout(8))
+                ->withOptions(['verify' => false])
                 ->withHeaders(self::API_HEADERS)
                 ->get('https://api.semanticscholar.org/graph/v1/paper/search', [
                     'query' => $cleanTerm,
@@ -1659,75 +2090,136 @@ class AcademicLibraryService
                 return [];
             }
 
-            $papers = $response->json('data') ?? [];
-            $results = [];
-
-            foreach ($papers as $paper) {
-                $title = trim((string) ($paper['title'] ?? ''));
-                if ($title === '' || mb_strlen($title) < 5) {
-                    continue;
-                }
-
-                $authors = ! empty($paper['authors']) && is_array($paper['authors'])
-                    ? collect($paper['authors'])->pluck('name')->filter()->take(3)->implode(', ')
-                    : 'Varios Autores / Colectivo Académico';
-                $author = Str::limit($authors ?: 'Varios Autores / Colectivo Académico', 250);
-
-                $venue = ! empty($paper['venue']) ? trim((string) $paper['venue']) : 'Semantic Scholar Research';
-                $publisherName = Str::limit('Semantic Scholar / '.$venue, 145);
-
-                $pdfUrl = $paper['openAccessPdf']['url'] ?? null;
-                $doi = $paper['externalIds']['DOI'] ?? null;
-
-                if (! $pdfUrl && $doi) {
-                    $pdfUrl = $this->resolveDoiToOpenAccessPdf($doi);
-                }
-
-                $candidateUrl = $pdfUrl ?: ($paper['url'] ?? null);
-                if (! $candidateUrl) {
-                    continue;
-                }
-
-                $finalUrl = $this->resolveDirectDocumentLink($candidateUrl);
-                if ($finalUrl === '' || str_starts_with($finalUrl, 'javascript:')) {
-                    continue;
-                }
-
-                $year = ! empty($paper['year']) ? (int) $paper['year'] : null;
-                $abstract = trim((string) ($paper['abstract'] ?? ''));
-                if ($abstract === '') {
-                    $abstract = "Artículo científico indexado en Semantic Scholar («{$title}»). Publicado en {$publisherName}".($year ? " ({$year})" : '').'. Acceso abierto disponible para investigación formativa.';
-                }
-
-                $category = $this->mapCategory(
-                    implode(' ', (array) ($paper['publicationTypes'] ?? ['article'])),
-                    $categoryFilter ?: ($config['default_category'] ?? 'Paper')
-                );
-
-                $results[] = [
-                    'title' => Str::limit($title, 250),
-                    'author' => $author,
-                    'study_program_id' => $programId > 0 ? $programId : null,
-                    'category' => $category,
-                    'description' => Str::limit($abstract, 950),
-                    'publisher' => $publisherName,
-                    'publication_year' => $year,
-                    'edition' => '1ª Edición Digital',
-                    'pages' => null,
-                    'isbn' => $doi ? Str::limit($doi, 45) : null,
-                    'language' => 'Español',
-                    'external_url' => Str::limit($finalUrl, 495),
-                    'rating' => 5.0,
-                    'is_active' => true,
-                ];
-            }
-
-            return $results;
+            return $this->parseSemanticScholarItems(
+                (array) ($response->json('data') ?? []),
+                $config,
+                $programId,
+                $categoryFilter
+            );
         } catch (\Throwable $e) {
             Log::info("Semantic Scholar note [{$term}]: ".$e->getMessage());
 
             return [];
         }
+    }
+
+    /**
+     * Parse raw Semantic Scholar papers into normalized book/resource payloads.
+     *
+     * @param  array<int, array<string, mixed>>  $papers
+     * @param  array<string, mixed>  $config
+     * @return array<int, array<string, mixed>>
+     */
+    private function parseSemanticScholarItems(array $papers, array $config, int $programId, ?string $categoryFilter, int $maxResults = 15): array
+    {
+        $directQueue = [];
+        $indirectQueue = [];
+
+        foreach ($papers as $paper) {
+            $title = trim((string) ($paper['title'] ?? ''));
+            if ($title === '' || mb_strlen($title) < 5) {
+                continue;
+            }
+
+            $pdfUrl = $paper['openAccessPdf']['url'] ?? null;
+            $doi = $paper['externalIds']['DOI'] ?? null;
+            $candidateUrl = $pdfUrl ?: ($paper['url'] ?? null);
+            if (! $candidateUrl && ! $doi) {
+                continue;
+            }
+
+            $isDirect = ! empty($pdfUrl) || ($candidateUrl && $this->hasFastDirectDocumentPattern((string) $candidateUrl));
+            $entry = [
+                'paper' => $paper,
+                'title' => $title,
+                'pdfUrl' => $pdfUrl,
+                'doi' => $doi,
+                'candidateUrl' => $candidateUrl,
+                'isDirect' => $isDirect,
+            ];
+
+            if ($isDirect) {
+                $directQueue[] = $entry;
+            } else {
+                $indirectQueue[] = $entry;
+            }
+        }
+
+        $results = [];
+        $indirectResolved = 0;
+
+        foreach (array_merge($directQueue, $indirectQueue) as $entry) {
+            if ($this->isDeadlineReached() || count($results) >= $maxResults) {
+                break;
+            }
+
+            $paper = $entry['paper'];
+            $title = $entry['title'];
+            $pdfUrl = $entry['pdfUrl'];
+            $doi = $entry['doi'];
+            $candidateUrl = $entry['candidateUrl'];
+
+            if (! $entry['isDirect'] && $this->isBulkMode) {
+                if (count($directQueue) >= 2 || $indirectResolved >= 1 || $this->remainingSeconds() < 9.0) {
+                    continue;
+                }
+                $indirectResolved++;
+            }
+
+            if (! $pdfUrl && $doi && (! $this->isBulkMode || $this->remainingSeconds() >= 9.0)) {
+                $resolvedPdf = $this->resolveDoiToOpenAccessPdf((string) $doi);
+                if ($resolvedPdf) {
+                    $candidateUrl = $resolvedPdf;
+                }
+            }
+
+            if (! $candidateUrl) {
+                continue;
+            }
+
+            $finalUrl = $this->resolveDirectDocumentLink((string) $candidateUrl);
+            if ($finalUrl === '' || str_starts_with($finalUrl, 'javascript:')) {
+                continue;
+            }
+
+            $authors = ! empty($paper['authors']) && is_array($paper['authors'])
+                ? collect($paper['authors'])->pluck('name')->filter()->take(3)->implode(', ')
+                : 'Varios Autores / Colectivo Académico';
+            $author = Str::limit($authors ?: 'Varios Autores / Colectivo Académico', 250);
+
+            $venue = ! empty($paper['venue']) ? trim((string) $paper['venue']) : 'Semantic Scholar Research';
+            $publisherName = Str::limit('Semantic Scholar / '.$venue, 145);
+
+            $year = ! empty($paper['year']) ? (int) $paper['year'] : null;
+            $abstract = trim((string) ($paper['abstract'] ?? ''));
+            if ($abstract === '') {
+                $abstract = "Artículo científico indexado en Semantic Scholar («{$title}»). Publicado en {$publisherName}".($year ? " ({$year})" : '').'. Acceso abierto disponible para investigación formativa.';
+            }
+
+            $category = $this->mapCategory(
+                implode(' ', (array) ($paper['publicationTypes'] ?? ['article'])),
+                $categoryFilter ?: ($config['default_category'] ?? 'Paper')
+            );
+
+            $results[] = [
+                'title' => Str::limit($title, 250),
+                'author' => $author,
+                'study_program_id' => $programId > 0 ? $programId : null,
+                'category' => $category,
+                'description' => Str::limit($abstract, 950),
+                'publisher' => $publisherName,
+                'publication_year' => $year,
+                'edition' => '1ª Edición Digital',
+                'pages' => null,
+                'isbn' => $doi ? Str::limit((string) $doi, 45) : null,
+                'language' => 'Español',
+                'external_url' => Str::limit($finalUrl, 495),
+                'rating' => 5.0,
+                'is_active' => true,
+            ];
+        }
+
+        return $results;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -1744,7 +2236,7 @@ class AcademicLibraryService
      */
     public function resolveDoiToOpenAccessPdf(string $doi): ?string
     {
-        if (empty($doi)) {
+        if (empty($doi) || $this->isDeadlineReached()) {
             return null;
         }
 
@@ -1760,15 +2252,23 @@ class AcademicLibraryService
             return $this->resolvedUrlCache[$cacheKey] ?: null;
         }
 
+        $timeout = $this->isBulkMode ? $this->effectiveTimeout(4) : $this->effectiveTimeout(8);
+        $connectTimeout = $this->isBulkMode ? 2 : 3;
+
         // Tier 1: Unpaywall API
         try {
-            $response = Http::connectTimeout(3)
-                ->timeout(8)
-                ->retry(2, fn (int $attempt) => $attempt * 500, fn (\Throwable $e) => $e instanceof ConnectionException)
-                ->withHeaders(self::API_HEADERS)
-                ->get('https://api.unpaywall.org/v2/'.rawurlencode($doi), [
-                    'email' => 'contacto@iestpfvc.edu.pe',
-                ]);
+            $request = Http::connectTimeout($connectTimeout)
+                ->timeout($timeout)
+                ->withOptions(['verify' => false])
+                ->withHeaders(self::API_HEADERS);
+
+            if (! $this->isBulkMode) {
+                $request = $request->retry(2, fn (int $attempt) => $attempt * 500, fn (\Throwable $e) => $e instanceof ConnectionException);
+            }
+
+            $response = $request->get('https://api.unpaywall.org/v2/'.rawurlencode($doi), [
+                'email' => 'contacto@iestpfvc.edu.pe',
+            ]);
 
             if ($response->successful()) {
                 $data = $response->json();
@@ -1793,50 +2293,60 @@ class AcademicLibraryService
             Log::info("Unpaywall DOI resolution note [{$doi}]: ".$e->getMessage());
         }
 
-        // Tier 2: Crossref API link negotiation
-        try {
-            $crResponse = Http::connectTimeout(3)
-                ->timeout(8)
-                ->retry(2, fn (int $attempt) => $attempt * 500, fn (\Throwable $e) => $e instanceof ConnectionException)
-                ->withHeaders(self::API_HEADERS)
-                ->get('https://api.crossref.org/works/'.rawurlencode($doi).'?mailto=contacto@iestpfvc.edu.pe');
+        // Tier 2: Crossref API link negotiation (skipped in bulk mode to prevent multi-tier blocking)
+        if (! $this->isBulkMode && ! $this->isDeadlineReached()) {
+            try {
+                $crResponse = Http::connectTimeout($connectTimeout)
+                    ->timeout($this->effectiveTimeout(8))
+                    ->withOptions(['verify' => false])
+                    ->retry(2, fn (int $attempt) => $attempt * 500, fn (\Throwable $e) => $e instanceof ConnectionException)
+                    ->withHeaders(self::API_HEADERS)
+                    ->get('https://api.crossref.org/works/'.rawurlencode($doi).'?mailto=contacto@iestpfvc.edu.pe');
 
-            if ($crResponse->successful()) {
-                $links = $crResponse->json('message.link') ?? [];
-                foreach ($links as $lnk) {
-                    $ct = strtolower((string) ($lnk['content-type'] ?? ''));
-                    $u = trim((string) ($lnk['URL'] ?? ''));
-                    if ($u !== '' && (str_contains($ct, 'pdf') || preg_match('/\.pdf($|\?)|\/article\/(?:view|download)\/\d+\/\d+/i', $u))) {
-                        $norm = $this->normalizeOjsUrl($u);
+                if ($crResponse->successful()) {
+                    $links = $crResponse->json('message.link') ?? [];
+                    foreach ($links as $lnk) {
+                        $ct = strtolower((string) ($lnk['content-type'] ?? ''));
+                        $u = trim((string) ($lnk['URL'] ?? ''));
+                        if ($u !== '' && (str_contains($ct, 'pdf') || preg_match('/\.pdf($|\?)|\/article\/(?:view|download)\/\d+\/\d+/i', $u))) {
+                            $norm = $this->normalizeOjsUrl($u);
+                            $this->resolvedUrlCache[$cacheKey] = $norm;
+
+                            return $norm;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::info("Crossref DOI resolution note [{$doi}]: ".$e->getMessage());
+            }
+        }
+
+        // Tier 3: OpenAlex Works API (only in bulk mode if ample time remains)
+        if (! $this->isDeadlineReached() && (! $this->isBulkMode || $this->remainingSeconds() >= 5.0)) {
+            try {
+                $oaRequest = Http::connectTimeout($connectTimeout)
+                    ->timeout($timeout)
+                    ->withOptions(['verify' => false])
+                    ->withHeaders(self::API_HEADERS);
+
+                if (! $this->isBulkMode) {
+                    $oaRequest = $oaRequest->retry(2, fn (int $attempt) => $attempt * 500, fn (\Throwable $e) => $e instanceof ConnectionException);
+                }
+
+                $oaResponse = $oaRequest->get('https://api.openalex.org/works/https://doi.org/'.rawurlencode($doi));
+
+                if ($oaResponse->successful()) {
+                    $pdfUrl = $oaResponse->json('best_oa_location.pdf_url') ?? $oaResponse->json('primary_location.pdf_url');
+                    if ($pdfUrl) {
+                        $norm = $this->normalizeOjsUrl((string) $pdfUrl);
                         $this->resolvedUrlCache[$cacheKey] = $norm;
 
                         return $norm;
                     }
                 }
+            } catch (\Throwable $e) {
+                Log::info("OpenAlex DOI resolution note [{$doi}]: ".$e->getMessage());
             }
-        } catch (\Throwable $e) {
-            Log::info("Crossref DOI resolution note [{$doi}]: ".$e->getMessage());
-        }
-
-        // Tier 3: OpenAlex Works API
-        try {
-            $oaResponse = Http::connectTimeout(3)
-                ->timeout(8)
-                ->retry(2, fn (int $attempt) => $attempt * 500, fn (\Throwable $e) => $e instanceof ConnectionException)
-                ->withHeaders(self::API_HEADERS)
-                ->get('https://api.openalex.org/works/https://doi.org/'.rawurlencode($doi));
-
-            if ($oaResponse->successful()) {
-                $pdfUrl = $oaResponse->json('best_oa_location.pdf_url') ?? $oaResponse->json('primary_location.pdf_url');
-                if ($pdfUrl) {
-                    $norm = $this->normalizeOjsUrl((string) $pdfUrl);
-                    $this->resolvedUrlCache[$cacheKey] = $norm;
-
-                    return $norm;
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::info("OpenAlex DOI resolution note [{$doi}]: ".$e->getMessage());
         }
 
         $this->resolvedUrlCache[$cacheKey] = '';
@@ -1875,8 +2385,9 @@ class AcademicLibraryService
             return $fallback ?? '';
         }
 
-        if (isset($this->resolvedUrlCache[$url])) {
-            return $this->resolvedUrlCache[$url];
+        $originalUrl = $url;
+        if (isset($this->resolvedUrlCache[$originalUrl])) {
+            return $this->resolvedUrlCache[$originalUrl];
         }
 
         // Desempaquetar visores PDF.js que embeben ?file= o ?url=
@@ -1889,23 +2400,23 @@ class AcademicLibraryService
 
         // Fast check 1: termina en .pdf
         if (preg_match('/\.pdf($|\?)/i', $url) && ! $this->isExcludedPdfUrl($url)) {
-            return $this->resolvedUrlCache[$url] = $url;
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = $url;
         }
 
         // Fast check 2: OJS Galley download directo (/article/download/350/394)
         if (preg_match('/\/article\/download\/\d+\/\d+/i', $url)) {
-            return $this->resolvedUrlCache[$url] = $url;
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = $url;
         }
 
         // Fast check 3: Dialnet
-        if (preg_match('/dialnet\.unirioja\.es\/servlet\/articulo\?codigo=(\d+)/i', $url, $dMatch)) {
-            return $this->resolvedUrlCache[$url] = "https://dialnet.unirioja.es/descarga/articulo/{$dMatch[1]}.pdf";
+        if (preg_match('/dialnet\.unirioja\.es\/servlet\/(?:articulo|oaiart)\?codigo=(\d+)/i', $url, $dMatch)) {
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = "https://dialnet.unirioja.es/descarga/articulo/{$dMatch[1]}.pdf";
         }
         if (preg_match('/dialnet\.unirioja\.es\/servlet\/tesis\?codigo=(\d+)/i', $url, $tMatch)) {
-            return $this->resolvedUrlCache[$url] = "https://dialnet.unirioja.es/descarga/tesis/{$tMatch[1]}.pdf";
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = "https://dialnet.unirioja.es/descarga/tesis/{$tMatch[1]}.pdf";
         }
         if (preg_match('/dialnet\.unirioja\.es\/servlet\/libro\?codigo=(\d+)/i', $url, $lMatch)) {
-            return $this->resolvedUrlCache[$url] = "https://dialnet.unirioja.es/descarga/libro/{$lMatch[1]}.pdf";
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = "https://dialnet.unirioja.es/descarga/libro/{$lMatch[1]}.pdf";
         }
 
         // Fast check 4: Redalyc
@@ -1913,70 +2424,83 @@ class AcademicLibraryService
             $oaId = $rMatch[1];
             $journalPrefix = substr($oaId, 0, -3);
 
-            return $this->resolvedUrlCache[$url] = "https://www.redalyc.org/pdf/{$journalPrefix}/{$oaId}.pdf";
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = "https://www.redalyc.org/pdf/{$journalPrefix}/{$oaId}.pdf";
         }
         if (preg_match('/redalyc\.org\/journal\/(\d+)\/(\d+)(?:\/html\/?)?$/i', $url, $rjMatch)) {
-            return $this->resolvedUrlCache[$url] = "https://www.redalyc.org/journal/{$rjMatch[1]}/{$rjMatch[2]}/{$rjMatch[2]}.pdf";
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = "https://www.redalyc.org/journal/{$rjMatch[1]}/{$rjMatch[2]}/{$rjMatch[2]}.pdf";
         }
 
         // Fast check 5: SciELO arttext / sci_pdf
         if (str_contains($url, 'scielo.php') && (str_contains($url, 'script=sci_arttext') || str_contains($url, 'script=sci_pdf'))) {
-            $scraped = $this->scrapeDirectDocumentLink($url);
-            if ($scraped && ! str_starts_with($scraped, 'javascript:')) {
-                return $this->resolvedUrlCache[$url] = $this->normalizeOjsUrl($scraped);
+            if (! $this->isBulkMode && ! $this->isDeadlineReached() && ! str_contains($url, 'script=sci_pdf')) {
+                $scraped = $this->scrapeDirectDocumentLink($url);
+                if ($scraped && ! str_starts_with($scraped, 'javascript:')) {
+                    return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = $this->normalizeOjsUrl($scraped);
+                }
             }
 
-            return $this->resolvedUrlCache[$url] = str_replace('script=sci_arttext', 'script=sci_pdf', $url);
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = str_replace('script=sci_arttext', 'script=sci_pdf', $url);
         }
 
         // Fast check 6: SciELO moderno
         if (preg_match('#scielo\.[a-z.]+/j/[^/]+/a/[^/?]+#i', $url)) {
             $baseScielo = preg_replace('#/\?format=pdf.*$#i', '', $url);
 
-            return $this->resolvedUrlCache[$url] = rtrim($baseScielo, '/').'/?format=pdf';
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = rtrim((string) $baseScielo, '/').'/?format=pdf';
         }
 
         // Fast check 7: arXiv
         if (preg_match('#arxiv\.org/abs/([\w.]+)#i', $url, $arxivMatch)) {
-            return $this->resolvedUrlCache[$url] = 'https://arxiv.org/pdf/'.$arxivMatch[1].'.pdf';
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = 'https://arxiv.org/pdf/'.$arxivMatch[1].'.pdf';
         }
 
         // Fast check 8: PubMed Central / Europe PMC
         if (preg_match('#(?:pubmedcentral|ncbi\.nlm\.nih\.gov/pmc/articles)/PMC(\d+)#i', $url, $pmcMatch)) {
-            return $this->resolvedUrlCache[$url] = "https://europepmc.org/backend/ptpmcrender.fcgi?accid=PMC{$pmcMatch[1]}&blobtype=pdf";
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = "https://europepmc.org/backend/ptpmcrender.fcgi?accid=PMC{$pmcMatch[1]}&blobtype=pdf";
         }
         if (preg_match('#europepmc\.org/article/PMC/(\d+)#i', $url, $epmcMatch)) {
-            return $this->resolvedUrlCache[$url] = 'https://europepmc.org/backend/ptpmcrender.fcgi?accid=PMC'.$epmcMatch[1].'&blobtype=pdf';
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = 'https://europepmc.org/backend/ptpmcrender.fcgi?accid=PMC'.$epmcMatch[1].'&blobtype=pdf';
         }
 
         // Fast check 9: Internet Archive
         if (preg_match('~archive\.org/details/([^/?#]+)~i', $url, $iaMatch)) {
             $iaId = $iaMatch[1];
 
-            return $this->resolvedUrlCache[$url] = "https://archive.org/download/{$iaId}/{$iaId}.pdf";
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = "https://archive.org/download/{$iaId}/{$iaId}.pdf";
+        }
+
+        // Fast check 9b: Direct institutional repository bitstreams / downloads (DSpace, OJS viewFile, etc.)
+        if ($this->isDirectDocumentOrPdfUrl($url, false)) {
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = $url;
+        }
+
+        if ($this->isDeadlineReached() || ($this->isBulkMode && $this->remainingSeconds() < 5.0)) {
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = ($fallback ?? $url);
         }
 
         // Fast check 10: DOI
         if (preg_match('#^https?://(?:dx\.)?doi\.org/(10\.\d{4,9}/.+)$#i', $url, $doiMatch)) {
             $resolvedPdf = $this->resolveDoiToOpenAccessPdf($doiMatch[1]);
             if ($resolvedPdf) {
-                return $this->resolvedUrlCache[$url] = $resolvedPdf;
+                return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = $resolvedPdf;
             }
         }
 
         // Scraping DOM activo
         $scrapedLink = $this->scrapeDirectDocumentLink($url);
         if ($scrapedLink && ! str_starts_with($scrapedLink, 'javascript:')) {
-            return $this->resolvedUrlCache[$url] = $this->normalizeOjsUrl($scrapedLink);
+            return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = $this->normalizeOjsUrl($scrapedLink);
         }
 
-        // Fallback OJS OAI
-        $ojsResolved = $this->resolveOjsGalleyUrl($url);
-        if ($ojsResolved && ! str_starts_with($ojsResolved, 'javascript:')) {
-            return $this->resolvedUrlCache[$url] = $this->normalizeOjsUrl($ojsResolved);
+        // Fallback OJS OAI (only if budget allows)
+        if (! $this->isDeadlineReached() && (! $this->isBulkMode || $this->remainingSeconds() >= 5.0)) {
+            $ojsResolved = $this->resolveOjsGalleyUrl($url);
+            if ($ojsResolved && ! str_starts_with($ojsResolved, 'javascript:')) {
+                return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = $this->normalizeOjsUrl($ojsResolved);
+            }
         }
 
-        return $this->resolvedUrlCache[$url] = ($fallback ?? $url);
+        return $this->resolvedUrlCache[$originalUrl] = $this->resolvedUrlCache[$url] = ($fallback ?? $url);
     }
 
     /**
@@ -1993,13 +2517,47 @@ class AcademicLibraryService
             return null;
         }
 
+        $safeName = Str::slug(Str::limit($slugOrTitle ?: 'doc', 80)) ?: 'documento';
+        $fileName = 'book_'.$safeName.'_'.substr(md5($targetUrl), 0, 10).'.pdf';
+        $relativePath = 'library/books/'.$fileName;
+
+        // Reuse buffered bytes downloaded during reachability probe to eliminate duplicate HTTP GETs
+        $cachedKey = isset($this->inMemoryPdfCache[$targetUrl])
+            ? $targetUrl
+            : (isset($this->inMemoryPdfCache[$externalUrl]) ? $externalUrl : null);
+
+        if ($cachedKey !== null) {
+            $cachedBody = $this->inMemoryPdfCache[$cachedKey];
+            unset($this->inMemoryPdfCache[$cachedKey]);
+
+            $pdfPos = strpos($cachedBody, '%PDF-');
+            if ($pdfPos !== false && strlen($cachedBody) >= 1024) {
+                if ($pdfPos > 0 && $pdfPos < 1024) {
+                    $cachedBody = substr($cachedBody, $pdfPos);
+                }
+
+                Storage::disk('public')->put($relativePath, $cachedBody);
+
+                return [
+                    'file_path' => $relativePath,
+                    'file_size' => strlen($cachedBody),
+                ];
+            }
+        }
+
+        if ($this->isDeadlineReached()) {
+            return null;
+        }
+
+        $effectiveTimeout = $this->effectiveTimeout($timeout);
+
         try {
             $parsedHost = parse_url($targetUrl, PHP_URL_HOST) ?: '';
             $parsedScheme = parse_url($targetUrl, PHP_URL_SCHEME) ?: 'https';
             $originReferer = $parsedHost ? "{$parsedScheme}://{$parsedHost}/" : self::SCRAPE_REFERERS[0];
 
-            $response = Http::connectTimeout(3)
-                ->timeout($timeout)
+            $response = Http::connectTimeout(2)
+                ->timeout($effectiveTimeout)
                 ->withHeaders(array_merge(self::SCRAPE_HEADERS, [
                     'Accept' => 'application/pdf,application/octet-stream;q=0.9,*/*;q=0.8',
                     'Referer' => $originReferer,
@@ -2017,14 +2575,14 @@ class AcademicLibraryService
             $body = $response->body();
 
             // Si la respuesta es un contenedor HTML (ej. sci_pdf de SciELO o página puente OJS), extraer el PDF real y reintentar
-            if (! str_starts_with($body, '%PDF-') && str_contains(strtolower($response->header('Content-Type')), 'text/html')) {
+            if (! str_starts_with($body, '%PDF-') && str_contains(strtolower($response->header('Content-Type')), 'text/html') && ! $this->isDeadlineReached()) {
                 $effectiveUri = (string) ($response->effectiveUri() ?: $targetUrl);
                 $innerPdfUrl = $this->extractWithDomCrawler($body, $effectiveUri);
 
                 if ($innerPdfUrl && $innerPdfUrl !== $targetUrl) {
                     $innerPdfUrl = $this->normalizeOjsUrl($innerPdfUrl);
-                    $response = Http::connectTimeout(3)
-                        ->timeout($timeout)
+                    $response = Http::connectTimeout(2)
+                        ->timeout($this->effectiveTimeout($timeout))
                         ->withHeaders(array_merge(self::SCRAPE_HEADERS, [
                             'Accept' => 'application/pdf,application/octet-stream;q=0.9,*/*;q=0.8',
                             'Referer' => $effectiveUri,
@@ -2049,10 +2607,6 @@ class AcademicLibraryService
             if ($pdfPos > 0 && $pdfPos < 1024) {
                 $body = substr($body, $pdfPos);
             }
-
-            $safeName = Str::slug(Str::limit($slugOrTitle ?: 'doc', 80)) ?: 'documento';
-            $fileName = 'book_'.$safeName.'_'.substr(md5($targetUrl), 0, 10).'.pdf';
-            $relativePath = 'library/books/'.$fileName;
 
             Storage::disk('public')->put($relativePath, $body);
 
@@ -2126,6 +2680,10 @@ class AcademicLibraryService
             return $this->urlReachabilityCache[$url];
         }
 
+        if ($this->isDeadlineReached()) {
+            return false;
+        }
+
         // 2. Comprobación DNS básica (omitida en tests para permitir Http::fake con dominios simulados)
         if (! app()->runningUnitTests()) {
             if (! checkdnsrr($host, 'A') && ! checkdnsrr($host, 'AAAA')) {
@@ -2133,20 +2691,22 @@ class AcademicLibraryService
             }
         }
 
-        // 3. Sonda HTTP ligera para comprobar que el recurso existe en el servidor remoto
+        // 3. Sonda HTTP ligera en streaming (rango inicial) para comprobar disponibilidad sin descargar PDFs pesados
         try {
             $parsedHost = parse_url($url, PHP_URL_HOST) ?: '';
             $parsedScheme = parse_url($url, PHP_URL_SCHEME) ?: 'https';
             $referer = $parsedHost ? "{$parsedScheme}://{$parsedHost}/" : self::SCRAPE_REFERERS[0];
 
-            $response = Http::connectTimeout(2.5)
-                ->timeout(4)
+            $response = Http::connectTimeout(3)
+                ->timeout($this->effectiveTimeout(4))
                 ->withHeaders(array_merge(self::SCRAPE_HEADERS, [
                     'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,application/pdf;q=0.8,*/*;q=0.7',
+                    'Range' => 'bytes=0-32767',
                     'Referer' => $referer,
                 ]))
                 ->withOptions([
                     'verify' => false,
+                    'stream' => true,
                     'allow_redirects' => [
                         'max' => 4,
                         'strict' => false,
@@ -2160,6 +2720,8 @@ class AcademicLibraryService
 
             // Errores claros de inexistencia o caída del servidor
             if (in_array($status, [404, 410, 500, 502, 503, 504])) {
+                $this->readStreamPrefix($response, 64);
+
                 return $this->urlReachabilityCache[$url] = false;
             }
 
@@ -2171,15 +2733,38 @@ class AcademicLibraryService
                 $effPath = trim($effParsed['path'] ?? '', '/');
 
                 if (strlen($origPath) > 15 && in_array($effPath, ['', 'index.php', 'index.html', 'login', 'portal', 'home', 'inicio'])) {
+                    $this->readStreamPrefix($response, 64);
+
                     return $this->urlReachabilityCache[$url] = false;
                 }
             }
 
-            // Detección de soft-404 (páginas que devuelven HTTP 200 pero informan que el recurso no existe)
-            if ($status === 200) {
+            if ($status === 200 || $status === 206) {
                 $contentType = strtolower((string) $response->header('Content-Type'));
+                $disposition = strtolower((string) $response->header('Content-Disposition'));
+                $reachedEof = false;
+                $bodyPrefix = $this->readStreamPrefix($response, 32768, $reachedEof);
+                $pdfPos = strpos($bodyPrefix, '%PDF-');
+
+                if ($pdfPos !== false && $pdfPos < 1024) {
+                    $this->urlPdfCheckCache[$url] = true;
+                    // Cache entire body in memory only when full PDF already fit in prefix buffer (e.g., <32KB or test mocks)
+                    if ($status === 200 && $reachedEof && strlen($bodyPrefix) >= 1024 && count($this->inMemoryPdfCache) < 5) {
+                        $this->inMemoryPdfCache[$url] = $pdfPos > 0 ? substr($bodyPrefix, $pdfPos) : $bodyPrefix;
+                    }
+
+                    return $this->urlReachabilityCache[$url] = true;
+                }
+
+                if ((str_contains($contentType, 'application/pdf') || str_contains($disposition, '.pdf')) && ! str_contains($contentType, 'text/html')) {
+                    $this->urlPdfCheckCache[$url] = true;
+
+                    return $this->urlReachabilityCache[$url] = true;
+                }
+
+                // Detección de soft-404 (páginas que devuelven HTTP 200 pero informan que el recurso no existe)
                 if (str_contains($contentType, 'text/html')) {
-                    $snippet = strtolower(substr($response->body(), 0, 4096));
+                    $snippet = strtolower(substr($bodyPrefix, 0, 4096));
                     if (str_contains($snippet, '<title>404')
                         || str_contains($snippet, 'page not found')
                         || str_contains($snippet, 'página no encontrada')
@@ -2189,6 +2774,8 @@ class AcademicLibraryService
                         return $this->urlReachabilityCache[$url] = false;
                     }
                 }
+            } else {
+                $this->readStreamPrefix($response, 64);
             }
 
             $isValid = ($status >= 200 && $status < 400) || $status === 403;
@@ -2209,28 +2796,36 @@ class AcademicLibraryService
      */
     public function scrapeDirectDocumentLink(string $url): ?string
     {
-        if (empty($url) || str_starts_with($url, 'javascript:')) {
+        if (empty($url) || str_starts_with($url, 'javascript:') || $this->isDeadlineReached()) {
             return null;
         }
 
         try {
-            $response = Http::connectTimeout(4)
-                ->timeout(10)
-                ->retry(2, fn (int $attempt) => $attempt * 400, fn (\Throwable $e) => $e instanceof ConnectionException)
+            $request = Http::connectTimeout($this->isBulkMode ? 3 : 4)
+                ->timeout($this->effectiveTimeout($this->isBulkMode ? 5 : 10))
                 ->withHeaders(array_merge(self::SCRAPE_HEADERS, [
                     'Referer' => self::SCRAPE_REFERERS[array_rand(self::SCRAPE_REFERERS)],
                 ]))
                 ->withOptions([
+                    'verify' => false,
+                    'stream' => true,
                     'allow_redirects' => [
                         'max' => 6,
                         'strict' => false,
                         'referer' => true,
                         'track_redirects' => true,
                     ],
-                ])
-                ->get($url);
+                ]);
+
+            if (! $this->isBulkMode) {
+                $request = $request->retry(2, fn (int $attempt) => $attempt * 400, fn (\Throwable $e) => $e instanceof ConnectionException);
+            }
+
+            $response = $request->get($url);
 
             if (! $response->successful()) {
+                $this->readStreamPrefix($response, 64);
+
                 return null;
             }
 
@@ -2243,10 +2838,12 @@ class AcademicLibraryService
                 (str_contains($disposition, '.pdf') && ! str_contains($contentType, 'text/html')) ||
                 preg_match('/\.pdf($|\?)/i', $effectiveUri)
             ) {
+                $this->readStreamPrefix($response, 64);
+
                 return $effectiveUri;
             }
 
-            $html = $response->body();
+            $html = $this->readStreamPrefix($response, 393216);
             if (empty($html)) {
                 return null;
             }
@@ -2549,6 +3146,10 @@ class AcademicLibraryService
      */
     public function resolveOjsGalleyUrl(string $url): ?string
     {
+        if ($this->isBulkMode || $this->isDeadlineReached()) {
+            return null;
+        }
+
         if (! preg_match('~^(https?://[^/]+(?:/[^/]+)*)/article/view/(\d+)(?:/)?(?:[?#].*)?$~i', $url, $matches)) {
             return null;
         }
@@ -2567,6 +3168,7 @@ class AcademicLibraryService
             foreach ($oaiUrls as $oaiUrl) {
                 $response = Http::connectTimeout(3)
                     ->timeout(8)
+                    ->withOptions(['verify' => false])
                     ->retry(2, fn (int $attempt) => $attempt * 400, fn (\Throwable $e) => $e instanceof ConnectionException)
                     ->withHeaders(['User-Agent' => 'IESTP-Francisco-Vigo-Caballero/VirtualLibrary/2.0 (contacto@iestpfvc.edu.pe)'])
                     ->get($oaiUrl);
@@ -2582,6 +3184,7 @@ class AcademicLibraryService
                         $doi = trim($doiMatch[1]);
                         $crResponse = Http::connectTimeout(3)
                             ->timeout(8)
+                            ->withOptions(['verify' => false])
                             ->retry(2, fn (int $attempt) => $attempt * 400, fn (\Throwable $e) => $e instanceof ConnectionException)
                             ->withHeaders(['User-Agent' => 'IESTP-Francisco-Vigo-Caballero/VirtualLibrary/2.0 (contacto@iestpfvc.edu.pe)'])
                             ->get('https://api.crossref.org/works/'.urlencode($doi).'?mailto=contacto@iestpfvc.edu.pe');
@@ -2626,6 +3229,27 @@ class AcademicLibraryService
     }
 
     /**
+     * Check quickly (without HTTP calls) whether a URL is already a direct document/PDF
+     * or deterministically rewritable into a direct PDF link.
+     */
+    private function hasFastDirectDocumentPattern(string $url): bool
+    {
+        $url = trim($url);
+        if ($url === '' || str_starts_with($url, 'javascript:') || $this->isExcludedPdfUrl($url)) {
+            return false;
+        }
+
+        if ($this->isDirectDocumentOrPdfUrl($url, false)) {
+            return true;
+        }
+
+        return (bool) preg_match(
+            '/\/article\/view\/\d+\/\d+|dialnet\.unirioja\.es\/servlet\/(?:articulo|oaiart|tesis|libro)\?codigo=\d+|redalyc\.org\/articulo\.oa\?id=|redalyc\.org\/journal\/\d+\/\d+|scielo\.[a-z.]+\/j\/[^\/]+\/a\/[^\/?]+|arxiv\.org\/abs\/|europepmc\.org\/article\/PMC\/|(?:pubmedcentral|ncbi\.nlm\.nih\.gov\/pmc\/articles)\/PMC\d+|archive\.org\/details\//i',
+            $url
+        );
+    }
+
+    /**
      * Determine whether a URL points to a direct PDF / document stream rather than a full HTML web page.
      */
     public function isDirectDocumentOrPdfUrl(string $url, bool $allowNetworkProbe = false): bool
@@ -2635,6 +3259,10 @@ class AcademicLibraryService
             return false;
         }
 
+        if (isset($this->urlPdfCheckCache[$url])) {
+            return $this->urlPdfCheckCache[$url];
+        }
+
         // Known direct PDF / Document viewer patterns
         if (preg_match('/\.pdf($|\?|#)/i', $url)) {
             return true;
@@ -2642,7 +3270,10 @@ class AcademicLibraryService
         if (preg_match('/\/article\/(?:view|download|viewFile)\/\d+\/\d+/i', $url)) {
             return true;
         }
-        if (preg_match('/\/bitstream\/handle\/|\/bitstreams\/[a-f0-9\-]+\/download|\/jspui\/bitstream\/|\/xmlui\/bitstream\//i', $url)) {
+        if (preg_match('/\/bitstream\/handle\/|\/bitstream\/\d+\/\d+\/|\/bitstreams\/[a-f0-9\-]+\/(?:download|content)|\/server\/api\/core\/bitstreams\/[a-f0-9\-]+\/content|\/jspui\/bitstream\/|\/xmlui\/bitstream\//i', $url)) {
+            return true;
+        }
+        if (preg_match('/\/catalogo\/download-file\/\d+/i', $url)) {
             return true;
         }
         if (preg_match('/script=sci_pdf|[?&]format=pdf|\/descarga\/(?:articulo|tesis|libro)\/\d+\.pdf/i', $url)) {
@@ -2660,40 +3291,43 @@ class AcademicLibraryService
             preg_match('~/article/view/\d+/?$~i', $url) ||
             preg_match('~/handle/\d+/\d+/?$~i', $url) ||
             str_contains($url, 'script=sci_arttext') ||
-            preg_match('~/servlet/(?:articulo|tesis|libro)\?~i', $url)
+            preg_match('~/servlet/(?:articulo|oaiart|tesis|libro)\?~i', $url)
         ) {
             return false;
         }
 
-        if (! $allowNetworkProbe) {
+        if (! $allowNetworkProbe || $this->isDeadlineReached()) {
             return false;
         }
 
         // Lightweight Range probe (first 512 bytes) to verify if the URL streams a binary %PDF- file
         try {
-            $response = Http::connectTimeout(2.5)
-                ->timeout(4)
+            $response = Http::connectTimeout(2)
+                ->timeout($this->effectiveTimeout(4))
                 ->withHeaders(array_merge(self::SCRAPE_HEADERS, [
                     'Range' => 'bytes=0-512',
                     'Referer' => self::SCRAPE_REFERERS[array_rand(self::SCRAPE_REFERERS)],
                 ]))
-                ->withOptions(['allow_redirects' => ['max' => 4], 'verify' => false])
+                ->withOptions(['allow_redirects' => ['max' => 4], 'verify' => false, 'stream' => true])
                 ->get($url);
 
             if ($response->successful() || $response->status() === 206) {
                 $ct = strtolower((string) $response->header('Content-Type'));
                 $disp = strtolower((string) $response->header('Content-Disposition'));
-                $body = $response->body();
+                $body = $this->readStreamPrefix($response, 1024);
 
-                return str_contains($ct, 'application/pdf')
+                $isPdf = str_contains($ct, 'application/pdf')
                     || (str_contains($disp, '.pdf') && ! str_contains($ct, 'text/html'))
                     || str_starts_with($body, '%PDF-');
+
+                return $this->urlPdfCheckCache[$url] = $isPdf;
             }
+            $this->readStreamPrefix($response, 64);
         } catch (\Throwable) {
-            return false;
+            return $this->urlPdfCheckCache[$url] = false;
         }
 
-        return false;
+        return $this->urlPdfCheckCache[$url] = false;
     }
 
     /**

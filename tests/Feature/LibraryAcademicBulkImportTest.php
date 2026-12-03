@@ -9,6 +9,7 @@ use App\Services\AcademicLibraryService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class LibraryAcademicBulkImportTest extends TestCase
@@ -25,7 +26,16 @@ class LibraryAcademicBulkImportTest extends TestCase
     {
         parent::setUp();
 
-        $docTypeId = DB::table('document_type')->value('id') ?? 1;
+        $docTypeId = DB::table('document_type')->value('id');
+        if (! $docTypeId) {
+            $docTypeId = DB::table('document_type')->insertGetId([
+                'name' => 'DNI',
+                'abreviation' => 'DNI',
+                'is_active' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         $this->admin = User::firstOrCreate(
             ['email' => 'admin_academic_test@iestpfvc.edu.pe'],
@@ -342,5 +352,269 @@ HTML;
         $this->assertArrayHasKey('time_limit_reached', $result);
         $this->assertTrue($result['time_limit_reached']);
         $this->assertStringContainsString('3 minutos', $result['message']);
+    }
+
+    public function test_controller_expands_all_source_and_caps_chunk_execution_budget(): void
+    {
+        $capturedOptions = null;
+
+        $mock = $this->mock(AcademicLibraryService::class);
+        $mock->shouldReceive('fetchAndImport')
+            ->once()
+            ->withArgs(function (array $options) use (&$capturedOptions): bool {
+                $capturedOptions = $options;
+
+                return true;
+            })
+            ->andReturn([
+                'success' => true,
+                'saved' => 2,
+                'updated' => 0,
+                'skipped' => 0,
+                'total' => 2,
+                'items' => [],
+                'log' => [],
+                'errors' => [],
+                'has_more' => true,
+                'next_cursor' => ['program_index' => 0, 'term_index' => 1],
+                'checked_urls' => ['https://repo.edu.pe/doc.pdf'],
+                'message' => 'Lote procesado correctamente.',
+            ]);
+
+        $response = $this->actingAs($this->admin)->postJson(route('admin.library.fetch-academic'), [
+            'sources' => ['all'],
+            'study_program_id' => $this->program->id,
+            'limit' => 10,
+            'max_execution_time' => 300,
+            'chunked' => true,
+            'cursor' => ['program_index' => 0, 'term_index' => 0],
+            'exclude_urls' => ['https://repo.edu.pe/already-checked.pdf'],
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'saved' => 2,
+                'has_more' => true,
+                'next_cursor' => ['program_index' => 0, 'term_index' => 1],
+            ]);
+
+        $this->assertIsArray($capturedOptions);
+        $this->assertNotContains('all', $capturedOptions['sources']);
+        $this->assertContains('scielo', $capturedOptions['sources']);
+        $this->assertContains('openalex', $capturedOptions['sources']);
+        $this->assertLessThanOrEqual(25, $capturedOptions['max_execution_time']);
+        $this->assertTrue($capturedOptions['chunked']);
+        $this->assertSame(['https://repo.edu.pe/already-checked.pdf'], $capturedOptions['exclude_urls']);
+    }
+
+    public function test_concurrent_http_pool_fetches_multiple_academic_sources_and_caches_pdfs_in_single_pass(): void
+    {
+        Storage::fake('public');
+
+        $fakePdfBinary = '%PDF-1.4 '.str_repeat('Academic Content Stream ', 80);
+        $doajPdfUrl = 'https://doaj.example.edu/pdfs/manejo-agronomico-2025.pdf';
+        $openAlexPdfUrl = 'https://openalex.example.edu/articles/enfermeria-clinica-2025.pdf';
+
+        Http::fake([
+            'https://doaj.org/api/search/articles/*' => Http::response([
+                'results' => [
+                    [
+                        'bibjson' => [
+                            'title' => 'Manejo Sostenible de Cultivos Andinos de Exportación',
+                            'year' => '2025',
+                            'author' => [['name' => 'Dra. Lucia Fernandez']],
+                            'journal' => ['title' => 'Revista Ciencia Agraria'],
+                            'link' => [['type' => 'fulltext', 'content_type' => 'application/pdf', 'url' => $doajPdfUrl]],
+                            'abstract' => 'Estudio experimental completo sobre manejo de cultivos.',
+                        ],
+                    ],
+                ],
+            ], 200),
+            'https://api.openalex.org/works*' => Http::response([
+                'results' => [
+                    [
+                        'title' => 'Protocolos Clínicos Basados en Evidencia en Enfermería Técnica',
+                        'publication_year' => 2025,
+                        'type' => 'article',
+                        'authorships' => [['author' => ['display_name' => 'Lic. Mateo Paredes']]],
+                        'primary_location' => [
+                            'source' => ['display_name' => 'SciELO Salud', 'is_in_doaj' => true],
+                            'pdf_url' => $openAlexPdfUrl,
+                        ],
+                        'best_oa_location' => ['pdf_url' => $openAlexPdfUrl],
+                    ],
+                ],
+            ], 200),
+            'https://www.ebi.ac.uk/europepmc/*' => Http::response(['resultList' => ['result' => []]], 200),
+            'https://openlibrary.org/*' => Http::response(['docs' => []], 200),
+            $doajPdfUrl => Http::response($fakePdfBinary, 200, ['Content-Type' => 'application/pdf']),
+            $openAlexPdfUrl => Http::response($fakePdfBinary, 200, ['Content-Type' => 'application/pdf']),
+        ]);
+
+        $service = app(AcademicLibraryService::class);
+        $result = $service->fetchAndImport([
+            'study_program_id' => $this->program->id,
+            'sources' => ['doaj', 'openalex'],
+            'custom_query' => 'gestion tecnica aplicada',
+            'limit' => 5,
+            'max_execution_time' => 20,
+            'created_by' => $this->admin->id,
+        ]);
+
+        $this->assertTrue($result['success']);
+        $this->assertEquals(2, $result['saved']);
+        $this->assertDatabaseHas('books', ['external_url' => $doajPdfUrl]);
+        $this->assertDatabaseHas('books', ['external_url' => $openAlexPdfUrl]);
+
+        // Assert single-pass PDF fetch: each PDF URL must have been requested only ONCE total
+        // (verified and buffered in memory during reachability check, then written to Storage without re-GETting)
+        $pdfRequests = collect(Http::recorded())->filter(fn (array $pair) => in_array((string) $pair[0]->url(), [$doajPdfUrl, $openAlexPdfUrl], true));
+        $this->assertCount(2, $pdfRequests);
+
+        $book = Book::where('external_url', $doajPdfUrl)->firstOrFail();
+        Storage::disk('public')->assertExists($book->file_path);
+    }
+
+    public function test_chunked_import_skips_exclude_urls_and_respects_cursor(): void
+    {
+        Storage::fake('public');
+
+        $fakePdfBinary = '%PDF-1.4 '.str_repeat('Chunked Cursor Content ', 80);
+        $firstPdfUrl = 'https://doaj.example.edu/pdfs/chunk-doc-1.pdf';
+        $secondPdfUrl = 'https://doaj.example.edu/pdfs/chunk-doc-2.pdf';
+
+        Http::fake([
+            'https://doaj.org/api/search/articles/*' => Http::response([
+                'results' => [
+                    [
+                        'bibjson' => [
+                            'title' => 'Documento Académico Uno del Repositorio',
+                            'year' => '2025',
+                            'link' => [['type' => 'fulltext', 'content_type' => 'application/pdf', 'url' => $firstPdfUrl]],
+                        ],
+                    ],
+                    [
+                        'bibjson' => [
+                            'title' => 'Documento Académico Dos del Repositorio',
+                            'year' => '2025',
+                            'link' => [['type' => 'fulltext', 'content_type' => 'application/pdf', 'url' => $secondPdfUrl]],
+                        ],
+                    ],
+                ],
+            ], 200),
+            $firstPdfUrl => Http::response($fakePdfBinary, 200, ['Content-Type' => 'application/pdf']),
+            $secondPdfUrl => Http::response($fakePdfBinary, 200, ['Content-Type' => 'application/pdf']),
+        ]);
+
+        $service = app(AcademicLibraryService::class);
+        $result = $service->fetchAndImport([
+            'study_program_id' => $this->program->id,
+            'sources' => ['doaj'],
+            'custom_query' => 'contabilidad financiera',
+            'limit' => 5,
+            'chunked' => true,
+            'exclude_urls' => [$firstPdfUrl],
+            'max_execution_time' => 20,
+            'created_by' => $this->admin->id,
+        ]);
+
+        $this->assertTrue($result['success']);
+        $this->assertEquals(1, $result['saved']);
+        $this->assertEquals(1, $result['skipped']);
+        $this->assertDatabaseMissing('books', ['external_url' => $firstPdfUrl]);
+        $this->assertDatabaseHas('books', ['external_url' => $secondPdfUrl]);
+
+        // Ensure firstPdfUrl was skipped via exclude_urls without firing any HTTP probe to it
+        Http::assertNotSent(fn ($request) => (string) $request->url() === $firstPdfUrl);
+    }
+
+    public function test_resolves_dspace_bitstreams_and_dialnet_oaiart_and_verifies_partial_206_pdf_streams(): void
+    {
+        Storage::fake('public');
+
+        $dspaceUrl = 'https://dspace.ucuenca.edu.ec/server/api/core/bitstreams/a9a99432-a670-4e43-aacd-3a19e173e05c/content';
+        $dialnetOaiUrl = 'http://dialnet.unirioja.es/servlet/oaiart?codigo=4691683';
+        $fullPdfBinary = '%PDF-1.4 '.str_repeat('Complete DSpace Bitstream Content ', 80);
+        $partialPrefix = substr($fullPdfBinary, 0, 128);
+
+        Http::fake([
+            $dspaceUrl => Http::sequence()
+                ->push($partialPrefix, 206, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Range' => 'bytes 0-127/5884000',
+                ])
+                ->push($fullPdfBinary, 200, ['Content-Type' => 'application/pdf']),
+        ]);
+
+        $service = app(AcademicLibraryService::class);
+
+        $this->assertTrue($service->isDirectDocumentOrPdfUrl($dspaceUrl, false));
+        $this->assertEquals($dspaceUrl, $service->resolveDirectDocumentLink($dspaceUrl));
+        $this->assertEquals('https://dialnet.unirioja.es/descarga/articulo/4691683.pdf', $service->resolveDirectDocumentLink($dialnetOaiUrl));
+
+        // Ensure DSpace URL wasn't scraped as HTML during resolveDirectDocumentLink
+        Http::assertNothingSent();
+
+        // 206 partial stream must pass reachability WITHOUT buffering partial prefix into storage
+        $this->assertTrue($service->isValidAndReachableUrl($dspaceUrl));
+        $this->assertTrue($service->isDirectDocumentOrPdfUrl($dspaceUrl, true));
+
+        $cached = $service->downloadAndCachePdf($dspaceUrl, 'dspace-test');
+        $this->assertNotNull($cached);
+        $this->assertEquals(strlen($fullPdfBinary), $cached['file_size']);
+        Storage::disk('public')->assertExists($cached['file_path']);
+    }
+
+    public function test_direct_pdf_candidates_are_prioritized_ahead_of_slow_landing_pages(): void
+    {
+        Storage::fake('public');
+
+        $fakePdfBinary = '%PDF-1.4 '.str_repeat('Prioritized Direct PDF ', 80);
+        $slowLandingUrl = 'https://slow.journal.example/article/view/9999';
+        $directPdfUrl = 'https://fast.journal.example/index.php/rev/article/download/12/34';
+
+        Http::fake([
+            'https://api.openalex.org/works*' => Http::response([
+                'results' => [
+                    [
+                        'title' => 'Artículo Lento Sin PDF Directo en Índices',
+                        'publication_year' => 2025,
+                        'primary_location' => [
+                            'source' => ['display_name' => 'Revista Lenta'],
+                            'landing_page_url' => $slowLandingUrl,
+                        ],
+                        'best_oa_location' => ['landing_page_url' => $slowLandingUrl],
+                    ],
+                    [
+                        'title' => 'Artículo Priorizado Con Enlace PDF Galley Directo',
+                        'publication_year' => 2025,
+                        'primary_location' => [
+                            'source' => ['display_name' => 'Revista Rápida'],
+                            'pdf_url' => $directPdfUrl,
+                        ],
+                        'best_oa_location' => ['pdf_url' => $directPdfUrl],
+                    ],
+                ],
+            ], 200),
+            $slowLandingUrl => Http::response('<html><title>Landing</title></html>', 404),
+            $directPdfUrl => Http::response($fakePdfBinary, 200, ['Content-Type' => 'application/pdf']),
+        ]);
+
+        $service = app(AcademicLibraryService::class);
+        $result = $service->fetchAndImport([
+            'study_program_id' => $this->program->id,
+            'sources' => ['openalex'],
+            'custom_query' => 'produccion agropecuaria',
+            'limit' => 1,
+            'max_execution_time' => 15,
+            'created_by' => $this->admin->id,
+        ]);
+
+        $this->assertTrue($result['success']);
+        $this->assertEquals(1, $result['saved']);
+        $this->assertDatabaseHas('books', ['external_url' => $directPdfUrl]);
+        // Limit=1 satisfied directly by directPdfUrl before wasting requests on slowLandingUrl
+        Http::assertNotSent(fn ($request) => (string) $request->url() === $slowLandingUrl);
     }
 }

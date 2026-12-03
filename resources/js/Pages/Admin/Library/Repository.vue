@@ -4,6 +4,7 @@ import { ref } from 'vue';
 import axios from 'axios';
 import LibraryLayout from './Layout.vue';
 import route from '@/route';
+import { useAcademicBulkImport } from '@/academicBulkImport';
 
 const props = defineProps({
     books: { type: Object, required: true },
@@ -225,11 +226,24 @@ const academicEngine = ref('all');
 const academicProgramId = ref('');
 const academicCustomQuery = ref('');
 const academicLimit = ref(10);
-const isImportingAcademic = ref(false);
-const academicResult = ref(null);
+
+const {
+    isImporting: isImportingAcademic,
+    stopRequested: stopAcademicRequested,
+    result: academicResult,
+    progress: academicProgress,
+    reset: resetAcademicImport,
+    requestStop: stopAcademicImport,
+    runImport: executeAcademicImport,
+} = useAcademicBulkImport({
+    routeUrl: route('admin.library.fetch-academic'),
+    onBatchSaved: () => {
+        router.reload({ only: ['books'], preserveScroll: true, preserveState: true });
+    },
+});
 
 const openAcademicModal = () => {
-    academicResult.value = null;
+    resetAcademicImport();
     academicCustomQuery.value = '';
     academicLimit.value = 10;
     academicEngine.value = 'all';
@@ -238,62 +252,25 @@ const openAcademicModal = () => {
 };
 
 const submitAcademicImport = async () => {
-    isImportingAcademic.value = true;
-    academicResult.value = null;
+    const selectedEngine = academicEngine.value && academicEngine.value !== 'all'
+        ? academicEngine.value
+        : null;
 
-    try {
-        const response = await axios.post(route('admin.library.fetch-academic'), {
-            engine: academicEngine.value,
-            sources: academicEngine.value ? [academicEngine.value] : null,
-            study_program_id: academicProgramId.value || null,
-            custom_query: academicCustomQuery.value || null,
-            limit: academicLimit.value,
-        }, {
-            headers: {
-                Accept: 'application/json',
-            },
-            timeout: 200000,
-        });
+    const data = await executeAcademicImport({
+        engine: selectedEngine,
+        sources: selectedEngine ? [selectedEngine] : null,
+        study_program_id: academicProgramId.value || null,
+        custom_query: academicCustomQuery.value || null,
+        limit: academicLimit.value,
+    });
 
-        const data = response.data;
-        academicResult.value = data;
-
-        if (data.success) {
-            notify(data.message || `Importación completada: ${data.saved} nuevos, ${data.updated} actualizados.`);
-            router.reload({ only: ['books'] });
-        } else {
-            notify(data.message || 'Error en la importación académica.', 'error');
-        }
-    } catch (e) {
-        const isTimeout = e.code === 'ECONNABORTED' || (e.message && e.message.toLowerCase().includes('timeout'));
-
-        if (isTimeout) {
-            router.reload({ only: ['books'] });
-            academicResult.value = {
-                success: true,
-                message: 'Se alcanzó el límite de tiempo de 3 minutos. Los recursos encontrados hasta ese momento han sido guardados con éxito en el catálogo.',
-                saved: 'Preservados',
-                updated: 0,
-                skipped: 0,
-                total: 0,
-                errors: ['Búsqueda detenida preventivamente al límite de 3 minutos. Los registros procesados se conservaron en el repositorio.'],
-            };
-            notify('Tiempo límite de 3 minutos alcanzado. Registros preservados en el repositorio.', 'info');
-        } else {
-            const msg = e.response?.data?.message || e.message || 'Error de conexión';
-            notify(msg, 'error');
-            academicResult.value = {
-                success: false,
-                message: msg,
-                saved: 0,
-                updated: 0,
-                skipped: 0,
-                total: 0,
-                errors: [msg],
-            };
-        }
-    } finally {
-        isImportingAcademic.value = false;
+    if (data.success) {
+        notify(data.message || `Importación completada: ${data.saved} nuevos, ${data.updated} actualizados.`);
+        router.reload({ only: ['books'], preserveScroll: true, preserveState: true });
+    } else if (!data.errors || data.errors.length === 0) {
+        notify(data.message || 'No se encontraron nuevos recursos para importar.', 'info');
+    } else {
+        notify(data.message || 'Error en la importación académica.', 'error');
     }
 };
 
@@ -1033,7 +1010,7 @@ const executeDelete = () => {
             <div
                 v-if="showAcademicModal"
                 class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-                @click.self="showAcademicModal = false"
+                @click.self="!isImportingAcademic && (showAcademicModal = false)"
             >
                 <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -1043,7 +1020,12 @@ const executeDelete = () => {
                             </h3>
                             <p class="text-xs text-slate-500">Descarga e indexa automáticamente papers, artículos y revistas indexadas de fuentes abiertas verificadas.</p>
                         </div>
-                        <button type="button" @click="showAcademicModal = false" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+                        <button
+                            type="button"
+                            @click="showAcademicModal = false"
+                            :disabled="isImportingAcademic"
+                            class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 disabled:opacity-50"
+                        >
                             <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
@@ -1102,17 +1084,60 @@ const executeDelete = () => {
                             />
                         </div>
 
+                        <!-- Live progress box -->
+                        <div v-if="isImportingAcademic" class="p-4 bg-indigo-50 border border-indigo-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-start gap-2.5 text-indigo-900">
+                                <div class="animate-spin text-indigo-600 text-lg flex-shrink-0">
+                                    <i class="bi bi-arrow-repeat"></i>
+                                </div>
+                                <div class="space-y-1">
+                                    <p class="font-bold">
+                                        Procesando por lotes ({{ academicProgress.batches }} {{ academicProgress.batches === 1 ? 'lote' : 'lotes' }} · {{ academicProgress.elapsedSeconds }}s)
+                                    </p>
+                                    <p class="text-[11px] text-indigo-700">{{ academicProgress.currentLabel }}</p>
+                                    <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                                        <span><strong>{{ academicProgress.saved }}</strong> guardados</span>
+                                        <span><strong>{{ academicProgress.updated }}</strong> actualizados</span>
+                                        <span><strong>{{ academicProgress.skipped }}</strong> omitidos</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                @click="stopAcademicImport"
+                                :disabled="stopAcademicRequested"
+                                class="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-xl transition flex-shrink-0 disabled:opacity-60"
+                            >
+                                {{ stopAcademicRequested ? 'Deteniendo...' : 'Detener' }}
+                            </button>
+                        </div>
+
                         <!-- Results preview box -->
-                        <div v-if="academicResult" class="p-4 rounded-2xl border text-xs space-y-2" :class="academicResult.success ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'">
+                        <div
+                            v-if="academicResult"
+                            class="p-4 rounded-2xl border text-xs space-y-2"
+                            :class="academicResult.success
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                                : ((academicResult.errors && academicResult.errors.length > 0)
+                                    ? 'bg-rose-50 border-rose-200 text-rose-900'
+                                    : 'bg-amber-50 border-amber-200 text-amber-900')"
+                        >
                             <div class="flex items-center gap-2 font-bold">
-                                <i :class="academicResult.success ? 'bi bi-check-circle-fill text-emerald-600' : 'bi bi-exclamation-octagon-fill text-rose-600'"></i>
+                                <i :class="academicResult.success
+                                    ? 'bi bi-check-circle-fill text-emerald-600'
+                                    : ((academicResult.errors && academicResult.errors.length > 0)
+                                        ? 'bi bi-exclamation-octagon-fill text-rose-600'
+                                        : 'bi bi-info-circle-fill text-amber-600')"></i>
                                 <span>{{ academicResult.message }}</span>
                             </div>
-                            <div v-if="academicResult.success" class="flex items-center gap-4 text-[11px] pt-1">
+                            <div class="flex items-center gap-4 text-[11px] pt-1">
                                 <span><strong>{{ academicResult.saved }}</strong> guardados</span>
                                 <span><strong>{{ academicResult.updated }}</strong> actualizados</span>
                                 <span><strong>{{ academicResult.skipped }}</strong> omitidos</span>
                             </div>
+                            <ul v-if="academicResult.errors && academicResult.errors.length > 0" class="list-disc list-inside space-y-0.5 text-[11px] text-rose-800 pt-1">
+                                <li v-for="(err, idx) in academicResult.errors" :key="idx">{{ err }}</li>
+                            </ul>
                         </div>
 
                         <!-- Actions -->
@@ -1120,7 +1145,8 @@ const executeDelete = () => {
                             <button
                                 type="button"
                                 @click="showAcademicModal = false"
-                                class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition"
+                                :disabled="isImportingAcademic"
+                                class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition disabled:opacity-50"
                             >
                                 Cerrar
                             </button>

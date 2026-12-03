@@ -29,7 +29,16 @@ class LibraryModuleTest extends TestCase
     {
         parent::setUp();
 
-        $docTypeId = DB::table('document_type')->value('id') ?? 1;
+        $docTypeId = DB::table('document_type')->value('id');
+        if (! $docTypeId) {
+            $docTypeId = DB::table('document_type')->insertGetId([
+                'name' => 'DNI',
+                'abreviation' => 'DNI',
+                'is_active' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         $this->admin = User::firstOrCreate(
             ['email' => 'admin_test_lib@iestpfvc.edu.pe'],

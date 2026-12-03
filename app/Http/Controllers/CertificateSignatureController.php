@@ -7,6 +7,7 @@ use App\Models\CertificateSignature;
 use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -80,8 +81,12 @@ class CertificateSignatureController extends Controller
         try {
             $validated = $request->validated();
 
-            $sealPath = $request->file('seal_image')?->store('certificate-signatures/seals', 'public');
-            $signaturePath = $request->file('signature_image')?->store('certificate-signatures/signatures', 'public');
+            $sealPath = $request->hasFile('seal_image')
+                ? $this->storeProcessedImageAsset($request->file('seal_image'), 'certificate-signatures/seals')
+                : null;
+            $signaturePath = $request->hasFile('signature_image')
+                ? $this->storeProcessedImageAsset($request->file('signature_image'), 'certificate-signatures/signatures')
+                : null;
 
             $roleKey = trim((string) ($validated['role_key'] ?? ''));
             if ($roleKey === '') {
@@ -129,11 +134,11 @@ class CertificateSignatureController extends Controller
             $oldSignaturePath = $certificateSignature->signature_path;
 
             $newSealPath = $request->hasFile('seal_image')
-                ? $request->file('seal_image')->store('certificate-signatures/seals', 'public')
+                ? $this->storeProcessedImageAsset($request->file('seal_image'), 'certificate-signatures/seals')
                 : $oldSealPath;
 
             $newSignaturePath = $request->hasFile('signature_image')
-                ? $request->file('signature_image')->store('certificate-signatures/signatures', 'public')
+                ? $this->storeProcessedImageAsset($request->file('signature_image'), 'certificate-signatures/signatures')
                 : $oldSignaturePath;
 
             $roleKey = trim((string) ($validated['role_key'] ?? $certificateSignature->role_key ?? ''));
@@ -208,6 +213,110 @@ class CertificateSignatureController extends Controller
         $certificateSignature->save();
 
         return back()->with('success', 'Estado de la firma actualizado.');
+    }
+
+    /**
+     * Trim empty transparent or near-white outer padding from uploaded raster seals/signatures
+     * so every signature and seal renders at consistent visual dimensions on certificates.
+     */
+    private function storeProcessedImageAsset(UploadedFile $file, string $directory): string
+    {
+        $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: '');
+        if ($ext === 'svg' || ! function_exists('imagecreatefromstring')) {
+            return $file->store($directory, 'public');
+        }
+
+        $raw = @file_get_contents($file->getRealPath());
+        if ($raw === false) {
+            return $file->store($directory, 'public');
+        }
+
+        $src = @imagecreatefromstring($raw);
+        if (! $src) {
+            return $file->store($directory, 'public');
+        }
+
+        try {
+            $w = imagesx($src);
+            $h = imagesy($src);
+
+            $minX = $w;
+            $minY = $h;
+            $maxX = -1;
+            $maxY = -1;
+
+            for ($y = 0; $y < $h; $y++) {
+                for ($x = 0; $x < $w; $x++) {
+                    $rgba = imagecolorat($src, $x, $y);
+                    // GD alpha: 0 = opaque, 127 = fully transparent
+                    $alpha = ($rgba >> 24) & 0x7F;
+                    if ($alpha >= 115) {
+                        continue;
+                    }
+                    $r = ($rgba >> 16) & 0xFF;
+                    $g = ($rgba >> 8) & 0xFF;
+                    $b = $rgba & 0xFF;
+                    if ($r >= 245 && $g >= 245 && $b >= 245) {
+                        continue;
+                    }
+
+                    if ($x < $minX) {
+                        $minX = $x;
+                    }
+                    if ($x > $maxX) {
+                        $maxX = $x;
+                    }
+                    if ($y < $minY) {
+                        $minY = $y;
+                    }
+                    if ($y > $maxY) {
+                        $maxY = $y;
+                    }
+                }
+            }
+
+            if ($maxX < $minX || $maxY < $minY) {
+                return $file->store($directory, 'public');
+            }
+
+            $pad = 2;
+            $cropX = max(0, $minX - $pad);
+            $cropY = max(0, $minY - $pad);
+            $cropW = min($w - $cropX, ($maxX - $minX + 1) + ($pad * 2));
+            $cropH = min($h - $cropY, ($maxY - $minY + 1) + ($pad * 2));
+
+            if ($cropW < 10 || $cropH < 10) {
+                return $file->store($directory, 'public');
+            }
+
+            $dst = imagecreatetruecolor($cropW, $cropH);
+            if (! $dst) {
+                return $file->store($directory, 'public');
+            }
+
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+            $transparent = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+            imagefilledrectangle($dst, 0, 0, $cropW, $cropH, $transparent);
+
+            imagecopy($dst, $src, 0, 0, $cropX, $cropY, $cropW, $cropH);
+
+            ob_start();
+            imagepng($dst);
+            $pngBinary = ob_get_clean();
+            imagedestroy($dst);
+
+            if ($pngBinary === false || $pngBinary === '') {
+                return $file->store($directory, 'public');
+            }
+
+            $relativePath = trim($directory, '/').'/'.Str::random(40).'.png';
+            Storage::disk('public')->put($relativePath, $pngBinary);
+
+            return $relativePath;
+        } finally {
+            imagedestroy($src);
+        }
     }
 
     /**

@@ -309,4 +309,63 @@ class AdminCertificateSignatureTest extends TestCase
         $this->assertStringContainsString("'admin.certificate-signatures.destroy': '/admin-firmas-certificados/{certificateSignature}'", $routeJs);
         $this->assertStringContainsString("'admin.certificate-signatures.toggle-status': '/admin-firmas-certificados/estado/{certificateSignature}'", $routeJs);
     }
+
+    public function test_uploaded_seal_and_signature_assets_trim_excess_empty_margins(): void
+    {
+        Storage::fake('public');
+
+        // Build a 200x200 white PNG with only a 60x60 dark mark centered inside
+        $sealCanvas = imagecreatetruecolor(200, 200);
+        $white = imagecolorallocate($sealCanvas, 255, 255, 255);
+        $black = imagecolorallocate($sealCanvas, 15, 23, 42);
+        imagefilledrectangle($sealCanvas, 0, 0, 199, 199, $white);
+        imagefilledrectangle($sealCanvas, 70, 70, 129, 129, $black);
+        $tmpSeal = tempnam(sys_get_temp_dir(), 'seal_').'.png';
+        imagepng($sealCanvas, $tmpSeal);
+        imagedestroy($sealCanvas);
+
+        $sigCanvas = imagecreatetruecolor(240, 160);
+        $sigWhite = imagecolorallocate($sigCanvas, 255, 255, 255);
+        $blue = imagecolorallocate($sigCanvas, 37, 73, 140);
+        imagefilledrectangle($sigCanvas, 0, 0, 239, 159, $sigWhite);
+        imagefilledrectangle($sigCanvas, 60, 50, 179, 109, $blue);
+        $tmpSig = tempnam(sys_get_temp_dir(), 'sig_').'.png';
+        imagepng($sigCanvas, $tmpSig);
+        imagedestroy($sigCanvas);
+
+        try {
+            $sealUpload = new UploadedFile($tmpSeal, 'padded_seal.png', 'image/png', null, true);
+            $sigUpload = new UploadedFile($tmpSig, 'padded_sig.png', 'image/png', null, true);
+
+            $response = $this->actingAs($this->admin)
+                ->post(route('admin.certificate-signatures.store'), [
+                    'signer_name' => 'Mg. Margen Limpio',
+                    'position_title' => 'COORDINADOR ACADÉMICO',
+                    'institution_label' => 'I.E.S.T.P. “F.V.C”',
+                    'seal_position' => 'left',
+                    'display_order' => 5,
+                    'applies_to_all_courses' => false,
+                    'is_active' => true,
+                    'seal_image' => $sealUpload,
+                    'signature_image' => $sigUpload,
+                ]);
+
+            $response->assertRedirect(route('admin.certificate-signatures.index'));
+
+            $record = CertificateSignature::where('signer_name', 'Mg. Margen Limpio')->firstOrFail();
+            $storedSeal = Storage::disk('public')->get($record->seal_path);
+            $storedSig = Storage::disk('public')->get($record->signature_path);
+            [$sealW, $sealH] = getimagesizefromstring($storedSeal);
+            [$sigW, $sigH] = getimagesizefromstring($storedSig);
+
+            // Outer 70px / 50px blank margins are trimmed down to the 60px mark + 2px padding (64px)
+            $this->assertLessThan(80, $sealW);
+            $this->assertLessThan(80, $sealH);
+            $this->assertLessThan(140, $sigW);
+            $this->assertLessThan(80, $sigH);
+        } finally {
+            @unlink($tmpSeal);
+            @unlink($tmpSig);
+        }
+    }
 }

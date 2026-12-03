@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed, onBeforeUnmount } from 'vue';
+import { ref, computed, onBeforeUnmount, onMounted, watch, nextTick } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { route } from '@/route';
+import { fitSignatureTexts } from '@/Utils/fitSignatureTexts';
 
 const props = defineProps({
     signatures: {
@@ -120,6 +121,26 @@ const cleanupObjectUrls = () => {
 onBeforeUnmount(() => {
     cleanupObjectUrls();
 });
+
+const runSigTextFit = async () => {
+    await nextTick();
+    fitSignatureTexts();
+};
+
+onMounted(() => {
+    runSigTextFit();
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(runSigTextFit);
+    }
+});
+
+watch(
+    () => [props.signatures, isModalOpen.value, form.signer_name, form.position_title, form.institution_label],
+    () => {
+        runSigTextFit();
+    },
+    { deep: true }
+);
 
 const filteredModalCourses = computed(() => {
     const q = courseFilterInModal.value.trim().toLowerCase();
@@ -489,22 +510,22 @@ const executeDelete = () => {
                                     </div>
                                 </div>
 
-                                <div class="relative border-t-[2px] border-dotted border-slate-800 w-[150px] mb-[6px] pt-[3.5px] text-center mt-12 shrink-0">
+                                <div class="cert-sig-meta relative border-t-[2px] border-dotted border-slate-800 w-[154px] mb-[9px] pt-[3px] text-center mt-12 shrink-0">
                                     <img
                                         v-if="sig.signature_url"
                                         :src="sig.signature_url"
                                         :alt="`Firma ${sig.signer_name}`"
                                         class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none mix-blend-multiply"
-                                        :class="sig.role_key === 'coordinator' ? 'h-[102px] max-w-[96px] -mb-[39px]' : (sig.role_key === 'director' ? 'h-[68px] max-w-[82px] -mb-[4px]' : 'h-[76px] max-w-[96px] -mb-[9px]')"
+                                        :class="sig.role_key === 'coordinator' ? 'h-[102px] max-w-[96px] -mb-[39px]' : (sig.role_key === 'director' ? 'h-[68px] max-w-[82px] -mb-[3.5px]' : 'h-[71px] max-w-[96px] -mb-[7px]')"
                                     />
-                                    <div class="font-serif italic font-semibold text-[13px] tracking-tight text-slate-900 leading-[1.05] whitespace-nowrap overflow-hidden text-ellipsis">
-                                        {{ sig.signer_name }}
+                                    <div class="flex justify-center w-full overflow-visible font-serif italic font-bold text-[15.5px] tracking-tight text-slate-900 leading-[1.08]">
+                                        <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ sig.signer_name }}</span>
                                     </div>
-                                    <div class="text-[7.5px] font-extrabold text-slate-900 uppercase tracking-tighter mt-[2px] leading-[1.15] whitespace-nowrap overflow-hidden text-ellipsis">
-                                        {{ sig.position_title }}
+                                    <div class="flex justify-center w-full overflow-visible text-[10.5px] font-bold text-slate-900 uppercase mt-[2.5px] leading-[1.15]">
+                                        <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ sig.position_title }}</span>
                                     </div>
-                                    <div v-if="sig.institution_label" class="text-[8.5px] font-semibold text-slate-900 leading-[1.15] mt-[1px] whitespace-nowrap">
-                                        {{ sig.institution_label }}
+                                    <div v-if="sig.institution_label" class="flex justify-center w-full overflow-visible text-[10.5px] font-medium text-slate-900 leading-[1.15] mt-[1.5px]">
+                                        <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ sig.institution_label }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -630,22 +651,22 @@ const executeDelete = () => {
                                         Sello oficial
                                     </div>
                                 </div>
-                                <div class="relative border-t-[2px] border-dotted border-slate-800 w-[128px] mb-[5px] pt-[3px] text-center mt-10 shrink-0">
+                                <div class="cert-sig-meta relative border-t-[2px] border-dotted border-slate-800 w-[132px] mb-[8px] pt-[2.5px] text-center mt-10 shrink-0">
                                     <img
                                         v-if="signaturePreviewUrl"
                                         :src="signaturePreviewUrl"
                                         alt="Vista previa firma"
                                         class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none mix-blend-multiply"
-                                        :class="editingRoleKey === 'coordinator' ? 'h-[87px] max-w-[82px] -mb-[33px]' : (editingRoleKey === 'director' ? 'h-[58px] max-w-[70px] -mb-[3.5px]' : 'h-[65px] max-w-[82px] -mb-[7.5px]')"
+                                        :class="editingRoleKey === 'coordinator' ? 'h-[87px] max-w-[82px] -mb-[33px]' : (editingRoleKey === 'director' ? 'h-[58px] max-w-[70px] -mb-[3px]' : 'h-[61px] max-w-[82px] -mb-[6.5px]')"
                                     />
-                                    <div class="font-serif italic font-semibold text-[11px] tracking-tight text-slate-900 leading-[1.05] whitespace-nowrap overflow-hidden text-ellipsis">
-                                        {{ form.signer_name || 'Mg. Nombre Apellido' }}
+                                    <div class="flex justify-center w-full overflow-visible font-serif italic font-bold text-[13.5px] tracking-tight text-slate-900 leading-[1.08]">
+                                        <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.signer_name || 'Mg. Nombre Apellido' }}</span>
                                     </div>
-                                    <div class="text-[6.5px] font-extrabold text-slate-900 uppercase tracking-tighter mt-[2px] leading-[1.15] whitespace-nowrap overflow-hidden text-ellipsis">
-                                        {{ form.position_title || 'CARGO O TÍTULO OFICIAL' }}
+                                    <div class="flex justify-center w-full overflow-visible text-[9.2px] font-bold text-slate-900 uppercase mt-[2px] leading-[1.15]">
+                                        <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.position_title || 'CARGO O TÍTULO OFICIAL' }}</span>
                                     </div>
-                                    <div v-if="form.institution_label" class="text-[7.5px] font-semibold text-slate-900 leading-[1.15] mt-[1px] whitespace-nowrap">
-                                        {{ form.institution_label }}
+                                    <div v-if="form.institution_label" class="flex justify-center w-full overflow-visible text-[9.2px] font-medium text-slate-900 leading-[1.15] mt-[1.5px]">
+                                        <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.institution_label }}</span>
                                     </div>
                                 </div>
                             </div>

@@ -91,6 +91,7 @@ const toggleStatus = (sig) => {
 const isModalOpen = ref(false);
 const isEditing = ref(false);
 const editingId = ref(null);
+const editingRoleKey = ref('');
 const courseFilterInModal = ref('');
 
 const sealPreviewUrl = ref('');
@@ -131,6 +132,7 @@ const filteredModalCourses = computed(() => {
 const openCreateModal = () => {
     isEditing.value = false;
     editingId.value = null;
+    editingRoleKey.value = '';
     courseFilterInModal.value = '';
     form.reset();
     form.clearErrors();
@@ -150,6 +152,7 @@ const openCreateModal = () => {
 const openEditModal = (sig) => {
     isEditing.value = true;
     editingId.value = sig.id;
+    editingRoleKey.value = sig.role_key || '';
     courseFilterInModal.value = '';
     form.clearErrors();
     form.signer_name = sig.signer_name || '';
@@ -469,37 +472,38 @@ const executeDelete = () => {
                         </div>
 
                         <!-- Simulated Certificate Paper Preview (Seal + Handwritten Signature) -->
-                        <div class="p-6 bg-gradient-to-b from-slate-50 to-white border-b border-gray-100 flex items-center justify-center min-h-[190px]">
+                        <div class="px-5 pt-10 pb-5 bg-gradient-to-b from-slate-50 to-white border-b border-gray-100 flex items-center justify-center min-h-[200px]">
                             <div
-                                class="inline-flex items-end gap-3 px-6 py-4 rounded-xl bg-white border border-slate-200/80 shadow-xs"
+                                class="inline-flex items-end gap-[8px] px-5 py-4 rounded-xl bg-white border border-slate-200/80 shadow-xs"
                                 :class="{ 'flex-row-reverse': sig.seal_position === 'right' }"
                             >
-                                <div class="w-24 h-24 flex items-center justify-center shrink-0">
+                                <div class="w-[112px] h-[112px] flex items-center justify-center shrink-0">
                                     <img
                                         v-if="sig.seal_url"
                                         :src="sig.seal_url"
                                         :alt="`Sello ${sig.position_title}`"
-                                        class="max-w-full max-h-full object-contain mix-blend-multiply"
+                                        class="w-full h-full object-contain mix-blend-multiply"
                                     />
-                                    <div v-else class="w-20 h-20 rounded-full border-2 border-dashed border-gray-300 flex items-center justify-center text-[10px] text-gray-400 text-center p-2">
+                                    <div v-else class="w-24 h-24 rounded-full border-2 border-dashed border-gray-300 flex items-center justify-center text-[10px] text-gray-400 text-center p-2">
                                         Sin sello
                                     </div>
                                 </div>
 
-                                <div class="relative border-t-2 border-dotted border-slate-800 w-52 pt-1.5 text-center mt-14">
+                                <div class="relative border-t-[2px] border-dotted border-slate-800 w-[150px] mb-[6px] pt-[3.5px] text-center mt-12 shrink-0">
                                     <img
                                         v-if="sig.signature_url"
                                         :src="sig.signature_url"
                                         :alt="`Firma ${sig.signer_name}`"
-                                        class="absolute bottom-full left-1/2 -translate-x-1/2 max-h-20 max-w-44 -mb-3 object-contain pointer-events-none mix-blend-multiply"
+                                        class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none mix-blend-multiply"
+                                        :class="sig.role_key === 'coordinator' ? 'h-[102px] max-w-[96px] -mb-[39px]' : (sig.role_key === 'director' ? 'h-[68px] max-w-[82px] -mb-[4px]' : 'h-[76px] max-w-[96px] -mb-[9px]')"
                                     />
-                                    <div class="font-serif italic font-bold text-sm text-slate-900 leading-tight truncate">
+                                    <div class="font-serif italic font-semibold text-[13px] tracking-tight text-slate-900 leading-[1.05] whitespace-nowrap overflow-hidden text-ellipsis">
                                         {{ sig.signer_name }}
                                     </div>
-                                    <div class="text-[10px] font-extrabold text-slate-800 uppercase tracking-tight mt-0.5 leading-tight">
+                                    <div class="text-[7.5px] font-extrabold text-slate-900 uppercase tracking-tighter mt-[2px] leading-[1.15] whitespace-nowrap overflow-hidden text-ellipsis">
                                         {{ sig.position_title }}
                                     </div>
-                                    <div v-if="sig.institution_label" class="text-[10px] font-semibold text-slate-700 leading-tight">
+                                    <div v-if="sig.institution_label" class="text-[8.5px] font-semibold text-slate-900 leading-[1.15] mt-[1px] whitespace-nowrap">
                                         {{ sig.institution_label }}
                                     </div>
                                 </div>
@@ -610,36 +614,37 @@ const executeDelete = () => {
                             <span><i class="bi bi-eye-fill text-purple-600 mr-1"></i> Vista Previa en Certificado (Firma + Sello Oficial)</span>
                             <span class="text-[10px] font-medium text-slate-400">PNG con fondo transparente recomendado</span>
                         </div>
-                        <div class="bg-white rounded-xl border border-slate-200 py-5 px-4 flex justify-center items-end min-h-[145px]">
+                        <div class="bg-white rounded-xl border border-slate-200 pt-9 pb-4 px-4 flex justify-center items-end min-h-[165px]">
                             <div
-                                class="inline-flex items-end gap-2.5"
+                                class="inline-flex items-end gap-[7px]"
                                 :class="{ 'flex-row-reverse': form.seal_position === 'right' }"
                             >
-                                <div class="w-20 h-20 flex items-center justify-center shrink-0">
+                                <div class="w-[96px] h-[96px] flex items-center justify-center shrink-0">
                                     <img
                                         v-if="sealPreviewUrl"
                                         :src="sealPreviewUrl"
                                         alt="Vista previa sello oficial"
-                                        class="max-w-full max-h-full object-contain mix-blend-multiply"
+                                        class="w-full h-full object-contain mix-blend-multiply"
                                     />
-                                    <div v-else class="w-16 h-16 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400 text-center p-1">
+                                    <div v-else class="w-20 h-20 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400 text-center p-1">
                                         Sello oficial
                                     </div>
                                 </div>
-                                <div class="relative border-t-2 border-dotted border-slate-800 w-48 pt-1 text-center mt-12">
+                                <div class="relative border-t-[2px] border-dotted border-slate-800 w-[128px] mb-[5px] pt-[3px] text-center mt-10 shrink-0">
                                     <img
                                         v-if="signaturePreviewUrl"
                                         :src="signaturePreviewUrl"
                                         alt="Vista previa firma"
-                                        class="absolute bottom-full left-1/2 -translate-x-1/2 max-h-16 max-w-40 -mb-2.5 object-contain pointer-events-none mix-blend-multiply"
+                                        class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none mix-blend-multiply"
+                                        :class="editingRoleKey === 'coordinator' ? 'h-[87px] max-w-[82px] -mb-[33px]' : (editingRoleKey === 'director' ? 'h-[58px] max-w-[70px] -mb-[3.5px]' : 'h-[65px] max-w-[82px] -mb-[7.5px]')"
                                     />
-                                    <div class="font-serif italic font-bold text-xs text-slate-900 leading-tight truncate">
+                                    <div class="font-serif italic font-semibold text-[11px] tracking-tight text-slate-900 leading-[1.05] whitespace-nowrap overflow-hidden text-ellipsis">
                                         {{ form.signer_name || 'Mg. Nombre Apellido' }}
                                     </div>
-                                    <div class="text-[9.5px] font-extrabold text-slate-800 uppercase mt-0.5 leading-tight truncate">
+                                    <div class="text-[6.5px] font-extrabold text-slate-900 uppercase tracking-tighter mt-[2px] leading-[1.15] whitespace-nowrap overflow-hidden text-ellipsis">
                                         {{ form.position_title || 'CARGO O TÍTULO OFICIAL' }}
                                     </div>
-                                    <div v-if="form.institution_label" class="text-[9px] font-semibold text-slate-700 leading-tight truncate">
+                                    <div v-if="form.institution_label" class="text-[7.5px] font-semibold text-slate-900 leading-[1.15] mt-[1px] whitespace-nowrap">
                                         {{ form.institution_label }}
                                     </div>
                                 </div>

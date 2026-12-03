@@ -31,12 +31,33 @@
     }
 
     .cert-signatures-group--multi .cert-sig-meta {
-        width: 39mm;
+        width: 29.5mm;
+        margin-bottom: 1.2mm;
     }
 
-    .cert-signatures-group--multi .cert-seal-img {
-        width: 19.5mm;
-        height: 19.5mm;
+    .cert-signatures-group--multi .cert-seal-img,
+    .cert-signatures-group--multi .cert-seal-img--director,
+    .cert-signatures-group--multi .cert-seal-img--coordinator {
+        width: 22mm;
+        height: 22mm;
+    }
+
+    .cert-signatures-group--multi .cert-sig-img {
+        height: 15mm;
+        max-width: 20mm;
+        margin-bottom: -1.8mm;
+    }
+
+    .cert-signatures-group--multi .cert-sig-img--director {
+        height: 13.3mm;
+        max-width: 17mm;
+        margin-bottom: -0.8mm;
+    }
+
+    .cert-signatures-group--multi .cert-sig-img--coordinator {
+        height: 20mm;
+        max-width: 19mm;
+        margin-bottom: -7.5mm;
     }
 
     body.hide-signatures [data-cert-signatures] {
@@ -46,7 +67,7 @@
     .cert-signature-block {
         display: inline-flex;
         align-items: flex-end;
-        gap: 1.2mm;
+        gap: 2mm;
         position: relative;
         flex-shrink: 0;
     }
@@ -55,32 +76,25 @@
         flex-direction: row-reverse;
     }
 
-    .cert-seal-img {
-        width: 24mm;
-        height: 24mm;
+    .cert-seal-img,
+    .cert-seal-img--director,
+    .cert-seal-img--coordinator {
+        width: 27.5mm;
+        height: 27.5mm;
         object-fit: contain;
         flex-shrink: 0;
-        margin-bottom: -0.5mm;
+        margin-bottom: 0;
         mix-blend-mode: multiply;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }
 
-    .cert-seal-img--director {
-        width: 23.5mm;
-        height: 23.5mm;
-    }
-
-    .cert-seal-img--coordinator {
-        width: 25mm;
-        height: 25mm;
-    }
-
     .cert-sig-meta {
         position: relative;
         border-top: 1.5px dotted #1e293b;
-        width: 46mm;
-        padding-top: 1.1mm;
+        width: 37mm;
+        margin-bottom: 1.5mm;
+        padding-top: 0.9mm;
         text-align: center;
         flex-shrink: 0;
     }
@@ -91,9 +105,9 @@
         left: 50%;
         transform: translateX(-50%);
         width: auto;
-        height: 16.5mm;
-        max-width: 38mm;
-        margin-bottom: -2mm;
+        height: 19mm;
+        max-width: 25mm;
+        margin-bottom: -2.2mm;
         object-fit: contain;
         mix-blend-mode: multiply;
         pointer-events: none;
@@ -102,22 +116,23 @@
     }
 
     .cert-sig-img--director {
-        height: 15mm;
-        max-width: 36mm;
-        margin-bottom: -1.5mm;
+        height: 16.6mm;
+        max-width: 21mm;
+        margin-bottom: -1mm;
     }
 
     .cert-sig-img--coordinator {
-        height: 22mm;
-        max-width: 40mm;
-        margin-bottom: -5mm;
+        height: 25mm;
+        max-width: 24mm;
+        margin-bottom: -9.5mm;
     }
 
     .cert-sig-name {
         font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
         font-style: italic;
-        font-weight: 700;
-        font-size: 9.5pt;
+        font-weight: 600;
+        font-size: 9pt;
+        letter-spacing: -0.25px;
         color: #0f172a;
         line-height: 1.05;
         white-space: nowrap;
@@ -125,14 +140,14 @@
 
     .cert-sig-title {
         font-family: 'Montserrat', Arial, sans-serif;
-        font-weight: 700;
-        font-size: 6pt;
-        letter-spacing: 0.1px;
+        font-weight: 800;
+        font-size: 5.2pt;
+        letter-spacing: -0.15px;
         color: #0f172a;
-        line-height: 1.2;
+        line-height: 1.15;
         text-transform: uppercase;
         white-space: nowrap;
-        margin-top: 0.4mm;
+        margin-top: 0.5mm;
     }
 
     .cert-sig-inst {
@@ -142,6 +157,7 @@
         color: #0f172a;
         line-height: 1.15;
         white-space: nowrap;
+        margin-top: 0.3mm;
     }
 
     .sig-toolbar-toggle {

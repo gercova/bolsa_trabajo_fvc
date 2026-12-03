@@ -90,7 +90,8 @@ const programsOpen = ref(
     currentUrl.value.includes('/admin-certificados') ||
     currentUrl.value.includes('/admin-cursos') ||
     currentUrl.value.includes('/admin-modulos') ||
-    currentUrl.value.includes('/admin-itinerarios')
+    currentUrl.value.includes('/admin-itinerarios') ||
+    currentUrl.value.includes('/admin-firmas-certificados')
 );
 
 const transparencyOpen = ref(
@@ -109,7 +110,7 @@ const isCalendarActive      = computed(() => isRouteActive('/admin-exams') || is
 const isDocsActive          = computed(() => isRouteActive('/admin-tupa') || isRouteActive('/admin-documentos'));
 const isPeopleActive        = computed(() => isRouteActive('/admin-usuarios') || isRouteActive('/admin-docentes-roles') || isRouteActive('/admin-consejo-estudiantil'));
 const isCompanyActive       = computed(() => isRouteActive('/admin-empresa') || isRouteActive('/admin-carrusel') || isRouteActive('/admin-historia') || isRouteActive('/admin-socios') || isRouteActive('/admin-enlaces') || isRouteActive('/admin-areas'));
-const isProgramsActive      = computed(() => isRouteActive('/admin-programas') || isRouteActive('/admin-certificados') || isRouteActive('/admin-cursos') || isRouteActive('/admin-modulos') || isRouteActive('/admin-itinerarios'));
+const isProgramsActive      = computed(() => isRouteActive('/admin-programas') || isRouteActive('/admin-certificados') || isRouteActive('/admin-cursos') || isRouteActive('/admin-modulos') || isRouteActive('/admin-itinerarios') || isRouteActive('/admin-firmas-certificados'));
 const isTransparencyActive  = computed(() => isRouteActive('/admin-reclamos') || isRouteActive('/admin-estadisticas') || isRouteActive('/admin-titulos') || isRouteActive('/admin-licenciamiento') || isRouteActive('/admin-inversiones'));
 const isWorksActive         = computed(() => isRouteActive('/admin-trabajos') || isRouteActive('/admin-casos-exito'));
 
@@ -130,7 +131,7 @@ watch(() => page.url, (newUrl) => {
     if (newUrl.includes('/admin-empresa') || newUrl.includes('/admin-carrusel') || newUrl.includes('/admin-historia') || newUrl.includes('/admin-socios') || newUrl.includes('/admin-enlaces') || newUrl.includes('/admin-areas')) {
         companyOpen.value = true;
     }
-    if (newUrl.includes('/admin-programas') || newUrl.includes('/admin-certificados') || newUrl.includes('/admin-cursos') || newUrl.includes('/admin-modulos') || newUrl.includes('/admin-itinerarios')) {
+    if (newUrl.includes('/admin-programas') || newUrl.includes('/admin-certificados') || newUrl.includes('/admin-cursos') || newUrl.includes('/admin-modulos') || newUrl.includes('/admin-itinerarios') || newUrl.includes('/admin-firmas-certificados')) {
         programsOpen.value = true;
     }
     if (newUrl.includes('/admin-reclamos') || newUrl.includes('/admin-estadisticas') || newUrl.includes('/admin-titulos') || newUrl.includes('/admin-licenciamiento') || newUrl.includes('/admin-inversiones')) {
@@ -566,6 +567,16 @@ const logout = () => {
                                        :class="isRouteActive('/admin-itinerarios') ? 'text-purple-400' : 'text-slate-500 group-hover:text-purple-400'"></i>
                                     <span class="ml-3 text-sm font-medium whitespace-nowrap">Itinerarios</span>
                                     <div v-if="isRouteActive('/admin-itinerarios')"
+                                         class="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-purple-400 shadow-lg shadow-purple-400/50"></div>
+                                </Link>
+
+                                <Link :href="route('admin.certificate-signatures.index')"
+                                      class="flex items-center px-3 py-2.5 rounded-xl transition-all duration-200 group relative overflow-hidden"
+                                      :class="isRouteActive('/admin-firmas-certificados') ? 'bg-purple-600/15 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'">
+                                    <i class="bi bi-pen text-base group-hover:scale-110 transition-transform duration-200"
+                                       :class="isRouteActive('/admin-firmas-certificados') ? 'text-purple-400' : 'text-slate-500 group-hover:text-purple-400'"></i>
+                                    <span class="ml-3 text-sm font-medium whitespace-nowrap">Firmas y Sellos</span>
+                                    <div v-if="isRouteActive('/admin-firmas-certificados')"
                                          class="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-purple-400 shadow-lg shadow-purple-400/50"></div>
                                 </Link>
                             </div>

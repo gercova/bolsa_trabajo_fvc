@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class Certificate extends Model
@@ -65,6 +66,7 @@ class Certificate extends Model
         'topics_list',
         'english_modules_data',
         'is_technical_week_network_admin',
+        'has_signatories',
     ];
 
     /**
@@ -271,32 +273,53 @@ class Certificate extends Model
         return $this->isTechnicalWeekNetworkAdmin();
     }
 
+    public function hasSignatories(): bool
+    {
+        return ! empty($this->getSignatoriesData());
+    }
+
+    public function getHasSignatoriesAttribute(): bool
+    {
+        return $this->hasSignatories();
+    }
+
     /**
      * Resolve an official certificate asset to an inline Base64 data URI for reliable printing.
      */
     public static function resolveCertificateAssetDataUri(string $relativePath): string
     {
-        $clean = ltrim($relativePath, '/');
-        $fullPath = public_path($clean);
-
-        if (is_file($fullPath) && is_readable($fullPath)) {
-            $mime = mime_content_type($fullPath) ?: 'image/png';
-            $contents = file_get_contents($fullPath);
-            if ($contents !== false) {
-                return 'data:'.$mime.';base64,'.base64_encode($contents);
-            }
-        }
-
-        return asset($clean);
+        return CertificateSignature::resolveAssetDataUri($relativePath);
     }
 
     /**
-     * Signatory blocks (Director General & Program Coordinator) with official seals and handwritten signatures.
+     * Configured signatory blocks (official seals paired with handwritten signatures) for this certificate.
      *
-     * @return array<int, array{role_key: string, name: string, title: string, institution: string, seal_src: string, signature_src: string, seal_url: string, signature_url: string}>
+     * @return array<int, array{id?: int|null, role_key: string, name: string, title: string, institution: string, seal_position?: string, seal_src: string, signature_src: string, seal_url: string, signature_url: string}>
      */
     public function getSignatoriesData(): array
     {
+        if (Schema::hasTable('certificate_signatures') && CertificateSignature::query()->exists()) {
+            $courseId = $this->course_id;
+
+            $signatures = CertificateSignature::query()
+                ->where('is_active', true)
+                ->where(function (Builder $query) use ($courseId) {
+                    $query->where('applies_to_all_courses', true);
+
+                    if ($courseId) {
+                        $query->orWhereHas('courses', fn (Builder $courseQuery) => $courseQuery->where('courses.id', $courseId));
+                    }
+                })
+                ->orderBy('display_order')
+                ->orderBy('id')
+                ->get();
+
+            return $signatures
+                ->map(fn (CertificateSignature $signature) => $signature->toSignatoryPayload())
+                ->values()
+                ->all();
+        }
+
         if (! $this->isTechnicalWeekNetworkAdmin()) {
             return [];
         }
@@ -307,6 +330,7 @@ class Certificate extends Model
                 'name' => 'Mg. Teodorico Ganoza Medina',
                 'title' => 'DIRECTOR GENERAL',
                 'institution' => 'I.E.S.T.P. “F.V.C”',
+                'seal_position' => 'left',
                 'seal_src' => self::resolveCertificateAssetDataUri('images/certificates/director_seal.png'),
                 'signature_src' => self::resolveCertificateAssetDataUri('images/certificates/director_signature.png'),
                 'seal_url' => asset('images/certificates/director_seal.png'),
@@ -317,6 +341,7 @@ class Certificate extends Model
                 'name' => 'Mg. Leyber Panduro Alvarado',
                 'title' => 'COORDINADOR DE ADM. DE REDES Y COMUN',
                 'institution' => 'I.E.S.T.P “F.V.C”',
+                'seal_position' => 'left',
                 'seal_src' => self::resolveCertificateAssetDataUri('images/certificates/coordinator_seal.png'),
                 'signature_src' => self::resolveCertificateAssetDataUri('images/certificates/coordinator_signature.png'),
                 'seal_url' => asset('images/certificates/coordinator_seal.png'),

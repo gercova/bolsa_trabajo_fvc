@@ -98,7 +98,7 @@ const goBack = () => {
             </div>
             <div class="toolbar-actions flex items-center gap-2">
                 <label
-                    v-if="certificate.is_technical_week_network_admin && signatories.length > 0"
+                    v-if="signatories.length > 0"
                     class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-slate-100 cursor-pointer select-none"
                     title="Incluir u omitir firmas y sellos oficiales"
                 >
@@ -369,29 +369,32 @@ const goBack = () => {
                     <!-- Bottom Bar: Signatories (Optional), QR and Certificate Code -->
                     <footer class="cert-bottom-bar flex items-end justify-between border-t border-slate-200 pt-3 mt-4 gap-4">
                         <div
-                            v-if="certificate.is_technical_week_network_admin && showSignatures && signatories.length > 0"
+                            v-if="showSignatures && signatories.length > 0"
                             class="cert-signatures-group flex-1 flex items-end justify-center gap-6 pl-12 pr-2"
                         >
                             <div
-                                v-for="sig in signatories"
-                                :key="sig.role_key"
+                                v-for="(sig, idx) in signatories"
+                                :key="sig.id || sig.role_key || idx"
                                 class="inline-flex items-end gap-1.5"
+                                :class="{ 'flex-row-reverse': sig.seal_position === 'right' }"
                             >
                                 <img
+                                    v-if="sig.seal_src || sig.seal_url"
                                     :src="sig.seal_src || sig.seal_url"
                                     :alt="`Sello ${sig.title}`"
-                                    class="w-16 h-16 object-contain shrink-0"
+                                    class="w-16 h-16 object-contain shrink-0 mix-blend-multiply"
                                 />
                                 <div class="relative border-t border-dotted border-slate-800 w-36 pt-1 text-center shrink-0">
                                     <img
+                                        v-if="sig.signature_src || sig.signature_url"
                                         :src="sig.signature_src || sig.signature_url"
                                         :alt="`Firma ${sig.name}`"
-                                        class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none"
+                                        class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none mix-blend-multiply"
                                         :class="sig.role_key === 'coordinator' ? 'h-16 -mb-4' : 'h-12 -mb-1'"
                                     />
                                     <div class="font-serif italic font-bold text-[10.5px] leading-tight text-slate-900 whitespace-nowrap">{{ sig.name }}</div>
                                     <div class="font-bold text-[7.5px] leading-tight text-slate-800 uppercase whitespace-nowrap mt-0.5">{{ sig.title }}</div>
-                                    <div class="font-semibold text-[7.5px] leading-tight text-slate-800 whitespace-nowrap">{{ sig.institution }}</div>
+                                    <div v-if="sig.institution" class="font-semibold text-[7.5px] leading-tight text-slate-800 whitespace-nowrap">{{ sig.institution }}</div>
                                 </div>
                             </div>
                         </div>

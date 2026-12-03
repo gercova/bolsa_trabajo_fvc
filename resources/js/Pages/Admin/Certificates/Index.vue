@@ -724,6 +724,12 @@ const toggleStatus = (cert) => {
                     >
                         <i class="bi bi-diagram-3"></i> Itinerarios
                     </Link>
+                    <Link
+                        :href="route('admin.certificate-signatures.index')"
+                        class="inline-flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-gray-500 hover:text-purple-600 hover:border-purple-300 transition-colors whitespace-nowrap"
+                    >
+                        <i class="bi bi-pen"></i> Firmas y Sellos
+                    </Link>
                 </div>
             </div>
 
@@ -1901,10 +1907,10 @@ const toggleStatus = (cert) => {
                             />
                             <label for="pdf-include-signatures" class="cursor-pointer space-y-0.5">
                                 <span class="block text-xs font-bold text-gray-900">
-                                    Incluir firmas y sellos oficiales (Director y Coordinador)
+                                    Incluir firmas y sellos oficiales configurados
                                 </span>
                                 <span class="block text-[11px] text-gray-600 leading-snug">
-                                    Opcional para certificados de Semana Técnica: Administración de Redes y Comunicaciones. Desmárquelo si prefiere imprimir sin firmas digitales.
+                                    Opcional para certificados con firmas y sellos configurados. Desmárquelo si prefiere imprimir sin firmas digitales.
                                 </span>
                             </label>
                         </div>

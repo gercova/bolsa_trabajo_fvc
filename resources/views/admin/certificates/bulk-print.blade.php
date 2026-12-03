@@ -1300,8 +1300,8 @@
             <span class="toolbar-code">EXPORTACIÓN MASIVA PDF</span>
         </div>
         <div class="toolbar-actions">
-            @if ($certificates->contains(fn ($c) => $c->isTechnicalWeekNetworkAdmin()))
-                <label class="sig-toolbar-toggle no-print" title="Incluir u omitir firmas y sellos oficiales en certificados de Semana Técnica">
+            @if ($certificates->contains(fn ($c) => $c->hasSignatories()))
+                <label class="sig-toolbar-toggle no-print" title="Incluir u omitir firmas y sellos oficiales configurados">
                     <input type="checkbox" {{ ($includeSignatures ?? true) ? 'checked' : '' }}
                         onchange="toggleCertSignatures(this.checked)">
                     <span>Firmas y Sellos</span>

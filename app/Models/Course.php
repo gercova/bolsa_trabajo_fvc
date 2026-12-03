@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Course extends Model
@@ -39,6 +40,12 @@ class Course extends Model
     public function certificates(): HasMany
     {
         return $this->hasMany(Certificate::class, 'course_id', 'id');
+    }
+
+    public function certificateSignatures(): BelongsToMany
+    {
+        return $this->belongsToMany(CertificateSignature::class, 'certificate_signature_course', 'course_id', 'certificate_signature_id')
+            ->withTimestamps();
     }
 
     public function isTraining(): bool

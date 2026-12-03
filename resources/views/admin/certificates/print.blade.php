@@ -1313,7 +1313,7 @@
                     <button type="button" class="btn btn-tab" onclick="switchCertView('back', this)">Reverso</button>
                 </div>
             @endif
-            @if ($certificate->isTechnicalWeekNetworkAdmin())
+            @if ($certificate->hasSignatories())
                 <label class="sig-toolbar-toggle no-print" title="Incluir u omitir firmas y sellos oficiales">
                     <input type="checkbox" {{ ($includeSignatures ?? true) ? 'checked' : '' }}
                         onchange="toggleCertSignatures(this.checked)">

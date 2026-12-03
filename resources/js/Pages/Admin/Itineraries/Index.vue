@@ -257,6 +257,12 @@ const toggleStatus = (itin) => {
                     >
                         <i class="bi bi-diagram-3"></i> Itinerarios
                     </Link>
+                    <Link
+                        :href="route('admin.certificate-signatures.index')"
+                        class="inline-flex items-center gap-2 px-4 py-3 border-b-2 border-transparent text-gray-500 hover:text-purple-600 hover:border-purple-300 transition-colors whitespace-nowrap"
+                    >
+                        <i class="bi bi-pen"></i> Firmas y Sellos
+                    </Link>
                 </div>
             </div>
 

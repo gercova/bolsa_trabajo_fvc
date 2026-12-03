@@ -25,6 +25,20 @@
         padding-bottom: 1.5mm;
     }
 
+    .cert-signatures-group--multi {
+        max-width: 175mm;
+        gap: 4mm;
+    }
+
+    .cert-signatures-group--multi .cert-sig-meta {
+        width: 39mm;
+    }
+
+    .cert-signatures-group--multi .cert-seal-img {
+        width: 19.5mm;
+        height: 19.5mm;
+    }
+
     body.hide-signatures [data-cert-signatures] {
         display: none !important;
     }
@@ -37,10 +51,17 @@
         flex-shrink: 0;
     }
 
+    .cert-signature-block--seal-right {
+        flex-direction: row-reverse;
+    }
+
     .cert-seal-img {
+        width: 24mm;
+        height: 24mm;
         object-fit: contain;
         flex-shrink: 0;
         margin-bottom: -0.5mm;
+        mix-blend-mode: multiply;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
     }
@@ -70,7 +91,11 @@
         left: 50%;
         transform: translateX(-50%);
         width: auto;
+        height: 16.5mm;
+        max-width: 38mm;
+        margin-bottom: -2mm;
         object-fit: contain;
+        mix-blend-mode: multiply;
         pointer-events: none;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;

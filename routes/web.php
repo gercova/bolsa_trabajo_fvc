@@ -8,6 +8,7 @@ use App\Http\Controllers\AreaController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CarouselController;
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CertificateSignatureController;
 use App\Http\Controllers\ClaimsController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
@@ -386,6 +387,16 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/{itinerary}', [ItineraryController::class, 'update'])->name('update');
         Route::delete('/{itinerary}', [ItineraryController::class, 'destroy'])->name('destroy');
         Route::patch('/estado/{itinerary}', [ItineraryController::class, 'toggleStatus'])->name('toggle-status');
+    });
+
+    // Firmas y Sellos de Certificados
+    Route::redirect('/admin/certificate-signatures/index', '/admin-firmas-certificados');
+    Route::prefix('admin-firmas-certificados')->name('admin.certificate-signatures.')->group(function () {
+        Route::get('/', [CertificateSignatureController::class, 'index'])->name('index');
+        Route::post('/', [CertificateSignatureController::class, 'store'])->name('store');
+        Route::put('/{certificateSignature}', [CertificateSignatureController::class, 'update'])->name('update');
+        Route::delete('/{certificateSignature}', [CertificateSignatureController::class, 'destroy'])->name('destroy');
+        Route::patch('/estado/{certificateSignature}', [CertificateSignatureController::class, 'toggleStatus'])->name('toggle-status');
     });
 
     // bolsa de trabajo

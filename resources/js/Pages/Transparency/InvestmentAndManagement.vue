@@ -216,10 +216,10 @@ onMounted(async () => {
     <PublicLayout title="Inversión y Gestión">
         <div class="bg-slate-50 min-h-screen">
             <!-- ═══ HERO SECTION ═══════════════════════════════════════════ -->
-            <section class="bg-slate-900 relative text-white overflow-hidden py-16 lg:py-20 border-b border-slate-800">
-                <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+            <section class="bg-blue-900 relative text-white overflow-hidden py-16 lg:py-20 border-b border-blue-700">
+                <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-6">
-                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-sky-400 text-xs font-bold uppercase tracking-widest">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase tracking-widest">
                         <i class="bi bi-shield-check"></i>
                         Portal de Transparencia
                     </div>
@@ -390,7 +390,7 @@ onMounted(async () => {
                     <section aria-label="Tabla de registros de inversión agrupados por categoría">
                         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                             <!-- Table header & Toolbar -->
-                            <div class="px-6 py-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-slate-50 to-white">
+                            <div class="px-6 py-5 border-b border-sky-100 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-sky-50">
                                 <div>
                                     <h2 class="text-lg font-black text-slate-900 flex items-center gap-2.5">
                                         <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-base shadow-sm">

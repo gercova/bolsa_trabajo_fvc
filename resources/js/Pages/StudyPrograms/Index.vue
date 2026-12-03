@@ -62,7 +62,8 @@ const truncate = (str, len = 120) => {
     </Head>
     <PublicLayout title="Programas de Estudio">
         <!-- ═══ HERO SECTION ═══════════════════════════════════════════ -->
-        <section class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
+        <section class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-8">
                 <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-none text-white max-w-5xl mx-auto">
                     Nuestros <span class="text-sky-400">Programas de Estudio</span>
@@ -110,7 +111,7 @@ const truncate = (str, len = 120) => {
                         <!-- Header with solid color per program -->
                         <div
                             class="aspect-[16/10] w-full relative overflow-hidden flex items-center justify-center"
-                            :class="program.color_config?.solid_bg || 'bg-slate-900'"
+                            :class="program.color_config?.solid_bg || 'bg-blue-700'"
                         >
                             <img
                                 v-if="getProgramImage(program)"
@@ -189,7 +190,7 @@ const truncate = (str, len = 120) => {
                             <div class="pt-4">
                                 <Link
                                     :href="`/programas-de-estudios/${program.slug}`"
-                                    class="w-full inline-flex items-center justify-center px-6 py-3.5 text-base font-black text-white bg-slate-950 hover:bg-blue-600 rounded-xl transition duration-200 shadow-md hover:shadow-lg"
+                                    class="w-full inline-flex items-center justify-center px-6 py-3.5 text-base font-black text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition duration-200 shadow-md hover:shadow-lg"
                                 >
                                     Plan de Estudios Completo
                                     <i class="bi bi-arrow-right ml-2 text-lg"></i>
@@ -412,7 +413,7 @@ const truncate = (str, len = 120) => {
             </div>
         </section>
         <!-- ═══ CTA SECTION ═════════════════════════════════════════════ -->
-        <section class="py-24 bg-slate-900 text-white text-center relative overflow-hidden border-t border-slate-800">
+        <section class="py-24 bg-blue-700 text-white text-center relative overflow-hidden border-t border-blue-600">
             <div class="container mx-auto px-4 relative z-10 space-y-8">
                 <h2 class="text-3xl sm:text-5xl font-black tracking-tight max-w-4xl mx-auto leading-tight">
                     ¿Listo para iniciar tu desarrollo profesional?

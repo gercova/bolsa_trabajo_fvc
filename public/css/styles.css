@@ -1,36 +1,36 @@
 /* DESIGN TOKENS */
 :root {
     /* ── Text ─── */
-    --ink: #0B0F19;
-    /* near-black, slate-950 */
+    --ink: #0F172A;
+    /* crisp dark ink */
     --ink-soft: #1E293B;
     /* slate-800 */
-    --ink-muted: #64748B;
-    /* slate-500 */
+    --ink-muted: #475569;
+    /* crisp slate-600 */
     /* ── Surface ─── */
     --white: #FFFFFF;
-    --sand: #F0F9FF;
-    /* sky-50 */
-    --sand-dark: #E0F2FE;
-    /* sky-100 */
+    --sand: #EFF6FF;
+    /* bright blue-50 */
+    --sand-dark: #DBEAFE;
+    /* blue-100 */
     /* ── Brand blues ─── */
     --blue-deep: #1D4ED8;
-    /* blue-700 */
+    /* vibrant blue-700 */
     --blue-mid: #2563EB;
-    /* blue-600 */
+    /* vibrant blue-600 */
     --blue-light: #DBEAFE;
     /* blue-100 */
-    --sky: #0EA5E9;
-    /* sky-500 */
+    --sky: #0284C7;
+    /* vibrant sky-600 */
     --sky-light: #BAE6FD;
     /* sky-200 */
-    /* ── Legacy aliases (keep for footer etc.) ─── */
-    --gold: #1D4ED8;
-    --gold-light: #DBEAFE;
-    --gold-vivid: #0EA5E9;
+    /* ── Gold / Amber & Footer Brand ─── */
+    --gold: #D97706;
+    --gold-light: #FEF3C7;
+    --gold-vivid: #FBBF24;
     /* ── Border ─── */
-    --border: rgba(186, 230, 253, 0.7);
-    /* sky-200/70 */
+    --border: rgba(147, 197, 253, 0.75);
+    /* blue-300/75 */
     --nav-h: 68px;
 }
 
@@ -925,8 +925,8 @@ body {
 
 /* FOOTER */
 #site-footer {
-    background: var(--ink);
-    color: rgba(255, 255, 255, .55);
+    background: #0F2A6E;
+    color: rgba(255, 255, 255, .82);
     position: relative;
     overflow: hidden;
 }
@@ -937,8 +937,8 @@ body {
     top: 0;
     left: 0;
     right: 0;
-    height: 3px;
-    background: var(--blue-deep);
+    height: 4px;
+    background: #F59E0B;
 }
 
 .footer-grid {
@@ -998,7 +998,7 @@ body {
 .footer-desc {
     font-size: 14px;
     line-height: 1.7;
-    color: rgba(255, 255, 255, .45);
+    color: rgba(224, 242, 254, .82);
     max-width: 320px;
 }
 
@@ -1008,8 +1008,8 @@ body {
     gap: 6px;
     margin-top: 16px;
     padding: 6px 12px;
-    background: rgba(217, 119, 6, .15);
-    border: 1px solid rgba(217, 119, 6, .25);
+    background: rgba(245, 158, 11, .18);
+    border: 1px solid rgba(251, 191, 36, .45);
     border-radius: 99px;
     font-size: 12px;
     font-weight: 600;
@@ -1022,7 +1022,7 @@ body {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .1em;
-    color: rgba(255, 255, 255, .35);
+    color: #38BDF8;
     margin-bottom: 16px;
 }
 
@@ -1032,7 +1032,7 @@ body {
     gap: 8px;
     padding: 5px 0;
     font-size: 14px;
-    color: rgba(255, 255, 255, .5);
+    color: rgba(224, 242, 254, .85);
     text-decoration: none;
     transition: color .2s;
 }
@@ -1113,8 +1113,8 @@ body {
 }
 
 .social-btn.ig:hover {
-    background: linear-gradient(135deg, #F58529, #DD2A7B, #8134AF);
-    border-color: transparent;
+    background: #E1306C;
+    border-color: #E1306C;
     color: #fff;
 }
 
@@ -1181,7 +1181,7 @@ body {
            UTILITIES
         ═══════════════════════════════════════════ */
 .hero-gradient {
-    background: #0F172A;
+    background: #1E3A8A;
 }
 
 .card-hover {

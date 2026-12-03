@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
                     :alt="`${altPrefix} - Foto ${activeSlide + 1}`"
                     class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
                 />
-                <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 pointer-events-none"></div>
+                <div class="absolute inset-0 bg-blue-950/20 pointer-events-none"></div>
             </div>
 
             <!-- Photo count + Zoom hint -->

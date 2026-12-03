@@ -96,9 +96,9 @@ const copyShareLink = () => {
                     </h1>
 
                     <!-- Student Info Strip -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-slate-50 to-blue-50/60 border border-slate-200/70 mb-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-sky-50 border border-sky-200 mb-8">
                         <div class="flex items-center gap-4">
-                            <div class="w-13 h-13 rounded-2xl bg-gradient-to-br from-blue-700 to-indigo-700 text-white flex items-center justify-center text-xl font-black shrink-0 shadow-md">
+                            <div class="w-13 h-13 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-xl font-black shrink-0 shadow-md">
                                 <i class="bi bi-person-check-fill"></i>
                             </div>
                             <div>
@@ -204,8 +204,8 @@ const copyShareLink = () => {
                                     :alt="related.title"
                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                 />
-                                <div v-else class="w-full h-full bg-gradient-to-br from-blue-700 to-indigo-800 flex items-center justify-center">
-                                    <i class="bi bi-trophy-fill text-white/30 text-3xl"></i>
+                                <div v-else class="w-full h-full bg-blue-700 flex items-center justify-center">
+                                    <i class="bi bi-trophy-fill text-amber-300/70 text-3xl"></i>
                                 </div>
                             </div>
                             <div class="p-4 flex-1 flex flex-col">

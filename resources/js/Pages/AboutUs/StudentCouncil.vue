@@ -119,7 +119,7 @@ const jsonLd = computed(() => {
         </Head>
 
         <!-- HERO SECTION -->
-        <section class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
+        <section class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
             <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-8">
                 <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-none text-white max-w-5xl mx-auto">
@@ -152,7 +152,7 @@ const jsonLd = computed(() => {
                             <select
                                 :value="selectedPeriod"
                                 @change="onPeriodChange"
-                                class="w-full bg-slate-900/90 border border-slate-700 text-sky-400 font-extrabold text-sm sm:text-base rounded-xl px-3 py-2 text-center focus:ring-2 focus:ring-sky-400 cursor-pointer"
+                                class="w-full bg-blue-950/90 border border-blue-600 text-amber-300 font-extrabold text-sm sm:text-base rounded-xl px-3 py-2 text-center focus:ring-2 focus:ring-amber-400 cursor-pointer"
                             >
                                 <option v-for="period in periods" :key="period" :value="period">
                                     Gestión {{ period }}
@@ -188,7 +188,7 @@ const jsonLd = computed(() => {
                         class="bg-white rounded-3xl border border-slate-100 shadow-md hover:-translate-y-2 hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col h-full group"
                     >
                         <!-- Header Banner & Avatar -->
-                        <div class="h-48 relative overflow-hidden bg-slate-900 flex items-center justify-center p-6 border-b border-slate-800">
+                        <div class="h-48 relative overflow-hidden bg-blue-900 flex items-center justify-center p-6 border-b border-blue-700">
                             <!-- Position Tag -->
                             <div class="absolute top-4 left-4 z-20">
                                 <span
@@ -251,7 +251,7 @@ const jsonLd = computed(() => {
                             <div v-if="leader.user?.email" class="pt-2">
                                 <a
                                     :href="`mailto:${leader.user.email}`"
-                                    class="w-full inline-flex items-center justify-center px-5 py-3 text-sm font-black text-white bg-slate-950 hover:bg-blue-600 rounded-xl transition duration-200 shadow-md hover:shadow-lg"
+                                    class="w-full inline-flex items-center justify-center px-5 py-3 text-sm font-black text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition duration-200 shadow-md hover:shadow-lg"
                                 >
                                     <i class="bi bi-envelope-fill mr-2"></i> Contactar Representante
                                 </a>
@@ -322,7 +322,7 @@ const jsonLd = computed(() => {
         </section>
 
         <!-- FUNCIONES Y ATRIBUCIONES -->
-        <section class="py-20 bg-slate-900 text-white border-t border-slate-800">
+        <section class="py-20 bg-blue-900 text-white border-t border-blue-700">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
                 <div class="text-center max-w-3xl mx-auto">
                     <span class="text-xs font-extrabold uppercase tracking-widest text-sky-400">

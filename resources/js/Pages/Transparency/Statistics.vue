@@ -82,15 +82,15 @@ const matchesSearch = (text) => {
         <meta property="og:description" content="Consulta los reportes y resúmenes estadísticos oficiales de matrícula, admisión y grados y títulos registrados en el IESTP Francisco Vigo Caballero." />
     </Head>
     <PublicLayout title="Estadísticas Institucionales">
-        <div class="bg-slate-50 min-h-screen">
+        <div class="bg-sky-50/60 min-h-screen">
             <!-- ═══ HERO SECTION ═══════════════════════════════════════════ -->
-            <section class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-20 border-b border-slate-800">
-                <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+            <section class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-20 border-b border-blue-700">
+                <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-6">
                     <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight text-white max-w-5xl mx-auto">
-                        Estadísticas <span class="text-sky-400">Institucionales</span>
+                        Estadísticas <span class="text-amber-400">Institucionales</span>
                     </h1>
-                    <p class="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed font-normal">
+                    <p class="text-base sm:text-lg text-blue-100 max-w-3xl mx-auto leading-relaxed font-normal">
                         Información oficial consolidada de matrícula estudiantil, procesos de admisión y registro de grados y títulos del
                         <strong class="text-white font-semibold">{{ ent.company_name || 'IESTP Francisco Vigo Caballero' }}</strong>.
                     </p>
@@ -315,7 +315,7 @@ const matchesSearch = (text) => {
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse text-xs sm:text-sm">
                                 <thead>
-                                    <tr class="bg-slate-900 text-slate-200 uppercase tracking-wider text-[11px] font-extrabold">
+                                    <tr class="bg-blue-800 text-white uppercase tracking-wider text-[11px] font-extrabold">
                                         <th scope="col" class="py-3.5 px-4">#</th>
                                         <th scope="col" class="py-3.5 px-4">Programa de Estudios</th>
                                         <th scope="col" class="py-3.5 px-4 text-center">Periodos</th>
@@ -390,14 +390,14 @@ const matchesSearch = (text) => {
                             </div>
                             <div class="overflow-x-auto overflow-y-auto flex-1 custom-scrollbar">
                                 <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                                    <thead class="sticky top-0 z-10 bg-slate-900 shadow-sm">
-                                        <tr class="bg-slate-900 text-slate-200 uppercase tracking-wider text-[11px] font-extrabold">
-                                            <th scope="col" class="py-3 px-4 bg-slate-900">Periodo</th>
-                                            <th scope="col" class="py-3 px-4 text-center bg-slate-900">Prog.</th>
-                                            <th scope="col" class="py-3 px-4 text-right bg-slate-900">Varones</th>
-                                            <th scope="col" class="py-3 px-4 text-right bg-slate-900">Mujeres</th>
-                                            <th scope="col" class="py-3 px-4 text-right bg-slate-900">Total</th>
-                                            <th scope="col" class="py-3 px-4 text-right bg-slate-900">%</th>
+                                    <thead class="sticky top-0 z-10 bg-blue-800 shadow-sm">
+                                        <tr class="bg-blue-800 text-white uppercase tracking-wider text-[11px] font-extrabold">
+                                            <th scope="col" class="py-3 px-4 bg-blue-800">Periodo</th>
+                                            <th scope="col" class="py-3 px-4 text-center bg-blue-800">Prog.</th>
+                                            <th scope="col" class="py-3 px-4 text-right bg-blue-800">Varones</th>
+                                            <th scope="col" class="py-3 px-4 text-right bg-blue-800">Mujeres</th>
+                                            <th scope="col" class="py-3 px-4 text-right bg-blue-800">Total</th>
+                                            <th scope="col" class="py-3 px-4 text-right bg-blue-800">%</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
@@ -434,14 +434,14 @@ const matchesSearch = (text) => {
                             </div>
                             <div class="overflow-x-auto overflow-y-auto max-h-[654px] flex-1 custom-scrollbar">
                                 <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                                    <thead class="sticky top-0 z-10 bg-slate-900 shadow-sm">
-                                        <tr class="bg-slate-900 text-slate-200 uppercase tracking-wider text-[11px] font-extrabold">
-                                            <th scope="col" class="py-3 px-4 bg-slate-900">Año</th>
-                                            <th scope="col" class="py-3 px-4 text-center bg-slate-900">Prog.</th>
-                                            <th scope="col" class="py-3 px-4 text-right bg-slate-900">Varones</th>
-                                            <th scope="col" class="py-3 px-4 text-right bg-slate-900">Mujeres</th>
-                                            <th scope="col" class="py-3 px-4 text-right bg-slate-900">Total</th>
-                                            <th scope="col" class="py-3 px-4 text-right bg-slate-900">%</th>
+                                    <thead class="sticky top-0 z-10 bg-blue-800 shadow-sm">
+                                        <tr class="bg-blue-800 text-white uppercase tracking-wider text-[11px] font-extrabold">
+                                            <th scope="col" class="py-3 px-4 bg-blue-800">Año</th>
+                                            <th scope="col" class="py-3 px-4 text-center bg-blue-800">Prog.</th>
+                                            <th scope="col" class="py-3 px-4 text-right bg-blue-800">Varones</th>
+                                            <th scope="col" class="py-3 px-4 text-right bg-blue-800">Mujeres</th>
+                                            <th scope="col" class="py-3 px-4 text-right bg-blue-800">Total</th>
+                                            <th scope="col" class="py-3 px-4 text-right bg-blue-800">%</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
@@ -480,7 +480,7 @@ const matchesSearch = (text) => {
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse text-xs sm:text-sm">
                                 <thead>
-                                    <tr class="bg-slate-900 text-slate-200 uppercase tracking-wider text-[11px] font-extrabold">
+                                    <tr class="bg-blue-800 text-white uppercase tracking-wider text-[11px] font-extrabold">
                                         <th scope="col" class="py-3 px-4">#</th>
                                         <th scope="col" class="py-3 px-4">Familia Productiva</th>
                                         <th scope="col" class="py-3 px-4 text-right">Varones</th>
@@ -533,7 +533,7 @@ const matchesSearch = (text) => {
                             class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-0"
                         >
                             <!-- Period Header Banner -->
-                            <div class="px-6 py-4 border-b border-slate-200 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="px-6 py-4 border-b border-blue-700 bg-blue-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div class="flex items-center gap-3">
                                     <span class="px-3 py-1 bg-blue-500 text-white font-mono font-black text-xs sm:text-sm rounded-lg shadow-sm">
                                         {{ periodName }}
@@ -646,7 +646,7 @@ const matchesSearch = (text) => {
                             v-show="selectedAdmissionPeriod === 'all' || selectedAdmissionPeriod === periodName"
                             class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-0"
                         >
-                            <div class="px-6 py-4 border-b border-slate-200 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="px-6 py-4 border-b border-blue-700 bg-blue-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div class="flex items-center gap-3">
                                     <span class="px-3 py-1 bg-indigo-500 text-white font-mono font-black text-xs sm:text-sm rounded-lg shadow-sm">
                                         {{ periodName }}
@@ -746,7 +746,7 @@ const matchesSearch = (text) => {
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse text-xs sm:text-sm">
                                 <thead>
-                                    <tr class="bg-slate-900 text-slate-200 uppercase tracking-wider text-[11px] font-extrabold">
+                                    <tr class="bg-blue-800 text-white uppercase tracking-wider text-[11px] font-extrabold">
                                         <th scope="col" class="py-3 px-4">#</th>
                                         <th scope="col" class="py-3 px-4">Programa de Estudios</th>
                                         <th scope="col" class="py-3 px-4">Nivel Formativo</th>
@@ -799,7 +799,7 @@ const matchesSearch = (text) => {
                                 v-show="selectedYear === 'all' || selectedYear === String(yearName)"
                                 class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-0"
                             >
-                                <div class="px-6 py-3.5 border-b border-slate-200 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div class="px-6 py-3.5 border-b border-blue-700 bg-blue-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <div class="flex items-center gap-3">
                                         <span class="px-3 py-1 bg-purple-500 text-white font-mono font-black text-xs sm:text-sm rounded-lg shadow-sm">
                                             Año {{ yearName }}

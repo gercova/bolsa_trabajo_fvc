@@ -201,30 +201,31 @@ function shareArticle() {
 
     <PublicLayout :title="blog.title">
         <!-- Hero Header -->
-        <section class="relative bg-slate-900 text-white pt-14 pb-16 lg:pt-20 lg:pb-24 border-b border-slate-800 overflow-hidden">
+        <section class="relative bg-blue-900 text-white pt-14 pb-16 lg:pt-20 lg:pb-24 border-b border-blue-700 overflow-hidden">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-6">
                 <!-- Breadcrumb -->
-                <nav class="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-400" aria-label="Breadcrumb">
-                    <Link href="/" class="hover:text-sky-400 transition-colors">Inicio</Link>
+                <nav class="flex flex-wrap items-center gap-2 text-xs font-semibold text-blue-200" aria-label="Breadcrumb">
+                    <Link href="/" class="hover:text-amber-300 transition-colors">Inicio</Link>
                     <i class="bi bi-chevron-right text-[10px]"></i>
-                    <Link :href="route('blog.index')" class="hover:text-sky-400 transition-colors">Blog y Noticias</Link>
+                    <Link :href="route('blog.index')" class="hover:text-amber-300 transition-colors">Blog y Noticias</Link>
                     <i class="bi bi-chevron-right text-[10px]"></i>
-                    <span class="text-slate-200 line-clamp-1 max-w-xs sm:max-w-md">{{ blog.title }}</span>
+                    <span class="text-white line-clamp-1 max-w-xs sm:max-w-md">{{ blog.title }}</span>
                 </nav>
 
                 <!-- Badges & Meta -->
                 <div class="flex flex-wrap items-center gap-3 text-xs">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 font-bold uppercase tracking-wider">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-extrabold uppercase tracking-wider">
                         <i class="bi bi-newspaper"></i> Publicación Institucional
                     </span>
-                    <span v-if="formattedFullDate" class="inline-flex items-center gap-1.5 text-slate-300 capitalize">
-                        <i class="bi bi-calendar3 text-sky-400"></i> {{ formattedFullDate }}
+                    <span v-if="formattedFullDate" class="inline-flex items-center gap-1.5 text-blue-100 capitalize">
+                        <i class="bi bi-calendar3 text-cyan-300"></i> {{ formattedFullDate }}
                     </span>
-                    <span v-if="blog.reading_time" class="inline-flex items-center gap-1.5 text-slate-300">
-                        <i class="bi bi-clock text-sky-400"></i> {{ blog.reading_time }} min de lectura
+                    <span v-if="blog.reading_time" class="inline-flex items-center gap-1.5 text-blue-100">
+                        <i class="bi bi-clock text-cyan-300"></i> {{ blog.reading_time }} min de lectura
                     </span>
-                    <span v-if="hasCarousel" class="inline-flex items-center gap-1.5 text-slate-300">
-                        <i class="bi bi-images text-sky-400"></i> {{ galleryImages.length }} fotos
+                    <span v-if="hasCarousel" class="inline-flex items-center gap-1.5 text-blue-100">
+                        <i class="bi bi-images text-cyan-300"></i> {{ galleryImages.length }} fotos
                     </span>
                 </div>
 
@@ -236,7 +237,7 @@ function shareArticle() {
         </section>
 
         <!-- Article Body -->
-        <article class="bg-slate-50 py-12 lg:py-16">
+        <article class="bg-sky-50/70 py-12 lg:py-16">
             <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
                 <!-- Gallery Showcase (Carousel if >1 photo, single clickable card if 1 photo) -->
                 <div

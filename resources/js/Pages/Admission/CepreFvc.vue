@@ -73,7 +73,8 @@ const getHeroImage = computed(() => {
     </Head>
     <PublicLayout title="CEPRE-FVC">
         <!-- ═══ 1. HERO SECTION ═══════════════════════════════════════ -->
-        <section class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
+        <section class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                     <div class="lg:col-span-7 space-y-6">

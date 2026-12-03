@@ -19,8 +19,8 @@
             margin: 0;
             padding: 0;
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-            background-color: #0b1120;
-            color: #f1f5f9;
+            background-color: #0F2A6E;
+            color: #f8fafc;
             overflow-x: hidden;
         }
         .canvas-bg {
@@ -30,7 +30,7 @@
             justify-content: center;
             padding: 1.5rem;
             position: relative;
-            background: radial-gradient(circle at 50% 20%, rgba(15, 118, 110, 0.15) 0%, rgba(11, 17, 32, 0.98) 70%);
+            background: #0F2A6E;
         }
         .fallback-card {
             width: 100%;
@@ -54,13 +54,13 @@
             height: 4.5rem;
             margin: 0 auto 1.25rem auto;
             border-radius: 1.25rem;
-            background: linear-gradient(135deg, rgba(13, 148, 136, 0.25) 0%, rgba(2, 132, 199, 0.2) 100%);
-            border: 1px solid rgba(45, 212, 191, 0.3);
+            background: #0D9488;
+            border: 1px solid #2DD4BF;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #2dd4bf;
-            box-shadow: 0 10px 25px -5px rgba(20, 184, 166, 0.25);
+            color: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(20, 184, 166, 0.35);
         }
         .badge-pill {
             display: inline-flex;
@@ -130,7 +130,7 @@
             font-size: 0.875rem;
             font-weight: 700;
             color: #ffffff;
-            background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+            background: #0D9488;
             text-decoration: none;
             box-shadow: 0 10px 15px -3px rgba(13, 148, 136, 0.3);
             transition: all 0.15s ease-in-out;

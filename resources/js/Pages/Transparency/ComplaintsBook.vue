@@ -94,8 +94,8 @@ const pageDescription = 'Libro de Reclamaciones Virtual del IESTP Francisco Vigo
             <meta name="twitter:description" :content="pageDescription" />
         </Head>
         <!-- HERO SECTION -->
-        <section class="relative bg-slate-900 text-white py-16 lg:py-20 overflow-hidden border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section class="relative bg-blue-900 text-white py-16 lg:py-20 overflow-hidden border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="container mx-auto px-6 relative z-10 text-center max-w-4xl">
                 <h1 class="text-4xl md:text-5xl lg:text-6xl font-black mb-6 tracking-tight leading-tight">
                     Libro de Reclamaciones Virtual
@@ -333,8 +333,8 @@ const pageDescription = 'Libro de Reclamaciones Virtual del IESTP Francisco Vigo
                             </div>
                         </div>
                         <!-- Mesa de Partes Shortcut -->
-                        <div class="bg-slate-900 rounded-3xl p-6 text-white space-y-5 border border-slate-800 shadow-sm">
-                            <div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-blue-400">
+                        <div class="bg-blue-900 rounded-3xl p-6 text-white space-y-5 border border-blue-700 shadow-sm">
+                            <div class="w-12 h-12 rounded-xl bg-amber-400 flex items-center justify-center text-slate-950">
                                 <i class="bi bi-send-fill text-xl"></i>
                             </div>
                             <div>

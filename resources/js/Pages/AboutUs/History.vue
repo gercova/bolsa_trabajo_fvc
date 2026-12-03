@@ -53,10 +53,10 @@ const jsonLd = JSON.stringify({
         </Head>
 
         <!-- HERO SECTION -->
-        <section class="relative bg-slate-900 text-white py-16 lg:py-20 overflow-hidden border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section class="relative bg-blue-900 text-white py-16 lg:py-20 overflow-hidden border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="container mx-auto px-6 relative z-10 text-center max-w-4xl">
-                <span class="inline-flex items-center gap-2 bg-slate-800 text-sky-400 text-sm font-bold px-4 py-2 rounded-full uppercase tracking-widest mb-6 border border-slate-700">
+                <span class="inline-flex items-center gap-2 bg-amber-400 text-slate-950 text-sm font-extrabold px-4 py-2 rounded-full uppercase tracking-widest mb-6">
                     <i class="bi bi-clock-history text-base"></i>
                     Nuestra Trayectoria
                 </span>

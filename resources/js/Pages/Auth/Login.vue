@@ -36,17 +36,17 @@ const submit = () => {
             <title>Iniciar Sesión — Portal FVC</title>
             <meta name="description" content="Inicio de sesión institucional para estudiantes, docentes y egresados del IESTP Francisco Vigo Caballero." />
         </Head>
-        <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-sky-50/50">
+        <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-sky-100/70">
             <div class="w-full max-w-md">
-                <div class="bg-white rounded-2xl shadow-xl shadow-[rgba(15,23,42,.06)] p-8 md:p-10 border border-slate-200">
+                <div class="bg-white rounded-2xl shadow-xl shadow-blue-900/10 p-8 md:p-10 border border-blue-200">
                     <!-- Institutional Logo -->
                     <div class="flex justify-center mb-6">
-                        <div class="w-24 h-24 rounded-2xl flex items-center justify-center overflow-hidden bg-white p-2 border border-slate-100 shadow-sm">
+                        <div class="w-24 h-24 rounded-2xl flex items-center justify-center overflow-hidden bg-white p-2 border border-blue-100 shadow-sm">
                             <img v-if="enterprise?.logo_path || enterprise?.logo_base64"
                                 :src="enterprise?.logo_base64 || enterprise?.logo_path"
                                 :alt="`Logo ${enterprise?.company_name || 'IESTP FVC'}`"
                                 class="w-20 h-20 object-contain" />
-                            <div v-else class="w-20 h-20 rounded-2xl bg-blue-900 text-blue-200 flex items-center justify-center text-3xl">
+                            <div v-else class="w-20 h-20 rounded-2xl bg-blue-700 text-amber-400 flex items-center justify-center text-3xl">
                                 <i class="bi bi-mortarboard-fill"></i>
                             </div>
                         </div>

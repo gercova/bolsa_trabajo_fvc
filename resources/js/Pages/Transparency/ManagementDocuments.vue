@@ -117,8 +117,8 @@ const filteredDocuments = computed(() => {
     </Head>
     <PublicLayout title="Documentos de Gestión">
         <!-- ═══ HERO SECTION ═══════════════════════════════════════════ -->
-        <section class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-6">
                 <h1 class="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-none text-white max-w-5xl mx-auto">
                     Documentos de <span class="text-sky-400">Gestión</span>
@@ -295,7 +295,7 @@ const filteredDocuments = computed(() => {
                                 <a
                                     :href="getDocFileUrl(doc)"
                                     target="_blank"
-                                    class="flex-1 py-3 px-4 bg-slate-900 hover:bg-blue-600 text-white rounded-xl font-bold text-xs transition-all duration-300 flex items-center justify-center gap-2 shadow-sm hover:shadow-blue-600/30"
+                                    class="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs transition-all duration-300 flex items-center justify-center gap-2 shadow-sm hover:shadow-blue-600/30"
                                 >
                                     <i class="bi bi-download text-sm"></i>
                                     <span>Descargar PDF</span>
@@ -374,7 +374,7 @@ const filteredDocuments = computed(() => {
                     </div>
                 </div>
                 <!-- Transparency Notice Banner -->
-                <div class="bg-slate-900 text-white rounded-3xl p-8 sm:p-10 shadow-xl border border-slate-800 relative overflow-hidden">
+                <div class="bg-blue-900 text-white rounded-3xl p-8 sm:p-10 shadow-xl border border-blue-700 relative overflow-hidden">
                     <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
                         <div class="space-y-2 text-center md:text-left">
                             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-xs font-bold text-sky-300 uppercase tracking-wider">
@@ -404,7 +404,7 @@ const filteredDocuments = computed(() => {
             >
                 <div class="bg-white rounded-3xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden border border-slate-200" @click.stop>
                     <!-- Modal Top Bar -->
-                    <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                    <div class="px-6 py-4 bg-blue-900 text-white flex items-center justify-between">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="w-9 h-9 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center flex-shrink-0">
                                 <i class="bi bi-file-earmark-pdf-fill text-red-400 text-lg"></i>

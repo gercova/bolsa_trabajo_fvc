@@ -99,8 +99,8 @@ const pageDescription = 'Conoce las 5 fases del proceso de Licenciamiento Instit
         </Head>
         <div class="min-h-screen bg-slate-50">
             <!-- HERO SECTION -->
-            <section class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
-                <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+            <section class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
+                <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div class="text-center space-y-6 max-w-4xl mx-auto">
                         <!-- Badge -->
@@ -280,7 +280,7 @@ const pageDescription = 'Conoce las 5 fases del proceso de Licenciamiento Instit
             <!-- SECTION 2: SELECTED / CURRENT STAGE SPOTLIGHT CARD -->
             <section class="py-12 sm:py-16 bg-slate-50">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-10 lg:p-12 shadow-xl border border-slate-800 relative overflow-hidden">
+                    <div class="bg-blue-900 text-white rounded-3xl p-6 sm:p-10 lg:p-12 shadow-xl border border-blue-700 relative overflow-hidden">
                         <div class="absolute top-0 right-0 p-8 opacity-10">
                             <i class="bi bi-patch-check-fill text-9xl text-amber-400"></i>
                         </div>
@@ -457,7 +457,7 @@ const pageDescription = 'Conoce las 5 fases del proceso de Licenciamiento Instit
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider font-bold">
+                                    <tr class="bg-blue-800 text-white text-xs uppercase tracking-wider font-bold">
                                         <th class="py-4 px-6">N° / Código</th>
                                         <th class="py-4 px-6">Fase del Proceso</th>
                                         <th class="py-4 px-6">Estado / Etapa (P)</th>

@@ -111,8 +111,8 @@ const jsonLd = JSON.stringify({
             <component :is="'script'" type="application/ld+json" v-text="jsonLd" />
         </Head>
         <!-- HERO SECTION -->
-        <section class="relative bg-slate-900 text-white py-16 lg:py-20 overflow-hidden border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section class="relative bg-blue-900 text-white py-16 lg:py-20 overflow-hidden border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
 
             <div class="container mx-auto px-6 relative z-10 text-center max-w-4xl">
                 <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-400/20 text-xs font-semibold uppercase tracking-wider mb-6">
@@ -179,7 +179,7 @@ const jsonLd = JSON.stringify({
                             </div>
                         </div>
                         <!-- Card right graphic / summary badge -->
-                        <div class="lg:col-span-4 bg-slate-900 text-white rounded-2xl p-6 sm:p-8 space-y-6 border border-slate-800 shadow-sm relative overflow-hidden">
+                        <div class="lg:col-span-4 bg-blue-900 text-white rounded-2xl p-6 sm:p-8 space-y-6 border border-blue-700 shadow-sm relative overflow-hidden">
                             <div class="flex items-center justify-between">
                                 <i class="bi bi-folder-check text-4xl text-blue-400"></i>
                                 <span class="text-xs font-semibold px-2.5 py-1 bg-white/10 rounded-lg backdrop-blur-md">Oficial</span>
@@ -270,7 +270,7 @@ const jsonLd = JSON.stringify({
                                 >
                                     <div class="space-y-4">
                                         <div class="flex items-start justify-between gap-3">
-                                            <span class="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-xs font-bold tracking-wider">
+                                            <span class="px-2.5 py-1 bg-blue-700 text-white rounded-lg text-xs font-bold tracking-wider">
                                                 {{ item.code }}
                                             </span>
                                             <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -338,7 +338,7 @@ const jsonLd = JSON.stringify({
                     </div>
                 </div>
                 <!-- SECTION 3: ACCIONES RÁPIDAS Y MESA DE PARTES -->
-                <div class="bg-slate-900 text-white rounded-3xl p-8 sm:p-10 shadow-lg border border-slate-800 relative overflow-hidden">
+                <div class="bg-blue-700 text-white rounded-3xl p-8 sm:p-10 shadow-lg border border-blue-600 relative overflow-hidden">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                         <div class="lg:col-span-8 space-y-3">
                             <span class="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-xs font-semibold border border-blue-400/20">
@@ -377,7 +377,7 @@ const jsonLd = JSON.stringify({
                     class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4"
                 >
                     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden">
-                        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-950 text-white">
+                        <div class="px-6 py-4 border-b border-blue-800 flex items-center justify-between bg-blue-900 text-white">
                             <div class="flex items-center gap-3">
                                 <i class="bi bi-file-earmark-pdf text-red-400 text-xl"></i>
                                 <h3 class="font-bold text-sm sm:text-base truncate max-w-lg">{{ modalTitle }}</h3>

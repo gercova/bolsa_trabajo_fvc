@@ -75,16 +75,17 @@ const getHeroImage = computed(() => {
     </Head>
     <PublicLayout title="Examen de Admisión">
         <!-- ═══ 1. HERO SECTION ═══════════════════════════════════════ -->
-        <section class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
+        <section class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                     <div class="lg:col-span-7 space-y-6">
-                        <div class="w-16 h-1 bg-sky-500 rounded-full mb-2"></div>
+                        <div class="w-16 h-1.5 bg-amber-400 rounded-full mb-2"></div>
                         <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight text-white font-sans">
                             Construye tu éxito <br />
-                            <span class="text-sky-400">Profesional Técnico</span>
+                            <span class="text-amber-400">Profesional Técnico</span>
                         </h1>
-                        <p class="text-lg sm:text-xl text-slate-300 max-w-2xl leading-relaxed">
+                        <p class="text-lg sm:text-xl text-blue-100 max-w-2xl leading-relaxed">
                             Inicia tu formación profesional tecnológica de 3 años. Elige tu carrera, inscríbete al examen de admisión y obtén tu Título a Nombre de la Nación.
                         </p>
                         <div class="flex flex-col sm:flex-row gap-4 pt-4">
@@ -416,7 +417,7 @@ const getHeroImage = computed(() => {
                 </div>
                 <div class="max-w-4xl mx-auto">
                     <div v-if="lastExamResults && getResultsPdfUrl(lastExamResults)"
-                         class="bg-slate-900 text-white rounded-3xl p-8 sm:p-10 shadow-xl relative overflow-hidden border border-slate-800">
+                         class="bg-blue-900 text-white rounded-3xl p-8 sm:p-10 shadow-xl relative overflow-hidden border border-blue-700">
                         <div class="absolute -right-12 -bottom-12 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl pointer-events-none"></div>
                         <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
                             <div class="space-y-4 text-center md:text-left">

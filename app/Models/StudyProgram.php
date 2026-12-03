@@ -255,16 +255,16 @@ class StudyProgram extends Model
             return [
                 'key' => 'teal',
                 'name' => 'Manejo Forestal',
-                'solid_bg' => 'bg-teal-700',
-                'solid_hover' => 'hover:bg-teal-800',
+                'solid_bg' => 'bg-teal-600',
+                'solid_hover' => 'hover:bg-teal-700',
                 'light_bg' => 'bg-teal-50',
                 'text' => 'text-teal-700',
                 'text_dark' => 'text-teal-900',
                 'border' => 'border-teal-200',
                 'badge' => 'bg-teal-100 text-teal-800 border-teal-200',
-                'bar' => 'bg-teal-700',
-                'hex' => '#0f766e',
-                'btn_primary' => 'bg-teal-700 hover:bg-teal-800 text-white',
+                'bar' => 'bg-teal-500',
+                'hex' => '#0d9488',
+                'btn_primary' => 'bg-teal-600 hover:bg-teal-700 text-white',
             ];
         }
 
@@ -272,32 +272,32 @@ class StudyProgram extends Model
             return [
                 'key' => 'amber',
                 'name' => 'Asistencia Administrativa',
-                'solid_bg' => 'bg-amber-600',
-                'solid_hover' => 'hover:bg-amber-700',
+                'solid_bg' => 'bg-amber-500',
+                'solid_hover' => 'hover:bg-amber-600',
                 'light_bg' => 'bg-amber-50',
                 'text' => 'text-amber-700',
                 'text_dark' => 'text-amber-900',
                 'border' => 'border-amber-200',
                 'badge' => 'bg-amber-100 text-amber-800 border-amber-200',
-                'bar' => 'bg-amber-600',
-                'hex' => '#d97706',
-                'btn_primary' => 'bg-amber-600 hover:bg-amber-700 text-white',
+                'bar' => 'bg-amber-500',
+                'hex' => '#f59e0b',
+                'btn_primary' => 'bg-amber-500 hover:bg-amber-600 text-slate-950',
             ];
         }
 
         return [
             'key' => 'blue',
             'name' => $this->name ?? 'Programa de Estudio',
-            'solid_bg' => 'bg-blue-700',
-            'solid_hover' => 'hover:bg-blue-800',
+            'solid_bg' => 'bg-blue-600',
+            'solid_hover' => 'hover:bg-blue-700',
             'light_bg' => 'bg-blue-50',
             'text' => 'text-blue-700',
             'text_dark' => 'text-blue-900',
             'border' => 'border-blue-200',
             'badge' => 'bg-blue-100 text-blue-800 border-blue-200',
             'bar' => 'bg-blue-600',
-            'hex' => '#1d4ed8',
-            'btn_primary' => 'bg-blue-700 hover:bg-blue-800 text-white',
+            'hex' => '#2563eb',
+            'btn_primary' => 'bg-blue-600 hover:bg-blue-700 text-white',
         ];
     }
 }

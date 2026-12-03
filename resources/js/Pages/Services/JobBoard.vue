@@ -218,8 +218,8 @@ const jsonLd = computed(() => {
             <component :is="'script'" type="application/ld+json" v-text="jsonLd" />
         </Head>
         <!-- HERO SECTION -->
-        <section aria-label="Portada Bolsa de Trabajo" class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section aria-label="Portada Bolsa de Trabajo" class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                     <!-- Left: Title + Intro -->
@@ -446,7 +446,7 @@ const jsonLd = computed(() => {
                             <div>
                                 <div class="flex items-start justify-between gap-3 mb-4">
                                     <div class="flex items-center gap-3 min-w-0">
-                                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-black text-xl flex items-center justify-center shadow-sm shrink-0">
+                                        <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-black text-xl flex items-center justify-center shadow-sm shrink-0">
                                             {{ getCompanyInitial(job.company) }}
                                         </div>
                                         <div class="min-w-0 flex-1">
@@ -593,7 +593,7 @@ const jsonLd = computed(() => {
                                         :alt="student.names"
                                         class="w-14 h-14 rounded-2xl object-cover border border-slate-200 shadow-sm shrink-0"
                                     />
-                                    <div v-else class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-black text-xl flex items-center justify-center shadow-sm shrink-0">
+                                    <div v-else class="w-14 h-14 rounded-2xl bg-emerald-600 text-white font-black text-xl flex items-center justify-center shadow-sm shrink-0">
                                         {{ getCompanyInitial(student.names) }}
                                     </div>
                                     <div class="min-w-0 flex-1">
@@ -719,11 +719,11 @@ const jsonLd = computed(() => {
                             />
                             <div
                                 v-else
-                                class="w-full h-full bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 flex items-center justify-center"
+                                class="w-full h-full bg-blue-700 flex items-center justify-center"
                             >
-                                <i class="bi bi-trophy-fill text-white/30 text-5xl"></i>
+                                <i class="bi bi-trophy-fill text-amber-300/60 text-5xl"></i>
                             </div>
-                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-slate-900/10 to-transparent"></div>
+                            <div class="absolute inset-0 bg-blue-950/45"></div>
 
                             <!-- Badges -->
                             <div class="absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between gap-2">
@@ -886,7 +886,7 @@ const jsonLd = computed(() => {
                         :alt="selectedStudent.names"
                         class="w-24 h-24 rounded-3xl object-cover mx-auto mb-4 border-2 border-emerald-500 shadow-md"
                     />
-                    <div v-else class="w-24 h-24 rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-black text-3xl flex items-center justify-center mx-auto mb-4 shadow-md">
+                    <div v-else class="w-24 h-24 rounded-3xl bg-emerald-600 text-white font-black text-3xl flex items-center justify-center mx-auto mb-4 shadow-md">
                         {{ getCompanyInitial(selectedStudent.names) }}
                     </div>
                     <h3 class="text-xl font-black text-slate-900">{{ selectedStudent.names }}</h3>

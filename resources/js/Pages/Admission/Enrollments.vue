@@ -57,10 +57,10 @@ const extFee = computed(() => {
     </Head>
     <PublicLayout title="Matrículas">
         <!-- ═══ 1. HERO SECTION ═══════════════════════════════════════ -->
-        <section class="relative bg-slate-900 text-white overflow-hidden py-20 lg:py-28 border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section class="relative bg-blue-900 text-white overflow-hidden py-20 lg:py-28 border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-8">
-                <div class="inline-flex items-center gap-2 bg-slate-800 border border-slate-700 text-sky-400 text-sm font-bold px-5 py-2 rounded-full">
+                <div class="inline-flex items-center gap-2 bg-amber-400 text-slate-950 text-sm font-extrabold px-5 py-2 rounded-full">
                     <i class="bi bi-mortarboard-fill"></i>
                     Proceso Oficial de Matrícula Académica
                 </div>
@@ -522,7 +522,7 @@ const extFee = computed(() => {
             </div>
         </section>
         <!-- ═══ 5. CTA CONTACTO ═══════════════════════════════════════ -->
-        <section id="contact" class="py-20 bg-slate-900 text-white relative overflow-hidden border-t border-slate-800">
+        <section id="contact" class="py-20 bg-blue-700 text-white relative overflow-hidden border-t border-blue-600">
             <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 space-y-8">
                 <h2 class="text-3xl sm:text-5xl font-black">¿Tienes dudas sobre tu matrícula?</h2>
                 <p class="text-lg sm:text-xl text-blue-100 max-w-2xl mx-auto leading-relaxed font-medium">

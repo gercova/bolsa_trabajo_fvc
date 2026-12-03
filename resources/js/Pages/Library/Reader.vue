@@ -91,7 +91,7 @@ const toggleFavorite    = async () => {
     <Head :title="`Leyendo: ${book.title} - Biblioteca Virtual`" />
     <div class="h-screen w-full flex flex-col bg-slate-900 font-sans text-white overflow-hidden">
         <!-- TOP TOOLBAR -->
-        <header class="bg-slate-950/95 backdrop-blur-md text-white border-b border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between z-20 shrink-0">
+        <header class="bg-blue-950 backdrop-blur-md text-white border-b border-blue-800 px-4 sm:px-6 py-2.5 flex items-center justify-between z-20 shrink-0">
             <!-- Left: Back & Title -->
             <div class="flex items-center gap-3.5 min-w-0">
                 <Link
@@ -179,8 +179,8 @@ const toggleFavorite    = async () => {
                     :class="[
                         'px-3 py-1.5 rounded-xl text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-xs',
                         isExternalProtected
-                            ? 'bg-gradient-to-r from-teal-500 to-sky-500 hover:from-teal-400 hover:to-sky-400 ring-2 ring-teal-400/40'
-                            : 'bg-teal-600/90 hover:bg-teal-500'
+                            ? 'bg-teal-500 hover:bg-teal-400 ring-2 ring-teal-400/50'
+                            : 'bg-teal-600 hover:bg-teal-500'
                     ]"
                     :title="isExternalProtected ? 'Abrir visor oficial en pestaña nueva' : 'Abrir PDF directo en pestaña nueva'"
                 >

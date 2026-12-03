@@ -167,10 +167,10 @@ const jsonLd = computed(() => {
             <component :is="'script'" type="application/ld+json" v-text="jsonLd" />
         </Head>
 
-        <div class="min-h-screen bg-slate-50 text-slate-800 pb-20">
+        <div class="min-h-screen bg-sky-50/50 text-slate-800 pb-20">
             <!-- HERO SECTION -->
-            <section class="relative bg-slate-900 text-white pt-14 pb-24 overflow-hidden border-b border-slate-800">
-                <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+            <section class="relative bg-blue-900 text-white pt-14 pb-24 overflow-hidden border-b border-blue-700">
+                <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
 
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -250,7 +250,7 @@ const jsonLd = computed(() => {
                     <button
                         type="button"
                         @click="activeTab = 'cargos'"
-                        :class="activeTab === 'cargos' ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
+                        :class="activeTab === 'cargos' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/25' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
                         class="flex-1 py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer"
                     >
                         <i class="bi bi-table text-base"></i>
@@ -281,7 +281,7 @@ const jsonLd = computed(() => {
                         <button
                             type="button"
                             @click="categoryFilter = 'all'"
-                            :class="categoryFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                            :class="categoryFilter === 'all' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
                             class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                         >
                             Todos

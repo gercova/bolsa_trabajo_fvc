@@ -131,8 +131,8 @@ const jsonLd = computed(() => {
         </Head>
 
         <!-- HERO SECTION -->
-        <section class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
 
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-8">
                 <div class="inline-flex items-center gap-2 bg-slate-800 border border-slate-700 text-sky-400 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase">
@@ -230,7 +230,7 @@ const jsonLd = computed(() => {
                             </div>
                         </div>
 
-                        <div class="lg:col-span-5 bg-slate-900 relative min-h-[320px] flex items-center justify-center overflow-hidden border-t lg:border-t-0 lg:border-l border-slate-800">
+                        <div class="lg:col-span-5 bg-blue-900 relative min-h-[320px] flex items-center justify-center overflow-hidden border-t lg:border-t-0 lg:border-l border-blue-700">
                             <div class="relative z-20 text-center p-8 space-y-4">
                                 <div class="w-20 h-20 bg-blue-500/20 border border-blue-400/30 rounded-3xl flex items-center justify-center mx-auto shadow-2xl">
                                     <i class="bi bi-building-fill text-4xl text-sky-400"></i>
@@ -264,8 +264,8 @@ const jsonLd = computed(() => {
                     <div class="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden p-4 sm:p-6 lg:p-8">
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
                             <!-- Interactive Google Maps Iframe -->
-                            <div class="lg:col-span-8 flex flex-col rounded-2xl overflow-hidden border border-slate-900 shadow-md">
-                                <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
+                            <div class="lg:col-span-8 flex flex-col rounded-2xl overflow-hidden border border-blue-700 shadow-md">
+                                <div class="bg-blue-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
                                     <div class="flex items-center gap-2">
                                         <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
                                         <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
@@ -397,7 +397,7 @@ const jsonLd = computed(() => {
         </section>
 
         <!-- CTA SECTION -->
-        <section class="py-16 bg-slate-900 text-white text-center relative overflow-hidden border-t border-slate-800">
+        <section class="py-16 bg-blue-700 text-white text-center relative overflow-hidden border-t border-blue-600">
             <div class="container mx-auto px-4 relative z-10 space-y-6">
                 <h2 class="text-3xl sm:text-4xl font-black tracking-tight max-w-3xl mx-auto leading-tight">
                     ¿Quieres conocer nuestras instalaciones en persona?

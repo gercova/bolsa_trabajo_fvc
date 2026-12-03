@@ -275,11 +275,11 @@ const courseSchema = computed(() => ({
                     </div>
                     <!-- Visual Column: Logo / Main Image -->
                     <div class="lg:w-5/12 w-full flex justify-center lg:justify-end">
-                        <div
-                            class="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl aspect-[16/10] w-full max-w-lg flex items-center justify-center group"
-                            :class="color.solid_bg || 'bg-slate-900'"
-                            style="aspect-ratio: 16/10;"
-                        >
+                    <div
+                        class="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl aspect-[16/10] w-full max-w-lg flex items-center justify-center group"
+                        :class="color.solid_bg || 'bg-blue-700'"
+                        style="aspect-ratio: 16/10;"
+                    >
                             <img
                                 v-if="prog.logo_url || prog.logo_path"
                                 :src="prog.logo_url || getImgUrl({ path: prog.logo_path })"
@@ -439,7 +439,7 @@ const courseSchema = computed(() => ({
                             <!-- Itinerario Formativo PDF Download Card -->
                             <div
                                 v-if="prog.training_itinerary_path"
-                                class="p-6 md:p-8 rounded-2xl bg-slate-900 text-white border border-slate-700/60 shadow-lg relative overflow-hidden"
+                                class="p-6 md:p-8 rounded-2xl bg-blue-900 text-white border border-blue-700 shadow-lg relative overflow-hidden"
                             >
                                 <div class="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
                                     <div class="flex items-start gap-4">

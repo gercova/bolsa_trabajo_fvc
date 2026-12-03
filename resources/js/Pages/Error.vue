@@ -138,26 +138,26 @@ const reloadPage = () => {
 <template>
     <Head :title="headTitle" />
 
-    <div class="min-h-screen bg-[#0F172A] text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden antialiased selection:bg-blue-600 selection:text-white">
+    <div class="min-h-screen bg-blue-950 text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden antialiased selection:bg-blue-600 selection:text-white">
         <!-- Ambient Decorative Blurred Glows -->
-        <div class="absolute -top-32 -left-32 w-80 sm:w-96 h-80 sm:h-96 bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute -bottom-32 -right-32 w-80 sm:w-96 h-80 sm:h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl h-72 bg-indigo-600/5 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -top-32 -left-32 w-80 sm:w-96 h-80 sm:h-96 bg-blue-600/25 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-32 -right-32 w-80 sm:w-96 h-80 sm:h-96 bg-amber-400/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
         <!-- Main Card Component -->
-        <div class="w-full max-w-xl bg-[#1E293B] border border-slate-700/80 rounded-3xl p-6 sm:p-10 md:p-12 text-center relative z-10 shadow-2xl overflow-hidden backdrop-blur-xl animate-fade-in-up">
-            <!-- Top Gradient Accent Bar -->
-            <div class="h-1.5 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-amber-500 absolute top-0 left-0"></div>
+        <div class="w-full max-w-xl bg-blue-900 border border-blue-700 rounded-3xl p-6 sm:p-10 md:p-12 text-center relative z-10 shadow-2xl overflow-hidden backdrop-blur-xl animate-fade-in-up">
+            <!-- Top Solid Accent Bar -->
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
 
             <!-- Institution Header -->
             <div class="flex items-center justify-center gap-3 mb-8">
-                <div class="w-11 h-11 bg-slate-900 border border-slate-700 rounded-xl flex items-center justify-center shadow-md shrink-0">
-                    <i class="bi bi-mortarboard-fill text-amber-500 text-2xl"></i>
+                <div class="w-11 h-11 bg-blue-800 border border-blue-600 rounded-xl flex items-center justify-center shadow-md shrink-0">
+                    <i class="bi bi-mortarboard-fill text-amber-400 text-2xl"></i>
                 </div>
                 <div class="text-left leading-none">
-                    <span class="text-[11px] uppercase tracking-widest text-slate-400 font-bold block">PORTAL WEB</span>
-                    <h2 class="text-sm font-bold text-slate-200 mt-1">
-                        IESTP <span class="text-amber-500">Francisco Vigo Caballero</span>
+                    <span class="text-[11px] uppercase tracking-widest text-cyan-300 font-bold block">PORTAL WEB</span>
+                    <h2 class="text-sm font-bold text-white mt-1">
+                        IESTP <span class="text-amber-400">Francisco Vigo Caballero</span>
                     </h2>
                 </div>
             </div>

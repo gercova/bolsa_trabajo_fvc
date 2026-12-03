@@ -153,8 +153,8 @@ const toggleFaq = (index) => {
     </Head>
     <PublicLayout title="Becas y Créditos">
         <!-- ═══ 1. HERO SECTION ═══════════════════════════════════════ -->
-        <section class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                     <!-- Col Left: Title & Actions -->
@@ -610,7 +610,7 @@ const toggleFaq = (index) => {
                 <div class="bg-white rounded-3xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden border border-slate-200"
                      @click.stop>
                     <!-- Modal Topbar -->
-                    <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                    <div class="px-6 py-4 bg-blue-900 text-white flex items-center justify-between">
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="w-9 h-9 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center flex-shrink-0">
                                 <i class="bi bi-file-earmark-pdf-fill text-red-400 text-lg"></i>
@@ -784,9 +784,9 @@ const toggleFaq = (index) => {
         </section>
 
         <!-- ═══ 7. CONTACTO Y ASESORÍA DIRECTA ═════════════════════════ -->
-        <section id="contacto-asesoria" class="py-16 bg-slate-900 text-white relative overflow-hidden">
+        <section id="contacto-asesoria" class="py-16 bg-blue-950 text-white relative overflow-hidden">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="bg-blue-900 rounded-3xl p-8 sm:p-12 border border-blue-800 shadow-md">
+                <div class="bg-blue-700 rounded-3xl p-8 sm:p-12 border border-blue-500 shadow-md">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                         <div class="lg:col-span-8 space-y-4">
                             <span class="text-xs font-extrabold uppercase tracking-widest text-blue-300 bg-blue-950/60 px-3 py-1 rounded-full border border-blue-400/30">

@@ -137,10 +137,10 @@ const jsonLd = computed(() => {
             <component :is="'script'" type="application/ld+json" v-text="jsonLd" />
         </Head>
 
-        <div class="min-h-screen bg-slate-50 text-slate-800 pb-20">
+        <div class="min-h-screen bg-sky-50/50 text-slate-800 pb-20">
             <!-- HERO SECTION -->
-            <section class="relative bg-slate-900 text-white pt-14 pb-20 overflow-hidden border-b border-slate-800">
-                <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+            <section class="relative bg-blue-900 text-white pt-14 pb-20 overflow-hidden border-b border-blue-700">
+                <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
 
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -231,7 +231,7 @@ const jsonLd = computed(() => {
                         <button
                             type="button"
                             @click="levelFilter = 'all'"
-                            :class="levelFilter === 'all' ? 'bg-slate-900 text-white font-semibold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                            :class="levelFilter === 'all' ? 'bg-blue-700 text-white font-semibold shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
                             class="px-3 py-1.5 rounded-lg text-xs transition-colors whitespace-nowrap cursor-pointer"
                         >
                             Todos ({{ staffs.length }})
@@ -346,10 +346,10 @@ const jsonLd = computed(() => {
                     </div>
 
                     <div class="flex justify-center">
-                        <div class="bg-slate-900 text-white rounded-2xl p-5 max-w-sm w-full text-center shadow-md">
+                        <div class="bg-blue-900 text-white rounded-2xl p-5 max-w-sm w-full text-center shadow-md border border-blue-700">
                             <span class="text-[10px] font-black uppercase text-amber-400 tracking-wider">Nivel Directivo</span>
                             <h4 class="font-black text-lg mt-1">Dirección General</h4>
-                            <p class="text-xs text-slate-300">Conducción y Política Institucional</p>
+                            <p class="text-xs text-blue-100">Conducción y Política Institucional</p>
                         </div>
                     </div>
 
@@ -453,7 +453,7 @@ const jsonLd = computed(() => {
                         />
                         <div
                             v-else
-                            class="w-20 h-20 rounded-2xl bg-slate-900 text-white font-extrabold text-2xl flex items-center justify-center shadow-sm"
+                            class="w-20 h-20 rounded-2xl bg-blue-700 text-white font-extrabold text-2xl flex items-center justify-center shadow-sm"
                         >
                             {{ getInitials(selectedStaff.names) }}
                         </div>
@@ -482,7 +482,7 @@ const jsonLd = computed(() => {
                     <button
                         type="button"
                         @click="closeDetail"
-                        class="w-full py-3 bg-slate-950 hover:bg-slate-900 text-white font-bold text-sm rounded-xl transition cursor-pointer"
+                        class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition cursor-pointer"
                     >
                         Cerrar
                     </button>

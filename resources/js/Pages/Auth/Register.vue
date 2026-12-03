@@ -135,18 +135,18 @@ onMounted(() => {
             <title>Registro Institucional — IESTP Francisco Vigo Caballero</title>
             <meta name="description" content="Portal oficial de activación y registro institucional para la comunidad del IESTP Francisco Vigo Caballero." />
         </Head>
-        <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-sky-50/50">
+        <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-sky-100/70">
             <div class="w-full max-w-xl">
-                <div class="bg-white rounded-3xl shadow-2xl shadow-[rgba(15,23,42,.08)] p-6 sm:p-10 border border-slate-200 transition-all duration-300">
+                <div class="bg-white rounded-3xl shadow-2xl shadow-blue-900/10 p-6 sm:p-10 border border-blue-200 transition-all duration-300">
                     <!-- Encabezado con Logo Institucional -->
                     <div class="flex flex-col items-center text-center mb-6">
                         <div v-if="enterprise?.logo_path || enterprise?.logo_base64"
-                            class="w-20 h-20 rounded-2xl flex items-center justify-center mb-3 bg-white p-2 border border-slate-100 shadow-sm">
+                            class="w-20 h-20 rounded-2xl flex items-center justify-center mb-3 bg-white p-2 border border-blue-100 shadow-sm">
                             <img :src="enterprise?.logo_base64 || enterprise?.logo_path"
                                 :alt="`Logo ${enterprise?.company_name || 'IESTP FVC'}`"
                                 class="w-16 h-16 object-contain" />
                         </div>
-                        <div v-else class="w-16 h-16 rounded-2xl flex items-center justify-center mb-3 bg-slate-900 text-amber-400">
+                        <div v-else class="w-16 h-16 rounded-2xl flex items-center justify-center mb-3 bg-blue-700 text-amber-400">
                             <i class="bi bi-mortarboard-fill text-3xl"></i>
                         </div>
 
@@ -192,7 +192,7 @@ onMounted(() => {
                                         placeholder="8 dígitos (Ej: 71234567)" />
                                 </div>
                                 <button type="button" @click="verifyDni" :disabled="isLoading || form.dni.length !== 8"
-                                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed bg-slate-900 hover:bg-slate-800">
+                                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-200 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed bg-blue-600 hover:bg-blue-700">
                                     <div v-if="isLoading" class="flex items-center gap-2">
                                         <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -389,8 +389,7 @@ onMounted(() => {
                             <!-- Botón de Envío / Activación -->
                             <div class="pt-2">
                                 <button type="submit" :disabled="form.processing"
-                                    class="w-full flex items-center justify-center gap-2 py-3.5 px-6 text-sm font-bold rounded-xl text-white transition-all duration-200 shadow-lg hover:shadow-xl hover:-translate-y-0.5 disabled:opacity-50"
-                                    style="background: linear-gradient(135deg, #0F172A 0%, #1E1B4B 100%);">
+                                    class="w-full flex items-center justify-center gap-2 py-3.5 px-6 text-sm font-bold rounded-xl text-white transition-all duration-200 shadow-lg hover:shadow-xl hover:-translate-y-0.5 disabled:opacity-50 bg-blue-600 hover:bg-blue-700">
                                     <i class="bi bi-person-check-fill text-lg text-amber-400"></i>
                                     <span>{{ form.processing ? 'Procesando registro...' : 'Completar Registro y Activar Cuenta' }}</span>
                                 </button>

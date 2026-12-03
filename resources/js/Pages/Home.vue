@@ -136,10 +136,10 @@ const quickAccess = [
 ];
 
 const qaColorStyles = {
-    blue:   { qa: 'bg-blue-50 border-blue-100 hover:border-blue-300', ic: 'bg-blue-600 text-white', lbl: 'text-blue-900', sub: 'text-blue-700', arr: 'text-blue-500' },
-    sky:    { qa: 'bg-sky-50 border-sky-100 hover:border-sky-300', ic: 'bg-sky-500 text-white', lbl: 'text-sky-900', sub: 'text-sky-700', arr: 'text-sky-500' },
-    cyan:   { qa: 'bg-cyan-50 border-cyan-100 hover:border-cyan-300', ic: 'bg-cyan-600 text-white', lbl: 'text-cyan-900', sub: 'text-cyan-700', arr: 'text-cyan-500' },
-    indigo: { qa: 'bg-indigo-50 border-indigo-100 hover:border-indigo-300', ic: 'bg-indigo-600 text-white', lbl: 'text-indigo-900', sub: 'text-indigo-700', arr: 'text-indigo-500' },
+    blue:   { qa: 'bg-blue-50 border-blue-200 hover:border-blue-500 hover:bg-blue-100/70', ic: 'bg-blue-600 text-white', lbl: 'text-blue-950', sub: 'text-blue-700', arr: 'text-blue-600' },
+    sky:    { qa: 'bg-sky-50 border-sky-200 hover:border-sky-500 hover:bg-sky-100/70', ic: 'bg-sky-500 text-white', lbl: 'text-sky-950', sub: 'text-sky-700', arr: 'text-sky-600' },
+    cyan:   { qa: 'bg-emerald-50 border-emerald-200 hover:border-emerald-500 hover:bg-emerald-100/70', ic: 'bg-emerald-600 text-white', lbl: 'text-emerald-950', sub: 'text-emerald-700', arr: 'text-emerald-600' },
+    indigo: { qa: 'bg-amber-50 border-amber-200 hover:border-amber-500 hover:bg-amber-100/70', ic: 'bg-amber-500 text-white', lbl: 'text-amber-950', sub: 'text-amber-800', arr: 'text-amber-600' },
 };
 
 // ═══ PROPUESTA DE VALOR ════════════════════════════════════════
@@ -153,10 +153,10 @@ const values = [
 ];
 
 const valueColorStyles = {
-    blue:   { card: 'bg-blue-50/60 border-blue-100 hover:border-blue-300', ic: 'bg-blue-600 text-white shadow-blue-600/20', h: 'text-blue-900' },
-    sky:    { card: 'bg-sky-50/60 border-sky-100 hover:border-sky-300', ic: 'bg-sky-500 text-white shadow-sky-500/20', h: 'text-sky-900' },
-    cyan:   { card: 'bg-cyan-50/60 border-cyan-100 hover:border-cyan-300', ic: 'bg-cyan-600 text-white shadow-cyan-600/20', h: 'text-cyan-900' },
-    indigo: { card: 'bg-indigo-50/60 border-indigo-100 hover:border-indigo-300', ic: 'bg-indigo-600 text-white shadow-indigo-600/20', h: 'text-indigo-900' },
+    blue:   { card: 'bg-blue-50/80 border-blue-200 hover:border-blue-500', ic: 'bg-blue-600 text-white shadow-blue-600/25', h: 'text-blue-900' },
+    sky:    { card: 'bg-sky-50/80 border-sky-200 hover:border-sky-500', ic: 'bg-sky-500 text-white shadow-sky-500/25', h: 'text-sky-900' },
+    cyan:   { card: 'bg-emerald-50/80 border-emerald-200 hover:border-emerald-500', ic: 'bg-emerald-600 text-white shadow-emerald-600/25', h: 'text-emerald-900' },
+    indigo: { card: 'bg-amber-50/80 border-amber-200 hover:border-amber-500', ic: 'bg-amber-500 text-white shadow-amber-500/25', h: 'text-amber-900' },
 };
 </script>
 
@@ -171,7 +171,7 @@ const valueColorStyles = {
 
     <PublicLayout title="Inicio">
         <!-- ═══ 1. HERO CAROUSEL ═══════════════════════════════════ -->
-        <section class="relative bg-slate-950 text-white overflow-hidden select-none"
+        <section class="relative bg-blue-950 text-white overflow-hidden select-none"
                  aria-label="Carrusel de Portada Institucional"
                  @mouseenter="pauseTimer"
                  @mouseleave="resumeTimer"
@@ -248,18 +248,18 @@ const valueColorStyles = {
                     </div>
                 </template>
                 <!-- Fallback Slide if carousels is empty -->
-                <div v-else class="absolute inset-0 flex items-center justify-center bg-slate-900 text-white">
+                <div v-else class="absolute inset-0 flex items-center justify-center bg-blue-900 text-white">
                     <div class="text-center space-y-4 max-w-xl px-4">
-                        <span class="inline-block px-3 py-1 text-xs font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 rounded-full">
+                        <span class="inline-block px-3.5 py-1 text-xs font-bold uppercase tracking-wider bg-amber-400 text-slate-950 rounded-full">
                             Educación Superior Tecnológica
                         </span>
                         <h1 class="text-3xl sm:text-5xl font-extrabold font-sans">IESTP Francisco Vigo Caballero</h1>
-                        <p class="text-slate-300 text-base sm:text-lg">Formación Técnica Superior de Calidad en Uchiza, San Martín.</p>
+                        <p class="text-blue-100 text-base sm:text-lg">Formación Técnica Superior de Calidad en Uchiza, San Martín.</p>
                         <div class="flex flex-wrap justify-center gap-3 pt-4">
-                            <Link href="/programas-de-estudios" class="px-6 py-3 bg-sky-600 hover:bg-sky-700 rounded-xl font-semibold transition">
+                            <Link href="/programas-de-estudios" class="px-6 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl font-bold transition">
                                 Ver Programas
                             </Link>
-                            <Link href="/admision-y-matricula/examen-de-admision" class="px-6 py-3 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl font-semibold transition">
+                            <Link href="/admision-y-matricula/examen-de-admision" class="px-6 py-3 bg-blue-700 hover:bg-blue-600 border border-blue-400 rounded-xl font-semibold transition">
                                 Admisión 2026
                             </Link>
                         </div>
@@ -269,12 +269,12 @@ const valueColorStyles = {
             <!-- Carousel Controls -->
             <template v-if="totalSlides > 1">
                 <button type="button" @click="prevSlide"
-                        class="hidden sm:flex absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-white items-center justify-center transition-all duration-200 shadow-xl hover:scale-105 focus:outline-none cursor-pointer"
+                        class="hidden sm:flex absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-blue-900/90 hover:bg-blue-700 border border-blue-500/60 text-white items-center justify-center transition-all duration-200 shadow-xl hover:scale-105 focus:outline-none cursor-pointer"
                         aria-label="Diapositiva anterior">
                     <i class="bi bi-chevron-left text-xl sm:text-2xl"></i>
                 </button>
                 <button type="button" @click="nextSlide"
-                        class="hidden sm:flex absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-white items-center justify-center transition-all duration-200 shadow-xl hover:scale-105 focus:outline-none cursor-pointer"
+                        class="hidden sm:flex absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 sm:w-13 sm:h-13 rounded-full bg-blue-900/90 hover:bg-blue-700 border border-blue-500/60 text-white items-center justify-center transition-all duration-200 shadow-xl hover:scale-105 focus:outline-none cursor-pointer"
                         aria-label="Siguiente diapositiva">
                     <i class="bi bi-chevron-right text-xl sm:text-2xl"></i>
                 </button>
@@ -282,19 +282,19 @@ const valueColorStyles = {
                 <div class="absolute bottom-4 sm:bottom-8 left-0 right-0 z-30 pointer-events-none">
                     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
                         <!-- Slide Pills / Indicators -->
-                        <div class="flex items-center gap-1.5 sm:gap-2.5 bg-slate-900/90 border border-slate-800 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full pointer-events-auto shadow-lg">
+                        <div class="flex items-center gap-1.5 sm:gap-2.5 bg-blue-950/95 border border-blue-700/70 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full pointer-events-auto shadow-lg">
                             <button v-for="(slide, idx) in carousels" :key="idx"
                                     type="button" @click="goToSlide(idx)"
                                     class="px-2.5 py-1 sm:px-3 sm:py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
-                                    :class="currentSlide === idx ? (slide.theme_styles?.pill_active ?? 'bg-amber-500 text-slate-950 shadow-md scale-105') : 'text-slate-300 hover:text-white hover:bg-slate-800'">
+                                    :class="currentSlide === idx ? (slide.theme_styles?.pill_active ?? 'bg-amber-400 text-slate-950 shadow-md scale-105') : 'text-blue-100 hover:text-white hover:bg-blue-800'">
                                 <span class="w-1.5 h-1.5 rounded-full"
-                                      :class="currentSlide === idx ? 'bg-white' : 'bg-slate-400'"></span>
+                                      :class="currentSlide === idx ? 'bg-white' : 'bg-blue-400'"></span>
                                 <span class="hidden sm:inline">{{ slide.indicator_label || slide.tag || `Slide ${idx + 1}` }}</span>
                                 <span class="sm:hidden">{{ idx + 1 }}</span>
                             </button>
                         </div>
                         <!-- Play/Pause & Counter indicator -->
-                        <div class="hidden md:flex items-center gap-3 bg-slate-900/90 border border-slate-800 px-4 py-1.5 rounded-full text-xs font-semibold text-slate-300 pointer-events-auto shadow-lg">
+                        <div class="hidden md:flex items-center gap-3 bg-blue-950/95 border border-blue-700/70 px-4 py-1.5 rounded-full text-xs font-semibold text-blue-100 pointer-events-auto shadow-lg">
                             <button type="button" @click="isPaused = !isPaused"
                                     class="hover:text-white transition-colors cursor-pointer"
                                     :title="isPaused ? 'Reanudar carrusel' : 'Pausar carrusel'">
@@ -307,46 +307,46 @@ const valueColorStyles = {
             </template>
         </section>
         <!-- ═══ 2. QUICK ACCESS BAR ════════════════════════════════ -->
-        <section class="bg-slate-900 text-white border-y border-slate-800 py-4 shadow-sm relative z-30">
+        <section class="bg-blue-900 text-white border-y border-blue-700 py-4 shadow-sm relative z-30">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                     <Link href="/admision-y-matricula/examen-de-admision"
-                          class="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition-all group">
-                        <div class="w-10 h-10 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform">
+                          class="flex items-center gap-3 p-2.5 rounded-xl bg-blue-800/80 hover:bg-blue-700 border border-blue-600/60 transition-all group">
+                        <div class="w-10 h-10 rounded-lg bg-sky-500 text-white flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform shadow-sm">
                             <i class="bi bi-pencil-square"></i>
                         </div>
                         <div>
-                            <p class="text-xs text-blue-200 font-medium">Proceso 2026-I</p>
-                            <p class="text-xs sm:text-sm font-bold text-white group-hover:text-sky-200 transition-colors">Admisión Ordinaria</p>
+                            <p class="text-xs text-sky-200 font-semibold">Proceso 2026-I</p>
+                            <p class="text-xs sm:text-sm font-bold text-white group-hover:text-amber-300 transition-colors">Admisión Ordinaria</p>
                         </div>
                     </Link>
                     <Link href="/tramites/mesa-de-partes"
-                          class="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition-all group">
-                        <div class="w-10 h-10 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform">
+                          class="flex items-center gap-3 p-2.5 rounded-xl bg-blue-800/80 hover:bg-blue-700 border border-blue-600/60 transition-all group">
+                        <div class="w-10 h-10 rounded-lg bg-cyan-500 text-slate-950 flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform shadow-sm">
                             <i class="bi bi-inbox-fill"></i>
                         </div>
                         <div>
-                            <p class="text-xs text-cyan-200 font-medium">Trámite Documentario</p>
+                            <p class="text-xs text-cyan-200 font-semibold">Trámite Documentario</p>
                             <p class="text-xs sm:text-sm font-bold text-white group-hover:text-cyan-200 transition-colors">Mesa de Partes</p>
                         </div>
                     </Link>
                     <Link href="/servicios/bolsa-de-trabajo"
-                          class="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition-all group">
-                        <div class="w-10 h-10 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform">
+                          class="flex items-center gap-3 p-2.5 rounded-xl bg-blue-800/80 hover:bg-blue-700 border border-blue-600/60 transition-all group">
+                        <div class="w-10 h-10 rounded-lg bg-emerald-500 text-white flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform shadow-sm">
                             <i class="bi bi-briefcase-fill"></i>
                         </div>
                         <div>
-                            <p class="text-xs text-indigo-200 font-medium">Oportunidades Laborales</p>
-                            <p class="text-xs sm:text-sm font-bold text-white group-hover:text-indigo-200 transition-colors">Bolsa de Trabajo</p>
+                            <p class="text-xs text-emerald-200 font-semibold">Oportunidades Laborales</p>
+                            <p class="text-xs sm:text-sm font-bold text-white group-hover:text-emerald-200 transition-colors">Bolsa de Trabajo</p>
                         </div>
                     </Link>
                     <Link href="/transparencia/documentos-de-gestion"
-                          class="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 transition-all group">
-                        <div class="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform">
+                          class="flex items-center gap-3 p-2.5 rounded-xl bg-blue-800/80 hover:bg-blue-700 border border-blue-600/60 transition-all group">
+                        <div class="w-10 h-10 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center text-lg shrink-0 group-hover:scale-110 transition-transform shadow-sm">
                             <i class="bi bi-file-earmark-ruled-fill"></i>
                         </div>
                         <div>
-                            <p class="text-xs text-amber-200 font-medium">Transparencia</p>
+                            <p class="text-xs text-amber-200 font-semibold">Transparencia</p>
                             <p class="text-xs sm:text-sm font-bold text-white group-hover:text-amber-200 transition-colors">Documentos & TUPA</p>
                         </div>
                     </Link>
@@ -476,20 +476,20 @@ const valueColorStyles = {
             </div>
         </section>
         <!-- ═══ 6. BLOG / NOTICIAS ═════════════════════════════════ -->
-        <section class="py-20 bg-slate-900 relative overflow-hidden" aria-label="Blog institucional y noticias">
+        <section class="py-20 bg-indigo-950 relative overflow-hidden" aria-label="Blog institucional y noticias">
             <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-14">
                     <div>
-                        <span class="inline-block px-3 py-1 text-xs font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30 rounded-full mb-3">
+                        <span class="inline-block px-3.5 py-1 text-xs font-bold uppercase tracking-wider bg-cyan-500 text-slate-950 rounded-full mb-3">
                             Blog Institucional
                         </span>
                         <h2 class="text-3xl sm:text-4xl font-extrabold text-white mt-2">Noticias y Novedades</h2>
-                        <div class="w-20 h-1.5 bg-sky-400 mt-4 rounded-full"></div>
+                        <div class="w-20 h-1.5 bg-amber-400 mt-4 rounded-full"></div>
                     </div>
                     <Link
                         v-if="blogs && blogs.length > 0"
                         :href="route('blog.index')"
-                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-sky-300 hover:text-white transition-all self-start sm:self-auto"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-xs font-extrabold text-slate-950 transition-all self-start sm:self-auto shadow-md"
                     >
                         <span>Ver todas las noticias</span>
                         <i class="bi bi-arrow-right"></i>
@@ -497,38 +497,38 @@ const valueColorStyles = {
                 </div>
                 <div v-if="blogs && blogs.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     <article v-for="post in blogs" :key="post.id"
-                             class="bg-slate-800/80 border border-slate-700 rounded-2xl overflow-hidden flex flex-col hover:border-sky-400/50 hover:-translate-y-1 transition-all group">
+                             class="bg-indigo-900 border border-indigo-700 rounded-2xl overflow-hidden flex flex-col hover:border-cyan-400 hover:-translate-y-1 transition-all group shadow-lg">
                         <!-- Imagen de portada -->
                         <div v-if="post.cover_image_url" class="h-44 overflow-hidden">
                             <img :src="post.cover_image_url" :alt="post.title"
                                  class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                  loading="lazy">
                         </div>
-                        <div v-else class="h-44 bg-slate-800 flex items-center justify-center">
-                            <i class="bi bi-newspaper text-5xl text-white/30"></i>
+                        <div v-else class="h-44 bg-blue-800 flex items-center justify-center">
+                            <i class="bi bi-newspaper text-5xl text-cyan-300/60"></i>
                         </div>
 
                         <div class="p-6 flex flex-col flex-grow">
                             <div class="flex items-center gap-2 mb-3">
-                                <span class="text-[10px] font-bold uppercase tracking-widest text-sky-400 bg-sky-400/10 border border-sky-400/20 px-2.5 py-1 rounded-full">
+                                <span class="text-[10px] font-bold uppercase tracking-widest text-slate-950 bg-amber-400 px-2.5 py-1 rounded-full">
                                     Publicación
                                 </span>
-                                <time v-if="post.formatted_date || post.created_at" class="text-xs text-blue-300/70">
+                                <time v-if="post.formatted_date || post.created_at" class="text-xs text-cyan-200 font-medium">
                                     {{ post.formatted_date ?? post.created_at }}
                                 </time>
                             </div>
                             <h3 class="font-bold text-white text-base leading-snug mb-3 line-clamp-2">
                                 {{ post.title }}
                             </h3>
-                            <p class="text-blue-200/70 text-sm leading-relaxed line-clamp-3 flex-grow">
+                            <p class="text-indigo-100 text-sm leading-relaxed line-clamp-3 flex-grow">
                                 {{ post.excerpt_text ?? '' }}
                             </p>
-                            <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
-                                <span class="text-xs text-blue-300/60 flex items-center gap-1.5">
+                            <div class="mt-5 pt-4 border-t border-indigo-700 flex items-center justify-between">
+                                <span class="text-xs text-cyan-200 flex items-center gap-1.5">
                                     <i class="bi bi-clock"></i> {{ post.reading_time ? `${post.reading_time} min` : 'Reciente' }}
                                 </span>
                                 <Link :href="route('blog.show', post.slug)"
-                                      class="text-xs font-bold text-sky-400 hover:text-sky-300 flex items-center gap-1 transition-colors">
+                                      class="text-xs font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1 transition-colors">
                                     Leer más <i class="bi bi-arrow-right text-sm"></i>
                                 </Link>
                             </div>
@@ -536,15 +536,15 @@ const valueColorStyles = {
                     </article>
                 </div>
                 <!-- Estado vacío blog -->
-                <div v-else class="text-center py-16 bg-white/5 border border-dashed border-sky-400/20 rounded-2xl">
-                    <div class="w-16 h-16 mx-auto mb-4 bg-sky-500/15 border border-sky-400/20 rounded-2xl flex items-center justify-center">
-                        <i class="bi bi-newspaper text-3xl text-sky-400"></i>
+                <div v-else class="text-center py-16 bg-indigo-900 border border-dashed border-cyan-400/50 rounded-2xl">
+                    <div class="w-16 h-16 mx-auto mb-4 bg-cyan-500 text-slate-950 rounded-2xl flex items-center justify-center">
+                        <i class="bi bi-newspaper text-3xl"></i>
                     </div>
                     <h3 class="text-lg font-bold text-white">Próximamente — Blog Institucional</h3>
-                    <p class="text-blue-300/60 mt-2 text-sm max-w-md mx-auto">
+                    <p class="text-indigo-100 mt-2 text-sm max-w-md mx-auto">
                         Aquí publicaremos noticias, eventos y novedades del IESTP Francisco Vigo Caballero. ¡Vuelve pronto!
                     </p>
-                    <div class="mt-6 flex items-center justify-center gap-4 text-xs text-blue-400/60">
+                    <div class="mt-6 flex items-center justify-center gap-4 text-xs text-cyan-300 font-semibold">
                         <span class="flex items-center gap-1.5"><i class="bi bi-calendar3"></i> Eventos</span>
                         <span class="flex items-center gap-1.5"><i class="bi bi-megaphone"></i> Noticias</span>
                         <span class="flex items-center gap-1.5"><i class="bi bi-trophy"></i> Logros</span>
@@ -553,64 +553,64 @@ const valueColorStyles = {
             </div>
         </section>
         <!-- ═══ 7. ALIADOS / PARTNERS ═══════════════════════════════ -->
-        <section class="py-16 bg-white border-t border-sky-100 overflow-hidden" aria-label="Empresas e instituciones aliadas">
+        <section class="py-16 bg-sky-50 border-t border-sky-200 overflow-hidden" aria-label="Empresas e instituciones aliadas">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10 text-center">
-                <span class="inline-block px-3 py-1 text-xs font-bold uppercase tracking-wider bg-blue-100 text-blue-700 rounded-full mb-3">
+                <span class="inline-block px-3.5 py-1 text-xs font-bold uppercase tracking-wider bg-blue-600 text-white rounded-full mb-3">
                     Nuestros Aliados
                 </span>
                 <h2 class="text-3xl font-extrabold text-blue-900 mt-2">
                     Convenios con empresas e instituciones que confían en nosotros
                 </h2>
-                <p class="text-gray-500 mt-3 text-sm">
+                <p class="text-slate-600 mt-3 text-sm">
                     Aliados estratégicos en la formación y el empleo de nuestros estudiantes.
                 </p>
             </div>
             <div v-if="partners && partners.length > 0" class="relative w-full max-w-[1400px] mx-auto overflow-hidden flex items-center">
-                <div class="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none"></div>
-                <div class="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none"></div>
+                <div class="hidden" aria-hidden="true"></div>
+                <div class="hidden" aria-hidden="true"></div>
                 
                 <div class="carousel-track gap-6 px-4">
                     <template v-for="loop in 2" :key="loop">
                         <div v-for="partner in partners" :key="`${loop}-${partner.id}`"
-                             class="w-44 h-28 shrink-0 bg-white border border-sky-100 rounded-2xl flex items-center justify-center p-4 shadow-sm hover:shadow-md hover:border-sky-300 transition-all cursor-default">
+                             class="w-44 h-28 shrink-0 bg-white border border-sky-200 rounded-2xl flex items-center justify-center p-4 shadow-sm hover:shadow-md hover:border-blue-500 transition-all cursor-default">
                             <img v-if="partner.logo_url ?? partner.image_url"
                                  :src="partner.logo_url ?? partner.image_url"
                                  :alt="partner.company"
                                  class="w-full h-full object-contain filter grayscale hover:grayscale-0 transition-all duration-300"
                                  loading="lazy"
                                  onerror="this.style.display='none'">
-                            <span v-else class="text-gray-400 font-bold text-center text-sm px-2">
+                            <span v-else class="text-slate-500 font-bold text-center text-sm px-2">
                                 {{ partner.company }}
                             </span>
                         </div>
                     </template>
                 </div>
             </div>
-            <div v-else class="text-center text-gray-400 py-8 text-sm">
+            <div v-else class="text-center text-slate-500 py-8 text-sm">
                 Próximamente estaremos añadiendo a nuestros aliados estratégicos.
             </div>
         </section>
         <!-- ═══ 8. CTA FINAL ═══════════════════════════════════════ -->
-        <section class="relative py-24 bg-blue-800 overflow-hidden text-white" aria-label="Llamada a la acción">
+        <section class="relative py-24 bg-blue-600 overflow-hidden text-white" aria-label="Llamada a la acción">
             <div class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                <div class="inline-flex items-center gap-2 bg-blue-900/60 border border-blue-600 text-white px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-6">
+                <div class="inline-flex items-center gap-2 bg-amber-400 text-slate-950 px-4 py-1.5 rounded-full text-xs font-extrabold tracking-widest uppercase mb-6 shadow-md">
                     <i class="bi bi-mortarboard-fill"></i>
                     Admisión 2026 Abierta
                 </div>
                 <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-tight">
                     ¿Listo para comenzar tu carrera técnica<br class="hidden sm:block"> y transformar tu futuro?
                 </h2>
-                <p class="text-white/85 text-lg mt-5 max-w-2xl mx-auto leading-relaxed">
+                <p class="text-blue-50 text-lg mt-5 max-w-2xl mx-auto leading-relaxed">
                     Únete al IESTP Francisco Vigo Caballero, la institución tecnológica de referencia en Uchiza. Formación de calidad, docentes expertos y conexión directa con el mundo laboral.
                 </p>
                 <div class="flex flex-col sm:flex-row gap-4 justify-center mt-10">
                     <Link href="/admision-y-matricula/cepre-fvc"
-                          class="inline-flex items-center justify-center gap-2 px-8 py-4 bg-white hover:bg-blue-50 text-blue-700 font-extrabold rounded-xl transition-all shadow-xl text-base">
+                          class="inline-flex items-center justify-center gap-2 px-8 py-4 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold rounded-xl transition-all shadow-xl text-base">
                         <i class="bi bi-book-fill"></i>
                         Proceso CEPRE FVC
                     </Link>
                     <Link href="/admision-y-matricula/examen-de-admision"
-                          class="inline-flex items-center justify-center gap-2 px-8 py-4 bg-transparent border-2 border-white/70 hover:bg-white/15 text-white font-bold rounded-xl transition-all text-base">
+                          class="inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-800 hover:bg-blue-900 border-2 border-white/80 text-white font-bold rounded-xl transition-all text-base">
                         <i class="bi bi-pencil-square"></i>
                         Examen de Admisión
                     </Link>
@@ -618,32 +618,32 @@ const valueColorStyles = {
             </div>
         </section>
         <!-- ═══ 9. CONTADOR DE VISITAS ══════════════════════════════ -->
-        <section class="relative py-16 bg-slate-950 text-white overflow-hidden border-t border-slate-800"
+        <section class="relative py-16 bg-blue-950 text-white overflow-hidden border-t border-blue-800"
                  aria-label="Contador de visitas al portal institucional">
             <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                 <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white font-sans tracking-tight">
-                    Impacto y Presencia Digital del <span class="text-sky-400 font-black">IESTP FVC</span>
+                    Impacto y Presencia Digital del <span class="text-amber-400 font-black">IESTP FVC</span>
                 </h2>
-                <p class="text-slate-300 text-sm sm:text-base mt-2.5 max-w-xl mx-auto leading-relaxed">
+                <p class="text-blue-100 text-sm sm:text-base mt-2.5 max-w-xl mx-auto leading-relaxed">
                     Monitoreo permanente de consultas y accesos a nuestra plataforma educativa institucional.
                 </p>
                 <!-- Board contador digital -->
-                <div class="mt-8 bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 md:p-10 shadow-xl relative overflow-hidden">
-                    <p class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-sky-400 mb-4 flex items-center justify-center gap-2">
-                        <i class="bi bi-eye-fill text-sky-400"></i>
+                <div class="mt-8 bg-blue-900 border border-blue-700 rounded-3xl p-6 sm:p-8 md:p-10 shadow-xl relative overflow-hidden">
+                    <p class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-cyan-300 mb-4 flex items-center justify-center gap-2">
+                        <i class="bi bi-eye-fill text-cyan-300"></i>
                         <span>Total Acumulado de Visitas</span>
                     </p>
                     <!-- Dígitos estilo Odometer / Flip plate -->
                     <div class="flex items-center justify-center gap-1.5 sm:gap-2.5 md:gap-3 flex-wrap py-2">
                         <div v-for="(digit, idx) in displayDigits" :key="idx"
-                             class="relative flex flex-col items-center justify-center w-10 h-14 sm:w-14 sm:h-20 md:w-16 md:h-24 bg-slate-800 border-2 border-slate-700 rounded-xl sm:rounded-2xl shadow-md overflow-hidden transform hover:-translate-y-1 transition-all select-none">
-                            <div class="absolute inset-x-0 top-1/2 h-[1px] bg-slate-700 shadow-sm pointer-events-none"></div>
-                            <span class="relative z-10 font-mono font-black text-2xl sm:text-4xl md:text-5xl text-sky-400 tabular-nums">
+                             class="relative flex flex-col items-center justify-center w-10 h-14 sm:w-14 sm:h-20 md:w-16 md:h-24 bg-blue-800 border-2 border-cyan-400/50 rounded-xl sm:rounded-2xl shadow-md overflow-hidden transform hover:-translate-y-1 transition-all select-none">
+                            <div class="absolute inset-x-0 top-1/2 h-[1px] bg-blue-700 shadow-sm pointer-events-none"></div>
+                            <span class="relative z-10 font-mono font-black text-2xl sm:text-4xl md:text-5xl text-amber-400 tabular-nums">
                                 {{ digit }}
                             </span>
                         </div>
                     </div>
-                    <div class="mt-5 flex items-center justify-center gap-2 text-slate-300 text-xs sm:text-sm font-medium">
+                    <div class="mt-5 flex items-center justify-center gap-2 text-blue-100 text-xs sm:text-sm font-medium">
                         <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
                         <span>
                             Registrando <strong class="text-white font-bold">{{ Number(totalVisits).toLocaleString('es-PE') }}</strong> visitas totales al portal

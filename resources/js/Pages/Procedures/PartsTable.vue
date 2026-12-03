@@ -146,8 +146,8 @@ const jsonLd = JSON.stringify({
             <component :is="'script'" type="application/ld+json" v-text="jsonLd" />
         </Head>
         <!-- HERO SECTION -->
-        <section class="relative bg-slate-900 text-white py-16 lg:py-20 overflow-hidden border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section class="relative bg-blue-900 text-white py-16 lg:py-20 overflow-hidden border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="container mx-auto px-6 relative z-10 text-center max-w-4xl">
                 <span class="inline-flex items-center gap-1.5 py-1 px-4 rounded-full text-xs font-extrabold bg-blue-500/20 text-sky-300 border border-blue-400/30 uppercase tracking-widest mb-4">
                     <i class="bi bi-inbox-fill text-sky-400"></i>
@@ -456,7 +456,7 @@ const jsonLd = JSON.stringify({
                     <button
                         type="button"
                         @click="showSuccessModal = false"
-                        class="w-full py-3.5 bg-slate-950 hover:bg-slate-900 text-white text-sm font-bold rounded-xl transition-colors cursor-pointer"
+                        class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition-colors cursor-pointer"
                     >
                         Entendido
                     </button>

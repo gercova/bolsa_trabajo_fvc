@@ -183,8 +183,8 @@ const jsonLd = computed(() => {
             <component :is="'script'" type="application/ld+json" v-text="jsonLd" />
         </Head>
         <!-- HERO SECTION -->
-        <section aria-label="Portada Enlaces Institucionales" class="relative bg-slate-900 text-white overflow-hidden py-16 lg:py-24 border-b border-slate-800">
-            <div class="h-1.5 w-full bg-blue-700 absolute top-0 left-0"></div>
+        <section aria-label="Portada Enlaces Institucionales" class="relative bg-blue-900 text-white overflow-hidden py-16 lg:py-24 border-b border-blue-700">
+            <div class="h-1.5 w-full bg-amber-400 absolute top-0 left-0"></div>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                     <!-- Left: Title + Intro -->
@@ -490,9 +490,9 @@ const jsonLd = computed(() => {
             </div>
         </section>
         <!-- CTA DE SOPORTE INSTITUCIONAL -->
-        <section aria-label="Soporte y contacto" class="py-16 bg-slate-950 text-white relative overflow-hidden">
+        <section aria-label="Soporte y contacto" class="py-16 bg-blue-950 text-white relative overflow-hidden">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div class="bg-blue-900 rounded-3xl p-8 sm:p-12 border border-blue-800 shadow-md">
+                <div class="bg-blue-700 rounded-3xl p-8 sm:p-12 border border-blue-500 shadow-md">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                         <div class="lg:col-span-8 space-y-4">
                             <span class="text-[11px] font-extrabold uppercase tracking-widest text-blue-300 bg-blue-950/70 px-4 py-1.5 rounded-full border border-blue-400/30 inline-block">

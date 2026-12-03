@@ -224,8 +224,8 @@ const calculateAverage = (details) => {
         <!-- Page Styles for Print and Verified Certificate Badge -->
         <div class="validate-page-wrapper bg-slate-50 min-h-screen font-sans text-slate-800">
             <!-- ═══ HERO & SEARCH SECTION (HIDDEN IN PRINT) ════════════════ -->
-            <section class="hero-section no-print relative bg-slate-900 text-white overflow-hidden py-14 lg:py-18 border-b border-slate-800">
-                <div class="h-1.5 w-full bg-emerald-600 absolute top-0 left-0"></div>
+            <section class="hero-section no-print relative bg-blue-900 text-white overflow-hidden py-14 lg:py-18 border-b border-blue-700">
+                <div class="h-1.5 w-full bg-emerald-400 absolute top-0 left-0"></div>
                 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-6">
                     <!-- Badge -->
                     <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs sm:text-sm font-semibold backdrop-blur-md shadow-inner">
@@ -274,7 +274,7 @@ const calculateAverage = (details) => {
                     <div v-if="certList.length > 1" class="no-print bg-white rounded-3xl shadow-xl border border-indigo-100 p-5 sm:p-6 mb-6">
                         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                             <div class="flex items-center gap-3 sm:gap-4">
-                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center text-2xl shadow-md shrink-0">
+                                <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl shadow-md shrink-0">
                                     <i class="bi bi-person-badge-fill"></i>
                                 </div>
                                 <div>
@@ -674,7 +674,7 @@ const calculateAverage = (details) => {
                                             <span>Ver Certificado Oficial (Formato Original)</span>
                                         </a>
                                         <button type="button" @click="printSheet"
-                                            class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all inline-flex items-center gap-2">
+                                            class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all inline-flex items-center gap-2">
                                             <i class="bi bi-printer-fill"></i>
                                             <span>Imprimir Ficha</span>
                                         </button>
@@ -716,7 +716,7 @@ const calculateAverage = (details) => {
                     </div>
                     <div class="pt-2">
                         <Link :href="route('validar-certificado')"
-                            class="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md transition-all">
+                            class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md transition-all">
                             <i class="bi bi-arrow-counterclockwise"></i> Nueva Búsqueda
                         </Link>
                     </div>
@@ -1072,7 +1072,7 @@ const calculateAverage = (details) => {
                     </div>
                 </div>
                 <!-- Institutional Legal & Security Notice Card -->
-                <div class="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-800 relative overflow-hidden">
+                <div class="bg-blue-900 text-white rounded-3xl p-6 sm:p-8 shadow-sm border border-blue-700 relative overflow-hidden">
                     <div class="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
                     <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                         <div class="space-y-2 max-w-2xl">

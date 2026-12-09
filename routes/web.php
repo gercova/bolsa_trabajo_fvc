@@ -19,6 +19,7 @@ use App\Http\Controllers\ExternalInstitutionalLinkController;
 use App\Http\Controllers\HistoricalReviewController;
 use App\Http\Controllers\ItineraryController;
 use App\Http\Controllers\JobsController;
+use App\Http\Controllers\JobVacancySubmissionController;
 use App\Http\Controllers\LibraryReaderController;
 use App\Http\Controllers\LicensingController;
 use App\Http\Controllers\ManagementDocumentController;
@@ -87,6 +88,7 @@ Route::get('/nosotros/locales', [AppController::class, 'locales'])->name('locale
 
 // servicios
 Route::get('/servicios/bolsa-de-trabajo', [AppController::class, 'offers'])->name('bolsa-de-trabajo');
+Route::post('/servicios/bolsa-de-trabajo/solicitudes', [JobVacancySubmissionController::class, 'publicStore'])->name('job-submissions.store');
 Route::get('/casos-de-exito/{successStory:slug}', [AppController::class, 'successStoryDetail'])->name('success-stories.show');
 
 // Validación de Certificados (QR / Código / Resúmenes estadísticos)
@@ -412,6 +414,16 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/{offer}', [JobsController::class, 'destroy'])->name('destroy');
         Route::patch('/estado/{offer}', [JobsController::class, 'toggleStatus'])->name('toggle-status');
         Route::post('/buscar-automatico', [JobsController::class, 'fetchJobs'])->name('fetch-jobs');
+    });
+
+    // solicitudes de vacantes laborales (empresas / instituciones)
+    Route::prefix('admin-solicitudes-vacantes')->name('admin.job-submissions.')->group(function () {
+        Route::get('/', [JobVacancySubmissionController::class, 'index'])->name('index');
+        Route::post('/', [JobVacancySubmissionController::class, 'store'])->name('store');
+        Route::put('/{submission}', [JobVacancySubmissionController::class, 'update'])->name('update');
+        Route::patch('/{submission}/aprobar', [JobVacancySubmissionController::class, 'approve'])->name('approve');
+        Route::patch('/{submission}/rechazar', [JobVacancySubmissionController::class, 'reject'])->name('reject');
+        Route::delete('/{submission}', [JobVacancySubmissionController::class, 'destroy'])->name('destroy');
     });
 
     // casos de éxito

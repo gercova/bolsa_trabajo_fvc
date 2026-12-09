@@ -103,6 +103,7 @@ const transparencyOpen = ref(
 );
 const worksOpen = ref(
     currentUrl.value.includes('/admin-trabajos') ||
+    currentUrl.value.includes('/admin-solicitudes-vacantes') ||
     currentUrl.value.includes('/admin-casos-exito')
 );
 
@@ -112,7 +113,7 @@ const isPeopleActive        = computed(() => isRouteActive('/admin-usuarios') ||
 const isCompanyActive       = computed(() => isRouteActive('/admin-empresa') || isRouteActive('/admin-carrusel') || isRouteActive('/admin-historia') || isRouteActive('/admin-socios') || isRouteActive('/admin-enlaces') || isRouteActive('/admin-areas'));
 const isProgramsActive      = computed(() => isRouteActive('/admin-programas') || isRouteActive('/admin-certificados') || isRouteActive('/admin-cursos') || isRouteActive('/admin-modulos') || isRouteActive('/admin-itinerarios') || isRouteActive('/admin-firmas-certificados'));
 const isTransparencyActive  = computed(() => isRouteActive('/admin-reclamos') || isRouteActive('/admin-estadisticas') || isRouteActive('/admin-titulos') || isRouteActive('/admin-licenciamiento') || isRouteActive('/admin-inversiones'));
-const isWorksActive         = computed(() => isRouteActive('/admin-trabajos') || isRouteActive('/admin-casos-exito'));
+const isWorksActive         = computed(() => isRouteActive('/admin-trabajos') || isRouteActive('/admin-solicitudes-vacantes') || isRouteActive('/admin-casos-exito'));
 
 // Close mobile sidebar on page navigation & auto-expand active accordion
 watch(() => page.url, (newUrl) => {
@@ -137,7 +138,7 @@ watch(() => page.url, (newUrl) => {
     if (newUrl.includes('/admin-reclamos') || newUrl.includes('/admin-estadisticas') || newUrl.includes('/admin-titulos') || newUrl.includes('/admin-licenciamiento') || newUrl.includes('/admin-inversiones')) {
         transparencyOpen.value = true;
     }
-    if (newUrl.includes('/admin-trabajos') || newUrl.includes('/admin-casos-exito')) {
+    if (newUrl.includes('/admin-trabajos') || newUrl.includes('/admin-solicitudes-vacantes') || newUrl.includes('/admin-casos-exito')) {
         worksOpen.value = true;
     }
 });
@@ -621,6 +622,12 @@ const logout = () => {
                                       :class="isRouteActive('/admin-trabajos') ? 'text-white bg-purple-600/20 border-l-2 border-purple-500' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">
                                     <i class="bi bi-briefcase-fill text-xs" :class="isRouteActive('/admin-trabajos') ? 'text-purple-400' : ''"></i>
                                     <span>Ofertas Laborales</span>
+                                </Link>
+                                <Link :href="route('admin.job-submissions.index')"
+                                      class="flex items-center px-3 py-2 rounded-lg text-xs font-medium transition-colors gap-2.5"
+                                      :class="isRouteActive('/admin-solicitudes-vacantes') ? 'text-white bg-purple-600/20 border-l-2 border-purple-500' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'">
+                                    <i class="bi bi-inbox-fill text-xs" :class="isRouteActive('/admin-solicitudes-vacantes') ? 'text-purple-400' : ''"></i>
+                                    <span>Solicitudes de Vacantes</span>
                                 </Link>
                                 <Link :href="route('admin.success-stories.index')"
                                       class="flex items-center px-3 py-2 rounded-lg text-xs font-medium transition-colors gap-2.5"

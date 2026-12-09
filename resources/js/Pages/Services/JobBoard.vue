@@ -1,7 +1,8 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { route } from '@/route';
 
 const props = defineProps({
     jobs: {
@@ -155,6 +156,46 @@ const closeStudentModal = () => {
 
 // Post vacancy modal
 const showPublishModal = ref(false);
+const submissionSucceeded = ref(false);
+
+const vacancyForm = useForm({
+    title: '',
+    company: '',
+    company_ruc: '',
+    contact_name: '',
+    contact_email: '',
+    contact_phone: '',
+    location: '',
+    study_program_id: '',
+    modality: 'Presencial',
+    contract_type: '',
+    salary_range: '',
+    application_deadline: '',
+    application_url: '',
+    description: '',
+});
+
+const openPublishModal = () => {
+    submissionSucceeded.value = false;
+    vacancyForm.clearErrors();
+    showPublishModal.value = true;
+};
+
+const closePublishModal = () => {
+    showPublishModal.value = false;
+    submissionSucceeded.value = false;
+};
+
+const submitVacancyRequest = () => {
+    vacancyForm.post(route('job-submissions.store'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            vacancyForm.reset();
+            vacancyForm.modality = 'Presencial';
+            submissionSucceeded.value = true;
+        },
+    });
+};
 
 // Helper for company initial avatar
 const getCompanyInitial = (company) => {
@@ -243,11 +284,11 @@ const jsonLd = computed(() => {
                             </a>
                             <button
                                 type="button"
-                                @click="showPublishModal = true"
-                                class="inline-flex items-center justify-center px-6 py-3.5 text-sm font-extrabold text-white bg-blue-600 hover:bg-blue-700 rounded-2xl transition-all shadow-lg hover:shadow-blue-500/25 gap-2"
+                                @click="openPublishModal"
+                                class="inline-flex items-center justify-center px-6 py-3.5 text-sm font-extrabold text-white bg-blue-600 hover:bg-blue-700 rounded-2xl transition-all shadow-lg hover:shadow-blue-500/25 gap-2 cursor-pointer"
                             >
                                 <i class="bi bi-building"></i>
-                                <span>Publicar Vacante</span>
+                                <span>Promociona tu oferta laboral con nosotros</span>
                             </button>
                         </div>
                     </div>
@@ -931,43 +972,297 @@ const jsonLd = computed(() => {
                 </div>
             </div>
         </div>
-        <!-- PUBLISH VACANCY MODAL FOR EMPLOYERS -->
-        <div v-if="showPublishModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-            <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative">
-                <button
-                    type="button"
-                    @click="showPublishModal = false"
-                    class="absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition"
-                >
-                    <i class="bi bi-x-lg text-lg"></i>
-                </button>
-                <div class="w-14 h-14 bg-blue-100 text-blue-700 rounded-2xl flex items-center justify-center text-2xl mb-4">
-                    <i class="bi bi-building-add"></i>
+        <!-- PROMOTE YOUR JOB OPENING WITH US MODAL -->
+        <div v-if="showPublishModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+            <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl relative my-8 overflow-hidden">
+                <div class="px-6 sm:px-8 py-5 bg-blue-900 text-white flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 bg-white/15 rounded-2xl flex items-center justify-center text-xl shrink-0">
+                            <i class="bi bi-building-add text-sky-300"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-black text-white">Promociona tu oferta laboral con nosotros</h3>
+                            <p class="text-xs text-blue-100 mt-0.5">
+                                Envía los datos de tu vacante para revisión y aprobación en nuestra Bolsa de Trabajo.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="closePublishModal"
+                        class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                        aria-label="Cerrar modal"
+                    >
+                        <i class="bi bi-x-lg"></i>
+                    </button>
                 </div>
 
-                <h3 class="text-2xl font-black text-slate-900">Publicar Oferta Laboral</h3>
-                <p class="text-sm text-slate-600 mt-2 leading-relaxed">
-                    ¿Representas a una empresa o institución y buscas profesionales técnicos de alto rendimiento? Envíanos el perfil de la vacante para su difusión institucional.
-                </p>
-                <div class="mt-6 space-y-3">
-                    <a
-                        v-if="enterprise?.whatsapp_link"
-                        :href="enterprise.whatsapp_link"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="w-full flex items-center justify-center gap-2 py-3.5 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition"
-                    >
-                        <i class="bi bi-whatsapp text-lg"></i>
-                        <span>Enviar Convocatoria por WhatsApp</span>
-                    </a>
-                    <Link
-                        :href="route('mesa-de-partes')"
-                        class="w-full flex items-center justify-center gap-2 py-3.5 px-5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm rounded-xl transition"
-                    >
-                        <i class="bi bi-inbox-fill text-blue-600"></i>
-                        <span>Remitir Vía Mesa de Partes Virtual</span>
-                    </Link>
+                <!-- Success State -->
+                <div v-if="submissionSucceeded" class="p-8 text-center space-y-4">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </div>
+                    <h4 class="text-xl font-black text-slate-900">¡Oferta laboral enviada con éxito!</h4>
+                    <p class="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                        Tu solicitud ha sido registrada y se encuentra pendiente de revisión. Un administrador o coordinador autorizado la aprobará para su publicación en el portal.
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                        <button
+                            type="button"
+                            @click="submissionSucceeded = false"
+                            class="px-5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-extrabold transition cursor-pointer"
+                        >
+                            Enviar otra vacante
+                        </button>
+                        <button
+                            type="button"
+                            @click="closePublishModal"
+                            class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-sm transition cursor-pointer"
+                        >
+                            Cerrar
+                        </button>
+                    </div>
                 </div>
+
+                <!-- Submission Form -->
+                <form v-else @submit.prevent="submitVacancyRequest" class="p-6 sm:p-8 space-y-4 max-h-[80vh] overflow-y-auto">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                Título del Puesto / Vacante <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                v-model="vacancyForm.title"
+                                type="text"
+                                required
+                                placeholder="Ej: Técnico en Redes y Comunicaciones, Asistente Administrativo"
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                :class="vacancyForm.errors.title ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300'"
+                            />
+                            <p v-if="vacancyForm.errors.title" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.title }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                Empresa / Institución <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                v-model="vacancyForm.company"
+                                type="text"
+                                required
+                                placeholder="Nombre o razón social"
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                :class="vacancyForm.errors.company ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300'"
+                            />
+                            <p v-if="vacancyForm.errors.company" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.company }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                RUC <span class="text-slate-400 font-normal">(Opcional, 11 dígitos)</span>
+                            </label>
+                            <input
+                                v-model="vacancyForm.company_ruc"
+                                type="text"
+                                maxlength="11"
+                                placeholder="20123456789"
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                :class="vacancyForm.errors.company_ruc ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300'"
+                            />
+                            <p v-if="vacancyForm.errors.company_ruc" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.company_ruc }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                Nombre de Contacto <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                v-model="vacancyForm.contact_name"
+                                type="text"
+                                required
+                                placeholder="Responsable de RR.HH. o selección"
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                :class="vacancyForm.errors.contact_name ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300'"
+                            />
+                            <p v-if="vacancyForm.errors.contact_name" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.contact_name }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                Correo Electrónico de Contacto <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                v-model="vacancyForm.contact_email"
+                                type="email"
+                                required
+                                placeholder="rrhh@empresa.com"
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                :class="vacancyForm.errors.contact_email ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300'"
+                            />
+                            <p v-if="vacancyForm.errors.contact_email" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.contact_email }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                Teléfono / WhatsApp <span class="text-slate-400 font-normal">(Opcional)</span>
+                            </label>
+                            <input
+                                v-model="vacancyForm.contact_phone"
+                                type="text"
+                                maxlength="30"
+                                placeholder="999 888 777"
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                :class="vacancyForm.errors.contact_phone ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300'"
+                            />
+                            <p v-if="vacancyForm.errors.contact_phone" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.contact_phone }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                Ubicación <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                v-model="vacancyForm.location"
+                                type="text"
+                                required
+                                placeholder="Ej: Uchiza, Tocache, San Martín"
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                :class="vacancyForm.errors.location ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300'"
+                            />
+                            <p v-if="vacancyForm.errors.location" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.location }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Programa de Estudios Afín</label>
+                            <select
+                                v-model="vacancyForm.study_program_id"
+                                class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            >
+                                <option value="">Cualquier especialidad técnica</option>
+                                <option v-for="prog in studyPrograms" :key="prog.id" :value="String(prog.id)">
+                                    {{ prog.name }}
+                                </option>
+                            </select>
+                            <p v-if="vacancyForm.errors.study_program_id" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.study_program_id }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                Modalidad <span class="text-rose-500">*</span>
+                            </label>
+                            <select
+                                v-model="vacancyForm.modality"
+                                class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            >
+                                <option value="Presencial">Presencial</option>
+                                <option value="Semipresencial">Semipresencial</option>
+                                <option value="Remoto">Remoto</option>
+                            </select>
+                            <p v-if="vacancyForm.errors.modality" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.modality }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Contrato</label>
+                            <select
+                                v-model="vacancyForm.contract_type"
+                                class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            >
+                                <option value="">No especificado</option>
+                                <option value="Tiempo Completo">Tiempo Completo</option>
+                                <option value="Medio Tiempo">Medio Tiempo</option>
+                                <option value="Prácticas Preprofesionales">Prácticas Preprofesionales</option>
+                                <option value="Prácticas Profesionales">Prácticas Profesionales</option>
+                                <option value="Por Locación / Proyecto">Por Locación / Proyecto</option>
+                            </select>
+                            <p v-if="vacancyForm.errors.contract_type" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.contract_type }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Salario / Compensación Referencial</label>
+                            <input
+                                v-model="vacancyForm.salary_range"
+                                type="text"
+                                placeholder="Ej: S/ 1,500 - S/ 2,000 o A tratar"
+                                class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            />
+                            <p v-if="vacancyForm.errors.salary_range" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.salary_range }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Límite de Postulación</label>
+                            <input
+                                v-model="vacancyForm.application_deadline"
+                                type="date"
+                                class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            />
+                            <p v-if="vacancyForm.errors.application_deadline" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.application_deadline }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                Enlace de Postulación <span class="text-slate-400 font-normal">(Opcional)</span>
+                            </label>
+                            <input
+                                v-model="vacancyForm.application_url"
+                                type="url"
+                                placeholder="https://empresa.com/postular"
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                :class="vacancyForm.errors.application_url ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300'"
+                            />
+                            <p v-if="vacancyForm.errors.application_url" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.application_url }}</p>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                Descripción del Puesto y Requisitos <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea
+                                v-model="vacancyForm.description"
+                                rows="4"
+                                required
+                                placeholder="Describe funciones, requisitos técnicos, experiencia mínima y beneficios..."
+                                class="w-full px-3.5 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                :class="vacancyForm.errors.description ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300'"
+                            ></textarea>
+                            <p v-if="vacancyForm.errors.description" class="text-xs text-rose-600 mt-1">{{ vacancyForm.errors.description }}</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                            <a
+                                v-if="enterprise?.whatsapp_link"
+                                :href="enterprise.whatsapp_link"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1 text-emerald-700 hover:underline font-semibold"
+                            >
+                                <i class="bi bi-whatsapp"></i> WhatsApp Institucional
+                            </a>
+                            <Link :href="route('mesa-de-partes')" class="inline-flex items-center gap-1 text-blue-700 hover:underline font-semibold">
+                                <i class="bi bi-inbox-fill"></i> Mesa de Partes
+                            </Link>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2.5">
+                            <button
+                                type="button"
+                                @click="closePublishModal"
+                                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="vacancyForm.processing"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
+                            >
+                                <i class="bi bi-send-fill"></i>
+                                <span>{{ vacancyForm.processing ? 'Enviando...' : 'Enviar Oferta Laboral' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
             </div>
         </div>
     </PublicLayout>

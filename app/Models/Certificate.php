@@ -299,19 +299,9 @@ class Certificate extends Model
     public function getSignatoriesData(): array
     {
         if (Schema::hasTable('certificate_signatures') && CertificateSignature::query()->exists()) {
-            $courseId = $this->course_id;
-
             $signatures = CertificateSignature::query()
-                ->where('is_active', true)
-                ->where(function (Builder $query) use ($courseId) {
-                    $query->where('applies_to_all_courses', true);
-
-                    if ($courseId) {
-                        $query->orWhereHas('courses', fn (Builder $courseQuery) => $courseQuery->where('courses.id', $courseId));
-                    }
-                })
-                ->orderBy('display_order')
-                ->orderBy('id')
+                ->enabledForCourse($this->course_id ? (int) $this->course_id : null)
+                ->orderedForCertificate()
                 ->get();
 
             return $signatures

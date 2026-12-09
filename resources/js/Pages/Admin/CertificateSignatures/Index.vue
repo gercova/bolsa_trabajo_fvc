@@ -30,6 +30,14 @@ const props = defineProps({
         type: Number,
         default: 0,
     },
+    courseCoverage: {
+        type: Array,
+        default: () => [],
+    },
+    hasActiveDirector: {
+        type: Boolean,
+        default: false,
+    },
     search: {
         type: String,
         default: '',
@@ -106,6 +114,7 @@ const form = useForm({
     seal_position: 'left',
     display_order: 1,
     applies_to_all_courses: false,
+    is_director: false,
     course_ids: [],
     is_active: true,
     seal_image: null,
@@ -142,6 +151,10 @@ watch(
     { deep: true }
 );
 
+const previewRoleKey = computed(() => (form.is_director ? 'director' : editingRoleKey.value));
+
+const coursesWithoutDirector = computed(() => props.courseCoverage.filter((course) => !course.has_director));
+
 const filteredModalCourses = computed(() => {
     const q = courseFilterInModal.value.trim().toLowerCase();
     if (!q) {
@@ -161,6 +174,7 @@ const openCreateModal = () => {
     form.seal_position = 'left';
     form.display_order = (props.totalSignatures || 0) + 1;
     form.applies_to_all_courses = false;
+    form.is_director = false;
     form.course_ids = [];
     form.is_active = true;
     form.seal_image = null;
@@ -182,6 +196,7 @@ const openEditModal = (sig) => {
     form.seal_position = sig.seal_position || 'left';
     form.display_order = sig.display_order || 1;
     form.applies_to_all_courses = Boolean(sig.applies_to_all_courses);
+    form.is_director = Boolean(sig.is_director);
     form.course_ids = Array.isArray(sig.courses) ? sig.courses.map((c) => c.id) : [];
     form.is_active = Boolean(sig.is_active);
     form.seal_image = null;
@@ -403,6 +418,70 @@ const executeDelete = () => {
                 </div>
             </div>
 
+            <!-- Director Warning -->
+            <div
+                v-if="!hasActiveDirector"
+                class="p-4 rounded-2xl border border-amber-300 bg-amber-50 text-amber-900 flex items-start gap-3"
+            >
+                <i class="bi bi-exclamation-triangle-fill text-xl text-amber-600 shrink-0"></i>
+                <div class="text-sm">
+                    <p class="font-extrabold">No hay una firma activa del Director General.</p>
+                    <p class="text-amber-800">
+                        Registre o edite una firma, marque <strong>"Es la firma del Director General"</strong> y actívela para que los certificados incluyan la firma y sello del director.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Course Coverage: signatories printed on each course's certificates -->
+            <div v-if="courseCoverage.length > 0" class="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+                <div class="px-5 py-3.5 bg-gray-50 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="text-sm font-extrabold text-gray-800 flex items-center gap-2">
+                        <i class="bi bi-diagram-3-fill text-purple-600"></i>
+                        Firmas que se imprimirán por curso
+                    </div>
+                    <span
+                        v-if="coursesWithoutDirector.length > 0"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold"
+                    >
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        {{ coursesWithoutDirector.length }} curso(s) sin firma del director
+                    </span>
+                    <span v-else class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                        <i class="bi bi-check-circle-fill"></i> Todos los cursos incluyen al director
+                    </span>
+                </div>
+                <div class="divide-y divide-gray-100 max-h-72 overflow-y-auto">
+                    <div
+                        v-for="course in courseCoverage"
+                        :key="course.course_id"
+                        class="px-5 py-3 flex flex-col md:flex-row md:items-center justify-between gap-2"
+                    >
+                        <div class="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                            <i
+                                class="bi"
+                                :class="course.has_director ? 'bi-check-circle-fill text-emerald-500' : 'bi-exclamation-circle-fill text-rose-500'"
+                            ></i>
+                            {{ course.course_name }}
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 md:justify-end">
+                            <span
+                                v-for="signatory in course.signatories"
+                                :key="signatory.id"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border"
+                                :class="signatory.is_director ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-indigo-50 text-indigo-800 border-indigo-200/80'"
+                                :title="signatory.title"
+                            >
+                                <i class="bi" :class="signatory.is_director ? 'bi-star-fill' : 'bi-pen'"></i>
+                                {{ signatory.name }}
+                            </span>
+                            <span v-if="course.signatories.length === 0" class="text-xs text-gray-400 italic">
+                                Sin firmas: el certificado se imprimirá sin firmas ni sellos
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Filters Bar -->
             <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-xs">
                 <form @submit.prevent="applyFilters" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
@@ -472,6 +551,13 @@ const executeDelete = () => {
                         <!-- Top Card Bar -->
                         <div class="px-5 py-3.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between gap-3">
                             <div class="flex items-center gap-2">
+                                <span
+                                    v-if="sig.is_director"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold"
+                                    title="Firma principal: se imprime siempre en primer lugar"
+                                >
+                                    <i class="bi bi-star-fill"></i> Director General
+                                </span>
                                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-100 text-purple-800 text-xs font-extrabold">
                                     <i class="bi bi-sort-numeric-down"></i> Orden #{{ sig.display_order }}
                                 </span>
@@ -657,7 +743,7 @@ const executeDelete = () => {
                                         :src="signaturePreviewUrl"
                                         alt="Vista previa firma"
                                         class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none mix-blend-multiply"
-                                        :class="editingRoleKey === 'coordinator' ? 'h-[87px] max-w-[82px] -mb-[33px]' : (editingRoleKey === 'director' ? 'h-[58px] max-w-[70px] -mb-[3px]' : 'h-[61px] max-w-[82px] -mb-[6.5px]')"
+                                        :class="previewRoleKey === 'coordinator' ? 'h-[87px] max-w-[82px] -mb-[33px]' : (previewRoleKey === 'director' ? 'h-[58px] max-w-[70px] -mb-[3px]' : 'h-[61px] max-w-[82px] -mb-[6.5px]')"
                                     />
                                     <div class="flex justify-center w-full overflow-visible font-serif italic font-bold text-[13.5px] tracking-tight text-slate-900 leading-[1.08]">
                                         <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.signer_name || 'Mg. Nombre Apellido' }}</span>
@@ -830,6 +916,25 @@ const executeDelete = () => {
                         <p v-else class="text-xs text-amber-800">
                             Esta firma y su sello oficial se mostrarán automáticamente en todos los certificados activos de cualquier curso (salvo que se omitan en la impresión).
                         </p>
+                    </div>
+
+                    <!-- Director General Designation -->
+                    <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-1">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                v-model="form.is_director"
+                                class="rounded text-amber-600 focus:ring-amber-500"
+                            />
+                            <span class="text-xs font-extrabold text-amber-900">
+                                <i class="bi bi-star-fill text-amber-500 mr-1"></i>
+                                Es la firma del Director General
+                            </span>
+                        </label>
+                        <p class="text-[11px] text-amber-800 pl-6">
+                            La firma y sello del director se imprimen siempre en primer lugar. Solo puede haber un director activo a la vez.
+                        </p>
+                        <p v-if="form.errors.is_director" class="text-xs text-rose-600 font-semibold pl-6">{{ form.errors.is_director }}</p>
                     </div>
 
                     <!-- Active Status Toggle -->

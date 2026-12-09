@@ -1,5 +1,5 @@
 <style>
-    /* ── Official Signatories & Seals (Semana Técnica: Redes y Comunicaciones) ── */
+    /* ── Official Signatories & Seals (shared by every certificate template) ── */
     .cert-bottom-bar {
         justify-content: space-between;
         width: 100%;
@@ -55,6 +55,82 @@
     }
 
     .cert-signatures-group--multi .cert-sig-img--coordinator {
+        height: 20mm;
+        max-width: 19mm;
+        margin-bottom: -7.5mm;
+    }
+
+    /* ── Signatories on the Basic English certificate (front, bottom-left, clear of the corner wave) ── */
+    .english-signatures-slot {
+        margin-top: auto;
+        margin-left: -16mm;
+        margin-bottom: -4mm;
+        align-self: flex-start;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-start;
+        text-align: left;
+    }
+
+    .english-signatures-slot .cert-signatures-group {
+        width: auto;
+        justify-content: flex-start;
+    }
+
+    /* ── Signatories on the Smart Administrative Office 4.0 certificate (below the temario, left of the QR) ── */
+    .smart-sheet--with-signatures .smart-bottom-grid {
+        top: 0;
+    }
+
+    .smart-sheet--with-signatures .smart-temario-box {
+        top: 4mm;
+        padding-top: 4.5mm;
+        padding-bottom: 3mm;
+    }
+
+    .smart-sheet--with-signatures .smart-temario-list {
+        gap: 1.6mm;
+    }
+
+    .smart-signatures-slot {
+        position: absolute;
+        left: 16mm;
+        bottom: 11mm;
+        width: 190mm;
+        z-index: 60;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+    }
+
+    .smart-signatures-slot .cert-signatures-group {
+        justify-content: space-evenly;
+        max-width: 190mm;
+        gap: 4mm;
+    }
+
+    .smart-signatures-slot .cert-seal-img {
+        width: 22mm;
+        height: 22mm;
+    }
+
+    .smart-signatures-slot .cert-sig-meta {
+        width: 33mm;
+        margin-bottom: 1.2mm;
+    }
+
+    .smart-signatures-slot .cert-sig-img {
+        height: 14mm;
+        max-width: 20mm;
+    }
+
+    .smart-signatures-slot .cert-sig-img--director {
+        height: 13.3mm;
+        max-width: 17mm;
+        margin-bottom: -0.8mm;
+    }
+
+    .smart-signatures-slot .cert-sig-img--coordinator {
         height: 20mm;
         max-width: 19mm;
         margin-bottom: -7.5mm;

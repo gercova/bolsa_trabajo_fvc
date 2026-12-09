@@ -1555,6 +1555,9 @@
                     <div class="english-date-location">
                         {{ $issueCity }} {{ $issueDay }} de {{ $issueMonth }} del {{ $issueYear }}
                     </div>
+                    <div class="english-signatures-slot">
+                        @include('admin.certificates.partials.signatures', ['certificate' => $certificate, 'includeSignatures' => $includeSignatures ?? true])
+                    </div>
                 </div>
             </article>
             {{-- CERTIFICADO DE INGLÉS A NIVEL BÁSICO: REVERSO (CALIFICACIONES & QR) --}}
@@ -1623,7 +1626,7 @@
             </article>
         @elseif ($certificate->isSmartOffice())
             {{-- CERTIFICADO OFICINA ADMINISTRATIVA INTELIGENTE 4.0 --}}
-            <article class="certificate-sheet smart-sheet page-break" id="sheet-smart">
+            <article class="certificate-sheet smart-sheet page-break {{ $certificate->hasSignatories() ? 'smart-sheet--with-signatures' : '' }}" id="sheet-smart">
                 <!-- ── Outer Navy Frame ── -->
                 <div class="smart-outer-frame"></div>
                 <!-- ── Inner Gold Border ── -->
@@ -1720,6 +1723,9 @@
                                 class="smart-serial-code">{{ $certificate->code ?: $certificate->certificate_code }}</span>
                         </div>
                     </div>
+                </div>
+                <div class="smart-signatures-slot">
+                    @include('admin.certificates.partials.signatures', ['certificate' => $certificate, 'includeSignatures' => $includeSignatures ?? true])
                 </div>
             </article>
         @else

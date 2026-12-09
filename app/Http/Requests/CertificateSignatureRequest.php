@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\CertificateSignature;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class CertificateSignatureRequest extends FormRequest
 {
@@ -22,6 +23,7 @@ class CertificateSignatureRequest extends FormRequest
 
         $this->merge([
             'applies_to_all_courses' => $this->boolean('applies_to_all_courses'),
+            'is_director' => $this->boolean('is_director'),
             'is_active' => $this->has('is_active') ? $this->boolean('is_active') : true,
             'seal_position' => $this->input('seal_position') ?: 'left',
             'display_order' => $this->filled('display_order') ? (int) $this->input('display_order') : 1,
@@ -49,11 +51,43 @@ class CertificateSignatureRequest extends FormRequest
             'seal_position' => ['required', 'string', 'in:left,right'],
             'display_order' => ['required', 'integer', 'min:1', 'max:99'],
             'applies_to_all_courses' => ['boolean'],
+            'is_director' => ['boolean'],
             'is_active' => ['boolean'],
             'course_ids' => ['nullable', 'array'],
             'course_ids.*' => ['integer', 'exists:courses,id'],
             'seal_image' => [$sealRule, 'file', 'mimes:png,jpg,jpeg,webp,gif,svg', 'max:5120'],
             'signature_image' => [$sigRule, 'file', 'mimes:png,jpg,jpeg,webp,gif,svg', 'max:5120'],
+        ];
+    }
+
+    /**
+     * Only one active Director General signature may exist, so certificates never print two directors.
+     *
+     * @return array<int, \Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if (! $this->boolean('is_director') || ! $this->boolean('is_active')) {
+                    return;
+                }
+
+                $existing = $this->route('certificateSignature');
+
+                $anotherActiveDirectorExists = CertificateSignature::query()
+                    ->where('role_key', CertificateSignature::DIRECTOR_ROLE_KEY)
+                    ->where('is_active', true)
+                    ->when($existing instanceof CertificateSignature, fn ($query) => $query->whereKeyNot($existing->id))
+                    ->exists();
+
+                if ($anotherActiveDirectorExists) {
+                    $validator->errors()->add(
+                        'is_director',
+                        'Ya existe una firma activa del Director General. Desactive la anterior antes de registrar otra.'
+                    );
+                }
+            },
         ];
     }
 

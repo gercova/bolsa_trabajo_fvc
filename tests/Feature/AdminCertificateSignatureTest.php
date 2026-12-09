@@ -368,4 +368,149 @@ class AdminCertificateSignatureTest extends TestCase
             @unlink($tmpSig);
         }
     }
+
+    public function test_director_signature_prints_first_on_every_certificate_template(): void
+    {
+        Storage::fake('public');
+        CertificateSignature::query()->update(['is_active' => false]);
+
+        $coordinator = $this->createSignature('Lic. Coordinadora Primera', 'coordinator', 1);
+        $director = $this->createSignature('Mg. Director Prueba', CertificateSignature::DIRECTOR_ROLE_KEY, 5);
+        $director->update(['applies_to_all_courses' => true]);
+
+        $templates = [
+            'capacitacion' => 'CURSO ESTÁNDAR FIRMAS '.uniqid(),
+            'english' => 'INGLÉS A NIVEL BÁSICO FIRMAS '.uniqid(),
+            'oficina_4_0' => 'Oficina Administrativa Inteligente 4.0 '.uniqid(),
+        ];
+
+        foreach ($templates as $certificateType => $courseName) {
+            $course = Course::create([
+                'name' => $courseName,
+                'study_program_id' => $this->program->id,
+                'certificate_type' => $certificateType,
+                'is_active' => true,
+            ]);
+            $coordinator->courses()->attach($course->id);
+
+            $certificate = Certificate::create([
+                'user_id' => $this->student->id,
+                'course_id' => $course->id,
+                'certificate_type' => $certificateType,
+                'participation_type' => 'ASISTENTE',
+                'study_program_id' => $this->program->id,
+                'certificate_code' => 'SIG-TPL-'.$certificateType.'-'.mt_rand(1000, 9999),
+                'issue_date' => '2026-10-15',
+                'is_active' => true,
+            ]);
+
+            $names = array_column($certificate->getSignatoriesData(), 'name');
+            $this->assertSame(['Mg. Director Prueba', 'Lic. Coordinadora Primera'], $names, $certificateType);
+
+            $this->actingAs($this->admin)
+                ->get(route('admin.certificates.print', $certificate))
+                ->assertOk()
+                ->assertSee('class="cert-signatures-group', false)
+                ->assertSeeInOrder(['Mg. Director Prueba', 'Lic. Coordinadora Primera'], false);
+        }
+    }
+
+    public function test_signature_is_not_printed_when_not_selected_for_the_course_or_disabled(): void
+    {
+        Storage::fake('public');
+        CertificateSignature::query()->update(['is_active' => false]);
+
+        $course = Course::create([
+            'name' => 'CURSO SIN SELECCIÓN '.uniqid(),
+            'study_program_id' => $this->program->id,
+            'certificate_type' => 'capacitacion',
+            'is_active' => true,
+        ]);
+        $certificate = Certificate::create([
+            'user_id' => $this->student->id,
+            'course_id' => $course->id,
+            'certificate_type' => 'capacitacion',
+            'study_program_id' => $this->program->id,
+            'certificate_code' => 'SIG-NOSEL-'.mt_rand(1000, 9999),
+            'issue_date' => '2026-10-15',
+            'is_active' => true,
+        ]);
+
+        $this->createSignature('Firmante No Seleccionado', 'other', 1);
+        $disabledDirector = $this->createSignature('Director Inactivo', CertificateSignature::DIRECTOR_ROLE_KEY, 1);
+        $disabledDirector->update(['applies_to_all_courses' => true, 'is_active' => false]);
+
+        $this->assertSame([], $certificate->getSignatoriesData());
+    }
+
+    public function test_only_one_active_director_signature_is_allowed(): void
+    {
+        Storage::fake('public');
+        CertificateSignature::query()->update(['is_active' => false]);
+        $this->createSignature('Director Vigente', CertificateSignature::DIRECTOR_ROLE_KEY, 1);
+
+        $payload = [
+            'signer_name' => 'Director Duplicado',
+            'position_title' => 'DIRECTOR GENERAL',
+            'seal_position' => 'left',
+            'display_order' => 2,
+            'applies_to_all_courses' => true,
+            'is_director' => true,
+            'seal_image' => UploadedFile::fake()->image('seal.png', 120, 120),
+            'signature_image' => UploadedFile::fake()->image('sig.png', 200, 90),
+        ];
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.certificate-signatures.store'), $payload + ['is_active' => true])
+            ->assertSessionHasErrors('is_director');
+
+        $this->actingAs($this->admin)
+            ->post(route('admin.certificate-signatures.store'), $payload + ['is_active' => false])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            CertificateSignature::DIRECTOR_ROLE_KEY,
+            CertificateSignature::where('signer_name', 'Director Duplicado')->value('role_key')
+        );
+    }
+
+    public function test_index_reports_course_coverage_and_missing_director(): void
+    {
+        Storage::fake('public');
+        CertificateSignature::query()->update(['is_active' => false]);
+
+        $course = Course::create([
+            'name' => 'CURSO COBERTURA '.uniqid(),
+            'study_program_id' => $this->program->id,
+            'certificate_type' => 'capacitacion',
+            'is_active' => true,
+        ]);
+        $this->createSignature('Coordinador Cobertura', 'coordinator', 1)->courses()->attach($course->id);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.certificate-signatures.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('hasActiveDirector', false)
+                ->where('courseCoverage', fn ($coverage) => collect($coverage)
+                    ->contains(fn ($row) => $row['course_id'] === $course->id
+                        && $row['has_director'] === false
+                        && $row['signatories'][0]['name'] === 'Coordinador Cobertura'))
+            );
+    }
+
+    private function createSignature(string $name, string $roleKey, int $displayOrder): CertificateSignature
+    {
+        return CertificateSignature::create([
+            'role_key' => $roleKey,
+            'signer_name' => $name,
+            'position_title' => mb_strtoupper($roleKey),
+            'institution_label' => 'I.E.S.T.P. “F.V.C”',
+            'seal_path' => UploadedFile::fake()->image('seal.png', 120, 120)->store('certificate-signatures/seals', 'public'),
+            'signature_path' => UploadedFile::fake()->image('sig.png', 200, 90)->store('certificate-signatures/signatures', 'public'),
+            'seal_position' => 'left',
+            'applies_to_all_courses' => false,
+            'display_order' => $displayOrder,
+            'is_active' => true,
+        ]);
+    }
 }

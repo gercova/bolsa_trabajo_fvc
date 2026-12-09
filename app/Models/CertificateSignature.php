@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Storage;
@@ -9,6 +10,11 @@ use Illuminate\Support\Str;
 
 class CertificateSignature extends Model
 {
+    /**
+     * Role key that identifies the principal signatory (Director General).
+     */
+    public const DIRECTOR_ROLE_KEY = 'director';
+
     protected $fillable = [
         'role_key',
         'signer_name',
@@ -25,6 +31,7 @@ class CertificateSignature extends Model
     protected $appends = [
         'seal_url',
         'signature_url',
+        'is_director',
     ];
 
     /**
@@ -48,6 +55,51 @@ class CertificateSignature extends Model
     {
         return $this->belongsToMany(Course::class, 'certificate_signature_course', 'certificate_signature_id', 'course_id')
             ->withTimestamps();
+    }
+
+    /**
+     * Signatures enabled for certificates: active and with both the signature and seal images uploaded.
+     */
+    public function scopeEnabled(Builder $query): Builder
+    {
+        return $query->where('is_active', true)
+            ->whereNotNull('signature_path')
+            ->where('signature_path', '!=', '')
+            ->whereNotNull('seal_path')
+            ->where('seal_path', '!=', '');
+    }
+
+    /**
+     * Enabled signatures that are either global or explicitly selected for the given course.
+     */
+    public function scopeEnabledForCourse(Builder $query, ?int $courseId): Builder
+    {
+        return $query->enabled()
+            ->where(function (Builder $scopeQuery) use ($courseId) {
+                $scopeQuery->where('applies_to_all_courses', true);
+
+                if ($courseId) {
+                    $scopeQuery->orWhereHas('courses', fn (Builder $courseQuery) => $courseQuery->where('courses.id', $courseId));
+                }
+            });
+    }
+
+    /**
+     * Order signatures as they appear on certificates: Director General first, then by display order.
+     */
+    public function scopeOrderedForCertificate(Builder $query): Builder
+    {
+        return $query->orderByRaw('CASE WHEN role_key = ? THEN 0 ELSE 1 END', [self::DIRECTOR_ROLE_KEY])
+            ->orderBy('display_order')
+            ->orderBy('id');
+    }
+
+    /**
+     * Whether this signatory is the Director General (principal signature).
+     */
+    public function getIsDirectorAttribute(): bool
+    {
+        return $this->role_key === self::DIRECTOR_ROLE_KEY;
     }
 
     /**

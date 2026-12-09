@@ -8,6 +8,7 @@ use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -45,8 +46,7 @@ class CertificateSignatureController extends Controller
             ->when($status !== null && $status !== '', function ($q) use ($status) {
                 $q->where('is_active', (bool) $status);
             })
-            ->orderBy('display_order', 'asc')
-            ->orderBy('id', 'asc');
+            ->orderedForCertificate();
 
         $signatures = $query->get();
 
@@ -60,8 +60,15 @@ class CertificateSignatureController extends Controller
         $globalSignatures = CertificateSignature::where('applies_to_all_courses', true)->count();
         $coursesCoveredCount = (int) DB::table('certificate_signature_course')->distinct('course_id')->count('course_id');
 
+        $hasActiveDirector = CertificateSignature::query()
+            ->where('role_key', CertificateSignature::DIRECTOR_ROLE_KEY)
+            ->where('is_active', true)
+            ->exists();
+
         return Inertia::render('Admin/CertificateSignatures/Index', [
             'signatures' => $signatures,
+            'courseCoverage' => $this->buildCourseCoverage($courses),
+            'hasActiveDirector' => $hasActiveDirector,
             'courses' => $courses,
             'totalSignatures' => $totalSignatures,
             'activeSignatures' => $activeSignatures,
@@ -88,17 +95,14 @@ class CertificateSignatureController extends Controller
                 ? $this->storeProcessedImageAsset($request->file('signature_image'), 'certificate-signatures/signatures')
                 : null;
 
-            $roleKey = trim((string) ($validated['role_key'] ?? ''));
-            if ($roleKey === '') {
-                $roleKey = Str::limit(Str::slug($validated['position_title'], '_'), 60, '') ?: 'signatory';
-            }
+            $roleKey = $this->resolveRoleKey($validated);
 
             $signature = DB::transaction(function () use ($validated, $sealPath, $signaturePath, $roleKey) {
                 $record = CertificateSignature::create([
                     'role_key' => $roleKey,
                     'signer_name' => $validated['signer_name'],
                     'position_title' => $validated['position_title'],
-                    'institution_label' => $validated['institution_label'] ?: 'I.E.S.T.P. “F.V.C”',
+                    'institution_label' => ($validated['institution_label'] ?? null) ?: 'I.E.S.T.P. “F.V.C”',
                     'seal_path' => $sealPath,
                     'signature_path' => $signaturePath,
                     'seal_position' => $validated['seal_position'] ?? 'left',
@@ -141,17 +145,14 @@ class CertificateSignatureController extends Controller
                 ? $this->storeProcessedImageAsset($request->file('signature_image'), 'certificate-signatures/signatures')
                 : $oldSignaturePath;
 
-            $roleKey = trim((string) ($validated['role_key'] ?? $certificateSignature->role_key ?? ''));
-            if ($roleKey === '') {
-                $roleKey = Str::limit(Str::slug($validated['position_title'], '_'), 60, '') ?: 'signatory';
-            }
+            $roleKey = $this->resolveRoleKey($validated, $certificateSignature);
 
             DB::transaction(function () use ($certificateSignature, $validated, $newSealPath, $newSignaturePath, $roleKey) {
                 $certificateSignature->update([
                     'role_key' => $roleKey,
                     'signer_name' => $validated['signer_name'],
                     'position_title' => $validated['position_title'],
-                    'institution_label' => $validated['institution_label'] ?: 'I.E.S.T.P. “F.V.C”',
+                    'institution_label' => ($validated['institution_label'] ?? null) ?: 'I.E.S.T.P. “F.V.C”',
                     'seal_path' => $newSealPath,
                     'signature_path' => $newSignaturePath,
                     'seal_position' => $validated['seal_position'] ?? 'left',
@@ -213,6 +214,70 @@ class CertificateSignatureController extends Controller
         $certificateSignature->save();
 
         return back()->with('success', 'Estado de la firma actualizado.');
+    }
+
+    /**
+     * Determine the role key: the Director General flag wins, otherwise keep the existing key
+     * (unless it was the director's) or derive one from the position title.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function resolveRoleKey(array $validated, ?CertificateSignature $existing = null): string
+    {
+        if (! empty($validated['is_director'])) {
+            return CertificateSignature::DIRECTOR_ROLE_KEY;
+        }
+
+        $roleKey = trim((string) ($validated['role_key'] ?? $existing?->role_key ?? ''));
+        if ($roleKey === CertificateSignature::DIRECTOR_ROLE_KEY) {
+            $roleKey = '';
+        }
+
+        if ($roleKey === '') {
+            $roleKey = Str::limit(Str::slug($validated['position_title'], '_'), 60, '') ?: 'signatory';
+        }
+
+        return $roleKey;
+    }
+
+    /**
+     * Signatories that will be printed on each active course's certificates, in print order.
+     *
+     * @param  Collection<int, Course>  $courses
+     * @return array<int, array{course_id: int, course_name: string, has_director: bool, signatories: array<int, array{id: int, name: string, title: string, is_director: bool}>}>
+     */
+    private function buildCourseCoverage(Collection $courses): array
+    {
+        $enabledSignatures = CertificateSignature::query()
+            ->with('courses:id')
+            ->enabled()
+            ->orderedForCertificate()
+            ->get();
+
+        return $courses
+            ->where('is_active', true)
+            ->map(function (Course $course) use ($enabledSignatures) {
+                $signatories = $enabledSignatures
+                    ->filter(fn (CertificateSignature $signature) => $signature->applies_to_all_courses
+                        || $signature->courses->contains('id', $course->id))
+                    ->map(fn (CertificateSignature $signature) => [
+                        'id' => $signature->id,
+                        'name' => $signature->signer_name,
+                        'title' => $signature->position_title,
+                        'is_director' => $signature->is_director,
+                    ])
+                    ->values()
+                    ->all();
+
+                return [
+                    'course_id' => $course->id,
+                    'course_name' => $course->name,
+                    'has_director' => collect($signatories)->contains('is_director', true),
+                    'signatories' => $signatories,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

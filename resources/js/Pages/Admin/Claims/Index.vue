@@ -233,94 +233,96 @@ function formatDate(dateStr) {
             </div>
 
             <!-- Detail & Status Modal -->
-            <div v-if="showModal && selectedClaim" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm">
-                <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
-                    <!-- Modal Header -->
-                    <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-                        <h3 class="text-sm font-extrabold text-gray-800 flex items-center gap-2">
-                            <span class="w-1.5 h-4 bg-blue-600 rounded-full"></span>
-                            Detalle de Reclamación #{{ selectedClaim.id }}
-                        </h3>
-                        <button @click="showModal = false" type="button" class="text-gray-400 hover:text-gray-600">
-                            <i class="bi bi-x-lg text-sm"></i>
-                        </button>
-                    </div>
+            <Teleport to="body">
+                <div v-if="showModal && selectedClaim" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm">
+                    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
+                        <!-- Modal Header -->
+                        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                            <h3 class="text-sm font-extrabold text-gray-800 flex items-center gap-2">
+                                <span class="w-1.5 h-4 bg-blue-600 rounded-full"></span>
+                                Detalle de Reclamación #{{ selectedClaim.id }}
+                            </h3>
+                            <button @click="showModal = false" type="button" class="text-gray-400 hover:text-gray-600">
+                                <i class="bi bi-x-lg text-sm"></i>
+                            </button>
+                        </div>
 
-                    <!-- Claim Info -->
-                    <div class="space-y-4 text-xs">
-                        <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                            <div>
-                                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Nombres y Apellidos</span>
-                                <span class="font-bold text-slate-800">{{ selectedClaim.names }}</span>
+                        <!-- Claim Info -->
+                        <div class="space-y-4 text-xs">
+                            <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                <div>
+                                    <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Nombres y Apellidos</span>
+                                    <span class="font-bold text-slate-800">{{ selectedClaim.names }}</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Documento (DNI/CE)</span>
+                                    <span class="font-bold text-slate-800">{{ selectedClaim.dni }}</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Correo Electrónico</span>
+                                    <a :href="`mailto:${selectedClaim.email}`" class="font-bold text-blue-600 hover:underline">
+                                        {{ selectedClaim.email }}
+                                    </a>
+                                </div>
+                                <div>
+                                    <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Fecha de Envío</span>
+                                    <span class="font-bold text-slate-800">{{ formatDate(selectedClaim.created_at) }}</span>
+                                </div>
                             </div>
+
                             <div>
-                                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Documento (DNI/CE)</span>
-                                <span class="font-bold text-slate-800">{{ selectedClaim.dni }}</span>
+                                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Asunto / Tipo de Incidencia</span>
+                                <span class="font-bold text-slate-800 text-sm">{{ selectedClaim.subject }}</span>
                             </div>
+
                             <div>
-                                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Correo Electrónico</span>
-                                <a :href="`mailto:${selectedClaim.email}`" class="font-bold text-blue-600 hover:underline">
-                                    {{ selectedClaim.email }}
+                                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Descripción del Reclamo / Queja</span>
+                                <p class="bg-slate-50/50 border border-slate-100 rounded-xl p-3.5 text-slate-700 leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
+                                    {{ selectedClaim.message }}
+                                </p>
+                            </div>
+
+                            <!-- Sustento Attachment -->
+                            <div v-if="selectedClaim.file_path">
+                                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1.5">Archivo Adjunto Sustentatorio</span>
+                                <a :href="`/storage/${selectedClaim.file_path}`"
+                                   target="_blank"
+                                   class="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-bold transition-all bg-blue-50 border border-blue-100 px-3.5 py-2 rounded-xl">
+                                    <i class="bi bi-file-earmark-arrow-down-fill text-base"></i> Descargar Documento Adjunto
                                 </a>
                             </div>
-                            <div>
-                                <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Fecha de Envío</span>
-                                <span class="font-bold text-slate-800">{{ formatDate(selectedClaim.created_at) }}</span>
+
+                            <!-- Update Status Form -->
+                            <div class="pt-2 border-t border-gray-100">
+                                <label class="block text-slate-700 font-bold mb-1.5">Actualizar Estado de la Solicitud</label>
+                                <select v-model="selectedStatus"
+                                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+                                    <option value="pendiente">Pendiente</option>
+                                    <option value="leido">Leído</option>
+                                    <option value="respondido">Respondido</option>
+                                    <option value="cerrado">Cerrado</option>
+                                </select>
                             </div>
                         </div>
 
-                        <div>
-                            <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Asunto / Tipo de Incidencia</span>
-                            <span class="font-bold text-slate-800 text-sm">{{ selectedClaim.subject }}</span>
+                        <!-- Modal Actions -->
+                        <div class="bg-gray-50 -mx-6 -mb-6 px-6 py-3 border-t border-gray-100 flex flex-col sm:flex-row-reverse gap-2 rounded-b-2xl">
+                            <button @click="updateStatus"
+                                    :disabled="isUpdatingStatus"
+                                    type="button"
+                                    class="w-full sm:w-auto inline-flex justify-center items-center gap-1.5 rounded-xl border border-transparent shadow-sm px-5 py-2.5 bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 transition-all disabled:opacity-60">
+                                <span v-if="isUpdatingStatus">Guardando...</span>
+                                <span v-else class="flex items-center gap-1.5"><i class="bi bi-floppy-fill"></i> Guardar Cambios</span>
+                            </button>
+                            <button @click="showModal = false"
+                                    type="button"
+                                    class="w-full sm:w-auto inline-flex justify-center rounded-xl border border-gray-300 shadow-sm px-5 py-2.5 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all">
+                                Cerrar
+                            </button>
                         </div>
-
-                        <div>
-                            <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1">Descripción del Reclamo / Queja</span>
-                            <p class="bg-slate-50/50 border border-slate-100 rounded-xl p-3.5 text-slate-700 leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">
-                                {{ selectedClaim.message }}
-                            </p>
-                        </div>
-
-                        <!-- Sustento Attachment -->
-                        <div v-if="selectedClaim.file_path">
-                            <span class="text-slate-400 block text-[10px] uppercase font-bold tracking-wider mb-1.5">Archivo Adjunto Sustentatorio</span>
-                            <a :href="`/storage/${selectedClaim.file_path}`"
-                               target="_blank"
-                               class="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-bold transition-all bg-blue-50 border border-blue-100 px-3.5 py-2 rounded-xl">
-                                <i class="bi bi-file-earmark-arrow-down-fill text-base"></i> Descargar Documento Adjunto
-                            </a>
-                        </div>
-
-                        <!-- Update Status Form -->
-                        <div class="pt-2 border-t border-gray-100">
-                            <label class="block text-slate-700 font-bold mb-1.5">Actualizar Estado de la Solicitud</label>
-                            <select v-model="selectedStatus"
-                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
-                                <option value="pendiente">Pendiente</option>
-                                <option value="leido">Leído</option>
-                                <option value="respondido">Respondido</option>
-                                <option value="cerrado">Cerrado</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Modal Actions -->
-                    <div class="bg-gray-50 -mx-6 -mb-6 px-6 py-3 border-t border-gray-100 flex flex-col sm:flex-row-reverse gap-2 rounded-b-2xl">
-                        <button @click="updateStatus"
-                                :disabled="isUpdatingStatus"
-                                type="button"
-                                class="w-full sm:w-auto inline-flex justify-center items-center gap-1.5 rounded-xl border border-transparent shadow-sm px-5 py-2.5 bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 transition-all disabled:opacity-60">
-                            <span v-if="isUpdatingStatus">Guardando...</span>
-                            <span v-else class="flex items-center gap-1.5"><i class="bi bi-floppy-fill"></i> Guardar Cambios</span>
-                        </button>
-                        <button @click="showModal = false"
-                                type="button"
-                                class="w-full sm:w-auto inline-flex justify-center rounded-xl border border-gray-300 shadow-sm px-5 py-2.5 bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 transition-all">
-                            Cerrar
-                        </button>
                     </div>
                 </div>
-            </div>
+            </Teleport>
         </div>
     </AdminLayout>
 </template>

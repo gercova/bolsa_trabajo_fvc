@@ -595,74 +595,76 @@ const jsonLd = computed(() => {
             </div>
 
             <!-- TEACHER DETAIL MODAL -->
-            <div
-                v-if="showModal && activeTeacher"
-                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
-            >
-                <div class="bg-white rounded-3xl max-w-lg w-full p-8 shadow-2xl space-y-6 relative border border-slate-100">
-                    <button
-                        type="button"
-                        @click="closeModal"
-                        class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
-                    >
-                        <i class="bi bi-x-lg text-lg"></i>
-                    </button>
-
-                    <div class="flex items-center gap-4">
-                        <img
-                            v-if="activeTeacher.photo"
-                            :src="activeTeacher.photo"
-                            :alt="activeTeacher.name"
-                            class="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm"
-                        />
-                        <div
-                            v-else
-                            class="w-20 h-20 rounded-2xl bg-blue-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-sm"
+            <Teleport to="body">
+                <div
+                    v-if="showModal && activeTeacher"
+                    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+                >
+                    <div class="bg-white rounded-3xl max-w-lg w-full p-8 shadow-2xl space-y-6 relative border border-slate-100">
+                        <button
+                            type="button"
+                            @click="closeModal"
+                            class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
                         >
-                            {{ getInitials(activeTeacher.name) }}
-                        </div>
-                        <div>
-                            <span v-if="activeTeacher.isCoordinator" class="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-900 mb-1">
-                                Coordinador Académico
-                            </span>
-                            <h3 class="text-xl font-black text-slate-900 leading-tight">{{ activeTeacher.name }}</h3>
-                            <p class="text-xs font-bold text-blue-600 mt-0.5">{{ activeTeacher.role }}</p>
-                            <p class="text-[11px] text-slate-500 font-medium">{{ activeTeacher.program }}</p>
-                        </div>
-                    </div>
+                            <i class="bi bi-x-lg text-lg"></i>
+                        </button>
 
-                    <div class="space-y-3 pt-2 border-t border-slate-100 text-sm">
-                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-                            <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Especialidad Formativa</p>
-                            <p class="text-xs font-bold text-slate-800 mt-1 leading-snug">{{ activeTeacher.specialty }}</p>
-                        </div>
-
-                        <div v-if="activeTeacher.email" class="flex items-center gap-3 text-xs">
-                            <i class="bi bi-envelope text-blue-600 text-base"></i>
-                            <a :href="`mailto:${activeTeacher.email}`" class="text-slate-700 hover:underline break-all">{{ activeTeacher.email }}</a>
-                        </div>
-
-                        <div v-if="activeTeacher.cvUrl" class="pt-2">
-                            <a
-                                :href="activeTeacher.cvUrl"
-                                target="_blank"
-                                download
-                                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl transition"
+                        <div class="flex items-center gap-4">
+                            <img
+                                v-if="activeTeacher.photo"
+                                :src="activeTeacher.photo"
+                                :alt="activeTeacher.name"
+                                class="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm"
+                            />
+                            <div
+                                v-else
+                                class="w-20 h-20 rounded-2xl bg-blue-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-sm"
                             >
-                                <i class="bi bi-file-earmark-pdf text-base"></i> Descargar Currículum Vitae (CV)
-                            </a>
+                                {{ getInitials(activeTeacher.name) }}
+                            </div>
+                            <div>
+                                <span v-if="activeTeacher.isCoordinator" class="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-900 mb-1">
+                                    Coordinador Académico
+                                </span>
+                                <h3 class="text-xl font-black text-slate-900 leading-tight">{{ activeTeacher.name }}</h3>
+                                <p class="text-xs font-bold text-blue-600 mt-0.5">{{ activeTeacher.role }}</p>
+                                <p class="text-[11px] text-slate-500 font-medium">{{ activeTeacher.program }}</p>
+                            </div>
                         </div>
-                    </div>
 
-                    <button
-                        type="button"
-                        @click="closeModal"
-                        class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition cursor-pointer"
-                    >
-                        Cerrar
-                    </button>
+                        <div class="space-y-3 pt-2 border-t border-slate-100 text-sm">
+                            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                                <p class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Especialidad Formativa</p>
+                                <p class="text-xs font-bold text-slate-800 mt-1 leading-snug">{{ activeTeacher.specialty }}</p>
+                            </div>
+
+                            <div v-if="activeTeacher.email" class="flex items-center gap-3 text-xs">
+                                <i class="bi bi-envelope text-blue-600 text-base"></i>
+                                <a :href="`mailto:${activeTeacher.email}`" class="text-slate-700 hover:underline break-all">{{ activeTeacher.email }}</a>
+                            </div>
+
+                            <div v-if="activeTeacher.cvUrl" class="pt-2">
+                                <a
+                                    :href="activeTeacher.cvUrl"
+                                    target="_blank"
+                                    download
+                                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl transition"
+                                >
+                                    <i class="bi bi-file-earmark-pdf text-base"></i> Descargar Currículum Vitae (CV)
+                                </a>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="closeModal"
+                            class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition cursor-pointer"
+                        >
+                            Cerrar
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </Teleport>
         </div>
     </PublicLayout>
 </template>

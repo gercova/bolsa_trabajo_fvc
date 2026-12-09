@@ -315,30 +315,32 @@ function getImageUrl(blog) {
         </div>
 
         <!-- Delete Modal -->
-        <div v-if="deleteModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 transform transition-all animate-scale-up">
-                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
-                    <i class="bi bi-exclamation-triangle"></i>
-                </div>
-                <h3 class="text-lg font-black text-gray-900 text-center">¿Eliminar esta publicación?</h3>
-                <p class="text-xs text-gray-500 text-center mt-2">
-                    Esta acción eliminará de forma permanente la noticia "<strong class="text-gray-800">{{ blogToDelete?.title }}</strong>" y todas sus imágenes asociadas.
-                </p>
-                <div class="flex items-center gap-3 mt-6">
-                    <button @click="deleteModalOpen = false"
-                            type="button"
-                            class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors">
-                        Cancelar
-                    </button>
-                    <button @click="executeDelete"
-                            :disabled="isSubmitting"
-                            type="button"
-                            class="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-600/20 transition-colors disabled:opacity-50">
-                        <span v-if="isSubmitting">Eliminando...</span>
-                        <span v-else>Sí, Eliminar</span>
-                    </button>
+        <Teleport to="body">
+            <div v-if="deleteModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 transform transition-all animate-scale-up">
+                    <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-gray-900 text-center">¿Eliminar esta publicación?</h3>
+                    <p class="text-xs text-gray-500 text-center mt-2">
+                        Esta acción eliminará de forma permanente la noticia "<strong class="text-gray-800">{{ blogToDelete?.title }}</strong>" y todas sus imágenes asociadas.
+                    </p>
+                    <div class="flex items-center gap-3 mt-6">
+                        <button @click="deleteModalOpen = false"
+                                type="button"
+                                class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors">
+                            Cancelar
+                        </button>
+                        <button @click="executeDelete"
+                                :disabled="isSubmitting"
+                                type="button"
+                                class="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-600/20 transition-colors disabled:opacity-50">
+                            <span v-if="isSubmitting">Eliminando...</span>
+                            <span v-else>Sí, Eliminar</span>
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

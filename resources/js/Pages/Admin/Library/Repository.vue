@@ -611,634 +611,644 @@ const executeDelete = () => {
             </div>
 
             <!-- 1. MODAL: CREATE BOOK -->
-            <div
-                v-if="showCreateModal"
-                class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-                @click.self="showCreateModal = false"
-            >
-                <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-                        <div>
-                            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                                <i class="bi bi-cloud-arrow-up-fill text-teal-800"></i> Subir Contenido al Repositorio
-                            </h3>
-                            <p class="text-xs text-slate-500">Agregue libros, manuales, revistas o enlaces académicos al acervo institucional.</p>
-                        </div>
-                        <button type="button" @click="showCreateModal = false" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
-                            <i class="bi bi-x-lg"></i>
-                        </button>
-                    </div>
-
-                    <form @submit.prevent="submitCreateBook" class="space-y-4 text-xs">
-                        <!-- Source Type Switch -->
-                        <div class="flex items-center gap-3 bg-slate-50 p-2 rounded-xl border border-slate-200/70">
-                            <button
-                                type="button"
-                                @click="createSourceType = 'file'"
-                                :class="createSourceType === 'file' ? 'bg-white shadow-xs text-teal-900 font-bold' : 'text-slate-600'"
-                                class="flex-1 py-1.5 rounded-lg text-center transition"
-                            >
-                                <i class="bi bi-file-earmark-pdf mr-1"></i> Archivo PDF Local
-                            </button>
-                            <button
-                                type="button"
-                                @click="createSourceType = 'link'"
-                                :class="createSourceType === 'link' ? 'bg-white shadow-xs text-teal-900 font-bold' : 'text-slate-600'"
-                                class="flex-1 py-1.5 rounded-lg text-center transition"
-                            >
-                                <i class="bi bi-link-45deg mr-1"></i> Enlace Web / Externo
-                            </button>
-                        </div>
-
-                        <!-- Title -->
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Título del Documento *</label>
-                            <input
-                                type="text"
-                                v-model="createForm.title"
-                                required
-                                placeholder="Ej: Fundamentos de Redes y Comunicaciones"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
-                                :class="createForm.errors.title ? 'border-rose-400' : 'border-slate-200'"
-                            />
-                            <p v-if="createForm.errors.title" class="text-rose-500 text-[11px] mt-1">{{ createForm.errors.title }}</p>
-                        </div>
-
-                        <!-- Author & Category -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Teleport to="body">
+                <div
+                    v-if="showCreateModal"
+                    class="fixed inset-0 z-[100] overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    @click.self="showCreateModal = false"
+                >
+                    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                             <div>
-                                <label class="block font-bold text-slate-700 mb-1">Autor(es) *</label>
+                                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                    <i class="bi bi-cloud-arrow-up-fill text-teal-800"></i> Subir Contenido al Repositorio
+                                </h3>
+                                <p class="text-xs text-slate-500">Agregue libros, manuales, revistas o enlaces académicos al acervo institucional.</p>
+                            </div>
+                            <button type="button" @click="showCreateModal = false" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <form @submit.prevent="submitCreateBook" class="space-y-4 text-xs">
+                            <!-- Source Type Switch -->
+                            <div class="flex items-center gap-3 bg-slate-50 p-2 rounded-xl border border-slate-200/70">
+                                <button
+                                    type="button"
+                                    @click="createSourceType = 'file'"
+                                    :class="createSourceType === 'file' ? 'bg-white shadow-xs text-teal-900 font-bold' : 'text-slate-600'"
+                                    class="flex-1 py-1.5 rounded-lg text-center transition"
+                                >
+                                    <i class="bi bi-file-earmark-pdf mr-1"></i> Archivo PDF Local
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="createSourceType = 'link'"
+                                    :class="createSourceType === 'link' ? 'bg-white shadow-xs text-teal-900 font-bold' : 'text-slate-600'"
+                                    class="flex-1 py-1.5 rounded-lg text-center transition"
+                                >
+                                    <i class="bi bi-link-45deg mr-1"></i> Enlace Web / Externo
+                                </button>
+                            </div>
+
+                            <!-- Title -->
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Título del Documento *</label>
                                 <input
                                     type="text"
-                                    v-model="createForm.author"
+                                    v-model="createForm.title"
                                     required
-                                    placeholder="Ej: Andrew S. Tanenbaum"
+                                    placeholder="Ej: Fundamentos de Redes y Comunicaciones"
                                     class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
-                                    :class="createForm.errors.author ? 'border-rose-400' : 'border-slate-200'"
+                                    :class="createForm.errors.title ? 'border-rose-400' : 'border-slate-200'"
                                 />
-                                <p v-if="createForm.errors.author" class="text-rose-500 text-[11px] mt-1">{{ createForm.errors.author }}</p>
+                                <p v-if="createForm.errors.title" class="text-rose-500 text-[11px] mt-1">{{ createForm.errors.title }}</p>
                             </div>
 
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Tipo de Contenido *</label>
-                                <select
-                                    v-model="createForm.category"
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
-                                >
-                                    <option value="Libro">Libro</option>
-                                    <option value="Revista">Revista</option>
-                                    <option value="Paper">Paper / Artículo Científico</option>
-                                    <option value="Tesis">Tesis</option>
-                                    <option value="Documento">Documento Institucional</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Study Program & Year -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Carrera / Programa de Estudios</label>
-                                <select
-                                    v-model="createForm.study_program_id"
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
-                                >
-                                    <option value="">General (Todas las carreras)</option>
-                                    <option v-for="prog in studyPrograms" :key="prog.id" :value="prog.id">
-                                        {{ prog.name }}
-                                    </option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Año de Publicación</label>
-                                <input
-                                    type="number"
-                                    v-model="createForm.publication_year"
-                                    placeholder="Ej: 2024"
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
-                                />
-                            </div>
-                        </div>
-
-                        <!-- Source inputs -->
-                        <div v-if="createSourceType === 'file'">
-                            <label class="block font-bold text-slate-700 mb-1">Archivo PDF *</label>
-                            <input
-                                type="file"
-                                accept="application/pdf"
-                                @change="handleCreatePdfChange"
-                                class="w-full text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-teal-50 file:text-teal-800 hover:file:bg-teal-100 transition border border-slate-200 rounded-xl p-1 bg-slate-50 cursor-pointer"
-                            />
-                            <p v-if="createPdfName" class="text-teal-700 font-semibold mt-1">
-                                <i class="bi bi-file-earmark-check"></i> {{ createPdfName }}
-                            </p>
-                        </div>
-
-                        <div v-else>
-                            <label class="block font-bold text-slate-700 mb-1">URL / Enlace Directo *</label>
-                            <input
-                                type="url"
-                                v-model="createForm.external_url"
-                                placeholder="https://repositorio.academico.org/documento.pdf"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
-                            />
-                        </div>
-
-                        <!-- Cover image -->
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Portada del Documento (Opcional)</label>
-                            <div class="flex items-center gap-3">
-                                <div v-if="createCoverPreview" class="w-12 h-16 rounded overflow-hidden border border-slate-200 shrink-0">
-                                    <img :src="createCoverPreview" class="w-full h-full object-cover" />
+                            <!-- Author & Category -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Autor(es) *</label>
+                                    <input
+                                        type="text"
+                                        v-model="createForm.author"
+                                        required
+                                        placeholder="Ej: Andrew S. Tanenbaum"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
+                                        :class="createForm.errors.author ? 'border-rose-400' : 'border-slate-200'"
+                                    />
+                                    <p v-if="createForm.errors.author" class="text-rose-500 text-[11px] mt-1">{{ createForm.errors.author }}</p>
                                 </div>
+
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Tipo de Contenido *</label>
+                                    <select
+                                        v-model="createForm.category"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
+                                    >
+                                        <option value="Libro">Libro</option>
+                                        <option value="Revista">Revista</option>
+                                        <option value="Paper">Paper / Artículo Científico</option>
+                                        <option value="Tesis">Tesis</option>
+                                        <option value="Documento">Documento Institucional</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Study Program & Year -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Carrera / Programa de Estudios</label>
+                                    <select
+                                        v-model="createForm.study_program_id"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
+                                    >
+                                        <option value="">General (Todas las carreras)</option>
+                                        <option v-for="prog in studyPrograms" :key="prog.id" :value="prog.id">
+                                            {{ prog.name }}
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Año de Publicación</label>
+                                    <input
+                                        type="number"
+                                        v-model="createForm.publication_year"
+                                        placeholder="Ej: 2024"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
+                                    />
+                                </div>
+                            </div>
+
+                            <!-- Source inputs -->
+                            <div v-if="createSourceType === 'file'">
+                                <label class="block font-bold text-slate-700 mb-1">Archivo PDF *</label>
                                 <input
                                     type="file"
-                                    accept="image/*"
-                                    @change="handleCreateCoverChange"
-                                    class="w-full text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 transition border border-slate-200 rounded-xl p-1 bg-slate-50 cursor-pointer"
+                                    accept="application/pdf"
+                                    @change="handleCreatePdfChange"
+                                    class="w-full text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-teal-50 file:text-teal-800 hover:file:bg-teal-100 transition border border-slate-200 rounded-xl p-1 bg-slate-50 cursor-pointer"
                                 />
+                                <p v-if="createPdfName" class="text-teal-700 font-semibold mt-1">
+                                    <i class="bi bi-file-earmark-check"></i> {{ createPdfName }}
+                                </p>
                             </div>
-                        </div>
 
-                        <!-- Publisher & ISBN -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Editorial / Fuente</label>
+                            <div v-else>
+                                <label class="block font-bold text-slate-700 mb-1">URL / Enlace Directo *</label>
                                 <input
-                                    type="text"
-                                    v-model="createForm.publisher"
-                                    placeholder="Ej: Pearson / SciELO"
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
+                                    type="url"
+                                    v-model="createForm.external_url"
+                                    placeholder="https://repositorio.academico.org/documento.pdf"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
                                 />
                             </div>
+
+                            <!-- Cover image -->
                             <div>
-                                <label class="block font-bold text-slate-700 mb-1">ISBN / Identificador</label>
-                                <input
-                                    type="text"
-                                    v-model="createForm.isbn"
-                                    placeholder="Ej: 978-0132126953"
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
-                                />
+                                <label class="block font-bold text-slate-700 mb-1">Portada del Documento (Opcional)</label>
+                                <div class="flex items-center gap-3">
+                                    <div v-if="createCoverPreview" class="w-12 h-16 rounded overflow-hidden border border-slate-200 shrink-0">
+                                        <img :src="createCoverPreview" class="w-full h-full object-cover" />
+                                    </div>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        @change="handleCreateCoverChange"
+                                        class="w-full text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 transition border border-slate-200 rounded-xl p-1 bg-slate-50 cursor-pointer"
+                                    />
+                                </div>
                             </div>
-                        </div>
 
-                        <!-- Description -->
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Sinopsis / Descripción</label>
-                            <textarea
-                                v-model="createForm.description"
-                                rows="3"
-                                placeholder="Breve resumen o contenido temático..."
-                                class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
-                            ></textarea>
-                        </div>
+                            <!-- Publisher & ISBN -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Editorial / Fuente</label>
+                                    <input
+                                        type="text"
+                                        v-model="createForm.publisher"
+                                        placeholder="Ej: Pearson / SciELO"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
+                                    />
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">ISBN / Identificador</label>
+                                    <input
+                                        type="text"
+                                        v-model="createForm.isbn"
+                                        placeholder="Ej: 978-0132126953"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
+                                    />
+                                </div>
+                            </div>
 
-                        <!-- Active Toggle -->
-                        <div class="flex items-center gap-2 pt-2">
-                            <input
-                                type="checkbox"
-                                id="createIsActive"
-                                v-model="createForm.is_active"
-                                class="rounded text-teal-800 focus:ring-teal-500 w-4 h-4 cursor-pointer"
-                            />
-                            <label for="createIsActive" class="font-bold text-slate-700 cursor-pointer">
-                                Publicar inmediatamente en la biblioteca virtual
-                            </label>
-                        </div>
+                            <!-- Description -->
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Sinopsis / Descripción</label>
+                                <textarea
+                                    v-model="createForm.description"
+                                    rows="3"
+                                    placeholder="Breve resumen o contenido temático..."
+                                    class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
+                                ></textarea>
+                            </div>
 
-                        <!-- Actions -->
-                        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                            <button
-                                type="button"
-                                @click="showCreateModal = false"
-                                class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="submit"
-                                :disabled="createForm.processing"
-                                class="px-6 py-2.5 bg-[#0b4d57] hover:bg-teal-900 text-white font-bold rounded-xl shadow-xs transition disabled:opacity-50 inline-flex items-center gap-2"
-                            >
-                                <span v-if="createForm.processing" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                                <span>Guardar en Repositorio</span>
-                            </button>
-                        </div>
-                    </form>
+                            <!-- Active Toggle -->
+                            <div class="flex items-center gap-2 pt-2">
+                                <input
+                                    type="checkbox"
+                                    id="createIsActive"
+                                    v-model="createForm.is_active"
+                                    class="rounded text-teal-800 focus:ring-teal-500 w-4 h-4 cursor-pointer"
+                                />
+                                <label for="createIsActive" class="font-bold text-slate-700 cursor-pointer">
+                                    Publicar inmediatamente en la biblioteca virtual
+                                </label>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    @click="showCreateModal = false"
+                                    class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="submit"
+                                    :disabled="createForm.processing"
+                                    class="px-6 py-2.5 bg-[#0b4d57] hover:bg-teal-900 text-white font-bold rounded-xl shadow-xs transition disabled:opacity-50 inline-flex items-center gap-2"
+                                >
+                                    <span v-if="createForm.processing" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                                    <span>Guardar en Repositorio</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-            </div>
+            </Teleport>
 
             <!-- 2. MODAL: EDIT BOOK -->
-            <div
-                v-if="showEditModal"
-                class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-                @click.self="showEditModal = false"
-            >
-                <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-                        <div>
-                            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                                <i class="bi bi-pencil-square text-indigo-700"></i> Editar Contenido
-                            </h3>
-                            <p class="text-xs text-slate-500">Modifique la información bibliográfica, metadatos o archivos asociados.</p>
-                        </div>
-                        <button type="button" @click="showEditModal = false" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
-                            <i class="bi bi-x-lg"></i>
-                        </button>
-                    </div>
-
-                    <div v-if="isLoadingBookDetails" class="py-16 text-center text-slate-400 space-y-3">
-                        <div class="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-                        <p class="text-xs font-semibold">Cargando datos del documento...</p>
-                    </div>
-
-                    <form v-else @submit.prevent="submitEditBook" class="space-y-4 text-xs">
-                        <!-- Title -->
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Título del Documento *</label>
-                            <input
-                                type="text"
-                                v-model="editForm.title"
-                                required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
-                                :class="editForm.errors.title ? 'border-rose-400' : 'border-slate-200'"
-                            />
-                        </div>
-
-                        <!-- Author & Category -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Teleport to="body">
+                <div
+                    v-if="showEditModal"
+                    class="fixed inset-0 z-[100] overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    @click.self="showEditModal = false"
+                >
+                    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                             <div>
-                                <label class="block font-bold text-slate-700 mb-1">Autor(es) *</label>
+                                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                    <i class="bi bi-pencil-square text-indigo-700"></i> Editar Contenido
+                                </h3>
+                                <p class="text-xs text-slate-500">Modifique la información bibliográfica, metadatos o archivos asociados.</p>
+                            </div>
+                            <button type="button" @click="showEditModal = false" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <div v-if="isLoadingBookDetails" class="py-16 text-center text-slate-400 space-y-3">
+                            <div class="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                            <p class="text-xs font-semibold">Cargando datos del documento...</p>
+                        </div>
+
+                        <form v-else @submit.prevent="submitEditBook" class="space-y-4 text-xs">
+                            <!-- Title -->
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Título del Documento *</label>
                                 <input
                                     type="text"
-                                    v-model="editForm.author"
+                                    v-model="editForm.title"
                                     required
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-slate-800 focus:bg-white"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                                    :class="editForm.errors.title ? 'border-rose-400' : 'border-slate-200'"
                                 />
                             </div>
 
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Tipo de Contenido *</label>
-                                <select
-                                    v-model="editForm.category"
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
-                                >
-                                    <option value="Libro">Libro</option>
-                                    <option value="Revista">Revista</option>
-                                    <option value="Paper">Paper / Artículo Científico</option>
-                                    <option value="Tesis">Tesis</option>
-                                    <option value="Documento">Documento Institucional</option>
-                                </select>
-                            </div>
-                        </div>
+                            <!-- Author & Category -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Autor(es) *</label>
+                                    <input
+                                        type="text"
+                                        v-model="editForm.author"
+                                        required
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-slate-800 focus:bg-white"
+                                    />
+                                </div>
 
-                        <!-- Study Program & Year -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Carrera Asignada</label>
-                                <select
-                                    v-model="editForm.study_program_id"
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
-                                >
-                                    <option value="">General (Todas las carreras)</option>
-                                    <option v-for="prog in studyPrograms" :key="prog.id" :value="prog.id">
-                                        {{ prog.name }}
-                                    </option>
-                                </select>
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Tipo de Contenido *</label>
+                                    <select
+                                        v-model="editForm.category"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
+                                    >
+                                        <option value="Libro">Libro</option>
+                                        <option value="Revista">Revista</option>
+                                        <option value="Paper">Paper / Artículo Científico</option>
+                                        <option value="Tesis">Tesis</option>
+                                        <option value="Documento">Documento Institucional</option>
+                                    </select>
+                                </div>
                             </div>
 
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Año de Publicación</label>
+                            <!-- Study Program & Year -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Carrera Asignada</label>
+                                    <select
+                                        v-model="editForm.study_program_id"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
+                                    >
+                                        <option value="">General (Todas las carreras)</option>
+                                        <option v-for="prog in studyPrograms" :key="prog.id" :value="prog.id">
+                                            {{ prog.name }}
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Año de Publicación</label>
+                                    <input
+                                        type="number"
+                                        v-model="editForm.publication_year"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
+                                    />
+                                </div>
+                            </div>
+
+                            <!-- External URL / File Replacement -->
+                            <div v-if="editSourceType === 'link'">
+                                <label class="block font-bold text-slate-700 mb-1">URL Enlace Web</label>
                                 <input
-                                    type="number"
-                                    v-model="editForm.publication_year"
+                                    type="url"
+                                    v-model="editForm.external_url"
                                     class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
                                 />
                             </div>
-                        </div>
 
-                        <!-- External URL / File Replacement -->
-                        <div v-if="editSourceType === 'link'">
-                            <label class="block font-bold text-slate-700 mb-1">URL Enlace Web</label>
-                            <input
-                                type="url"
-                                v-model="editForm.external_url"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
-                            />
-                        </div>
-
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Reemplazar Archivo PDF (Opcional)</label>
-                            <div v-if="editExistingFile" class="mb-1 text-slate-500 text-[11px] flex items-center gap-1">
-                                <i class="bi bi-file-earmark-pdf-fill text-rose-500"></i>
-                                <span>Actual: {{ editExistingFile }}</span>
-                            </div>
-                            <input
-                                type="file"
-                                accept="application/pdf"
-                                @change="handleEditPdfChange"
-                                class="w-full text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 transition border border-slate-200 rounded-xl p-1 bg-slate-50 cursor-pointer"
-                            />
-                        </div>
-
-                        <!-- Cover Replacement -->
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Reemplazar Portada (Opcional)</label>
-                            <div class="flex items-center gap-3">
-                                <div v-if="editCoverPreview || editExistingCover" class="w-12 h-16 rounded overflow-hidden border border-slate-200 shrink-0">
-                                    <img :src="editCoverPreview || editExistingCover" class="w-full h-full object-cover" />
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Reemplazar Archivo PDF (Opcional)</label>
+                                <div v-if="editExistingFile" class="mb-1 text-slate-500 text-[11px] flex items-center gap-1">
+                                    <i class="bi bi-file-earmark-pdf-fill text-rose-500"></i>
+                                    <span>Actual: {{ editExistingFile }}</span>
                                 </div>
                                 <input
                                     type="file"
-                                    accept="image/*"
-                                    @change="handleEditCoverChange"
+                                    accept="application/pdf"
+                                    @change="handleEditPdfChange"
                                     class="w-full text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 transition border border-slate-200 rounded-xl p-1 bg-slate-50 cursor-pointer"
                                 />
                             </div>
-                        </div>
 
-                        <!-- Publisher & Description -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Cover Replacement -->
                             <div>
-                                <label class="block font-bold text-slate-700 mb-1">Editorial</label>
-                                <input type="text" v-model="editForm.publisher" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl" />
+                                <label class="block font-bold text-slate-700 mb-1">Reemplazar Portada (Opcional)</label>
+                                <div class="flex items-center gap-3">
+                                    <div v-if="editCoverPreview || editExistingCover" class="w-12 h-16 rounded overflow-hidden border border-slate-200 shrink-0">
+                                        <img :src="editCoverPreview || editExistingCover" class="w-full h-full object-cover" />
+                                    </div>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        @change="handleEditCoverChange"
+                                        class="w-full text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 transition border border-slate-200 rounded-xl p-1 bg-slate-50 cursor-pointer"
+                                    />
+                                </div>
                             </div>
+
+                            <!-- Publisher & Description -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Editorial</label>
+                                    <input type="text" v-model="editForm.publisher" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl" />
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">ISBN</label>
+                                    <input type="text" v-model="editForm.isbn" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl" />
+                                </div>
+                            </div>
+
                             <div>
-                                <label class="block font-bold text-slate-700 mb-1">ISBN</label>
-                                <input type="text" v-model="editForm.isbn" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl" />
+                                <label class="block font-bold text-slate-700 mb-1">Descripción</label>
+                                <textarea v-model="editForm.description" rows="3" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"></textarea>
                             </div>
-                        </div>
 
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Descripción</label>
-                            <textarea v-model="editForm.description" rows="3" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"></textarea>
-                        </div>
+                            <div class="flex items-center gap-2 pt-2">
+                                <input
+                                    type="checkbox"
+                                    id="editIsActive"
+                                    v-model="editForm.is_active"
+                                    class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
+                                />
+                                <label for="editIsActive" class="font-bold text-slate-700 cursor-pointer">
+                                    Estado activo (Visible en el catálogo público)
+                                </label>
+                            </div>
 
-                        <div class="flex items-center gap-2 pt-2">
-                            <input
-                                type="checkbox"
-                                id="editIsActive"
-                                v-model="editForm.is_active"
-                                class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer"
-                            />
-                            <label for="editIsActive" class="font-bold text-slate-700 cursor-pointer">
-                                Estado activo (Visible en el catálogo público)
-                            </label>
-                        </div>
-
-                        <!-- Actions -->
-                        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                            <button
-                                type="button"
-                                @click="showEditModal = false"
-                                class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="submit"
-                                class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-xs transition"
-                            >
-                                Actualizar Contenido
-                            </button>
-                        </div>
-                    </form>
+                            <!-- Actions -->
+                            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    @click="showEditModal = false"
+                                    class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="submit"
+                                    class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-xs transition"
+                                >
+                                    Actualizar Contenido
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-            </div>
+            </Teleport>
 
             <!-- 3. MODAL: ACADEMIC BULK IMPORT -->
-            <div
-                v-if="showAcademicModal"
-                class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-                @click.self="!isImportingAcademic && (showAcademicModal = false)"
-            >
-                <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-                        <div>
-                            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                                <i class="bi bi-journal-arrow-down text-purple-600"></i> Importación Masiva de Recursos Académicos
-                            </h3>
-                            <p class="text-xs text-slate-500">Descarga e indexa automáticamente papers, artículos y revistas indexadas de fuentes abiertas verificadas.</p>
-                        </div>
-                        <button
-                            type="button"
-                            @click="showAcademicModal = false"
-                            :disabled="isImportingAcademic"
-                            class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 disabled:opacity-50"
-                        >
-                            <i class="bi bi-x-lg"></i>
-                        </button>
-                    </div>
-
-                    <div class="space-y-4 text-xs">
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Motor / Fuente Académica</label>
-                            <select
-                                v-model="academicEngine"
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
-                            >
-                                <option value="all">Todas las fuentes combinadas (SciELO, Redalyc, OpenAlex, DOAJ, etc.)</option>
-                                <option value="scielo">SciELO (Scientific Electronic Library Online)</option>
-                                <option value="redalyc">Redalyc (Red de Revistas Científicas)</option>
-                                <option value="doaj">DOAJ (Directory of Open Access Journals)</option>
-                                <option value="openalex">OpenAlex Academic Engine</option>
-                                <option value="europe_pmc">Europe PMC</option>
-                                <option value="semanticscholar">Semantic Scholar</option>
-                                <option value="crossref">CrossRef</option>
-                            </select>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Teleport to="body">
+                <div
+                    v-if="showAcademicModal"
+                    class="fixed inset-0 z-[100] overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    @click.self="!isImportingAcademic && (showAcademicModal = false)"
+                >
+                    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                             <div>
-                                <label class="block font-bold text-slate-700 mb-1">Programa de Estudios / Carrera</label>
-                                <select
-                                    v-model="academicProgramId"
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
-                                >
-                                    <option value="">Todas las carreras</option>
-                                    <option v-for="prog in studyPrograms" :key="prog.id" :value="prog.id">
-                                        {{ prog.name }}
-                                    </option>
-                                </select>
+                                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                    <i class="bi bi-journal-arrow-down text-purple-600"></i> Importación Masiva de Recursos Académicos
+                                </h3>
+                                <p class="text-xs text-slate-500">Descarga e indexa automáticamente papers, artículos y revistas indexadas de fuentes abiertas verificadas.</p>
                             </div>
-
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Límite de Documentos por Búsqueda</label>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    max="50"
-                                    v-model.number="academicLimit"
-                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Término de Búsqueda Personalizado (Opcional)</label>
-                            <input
-                                type="text"
-                                v-model="academicCustomQuery"
-                                placeholder="Ej: Inteligencia Artificial aplicada a la educación técnica..."
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
-                            />
-                        </div>
-
-                        <!-- Live progress box -->
-                        <div v-if="isImportingAcademic" class="p-4 bg-indigo-50 border border-indigo-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="flex items-start gap-2.5 text-indigo-900">
-                                <div class="animate-spin text-indigo-600 text-lg flex-shrink-0">
-                                    <i class="bi bi-arrow-repeat"></i>
-                                </div>
-                                <div class="space-y-1">
-                                    <p class="font-bold">
-                                        Procesando por lotes ({{ academicProgress.batches }} {{ academicProgress.batches === 1 ? 'lote' : 'lotes' }} · {{ academicProgress.elapsedSeconds }}s)
-                                    </p>
-                                    <p class="text-[11px] text-indigo-700">{{ academicProgress.currentLabel }}</p>
-                                    <div class="flex flex-wrap items-center gap-3 text-[11px]">
-                                        <span><strong>{{ academicProgress.saved }}</strong> guardados</span>
-                                        <span><strong>{{ academicProgress.updated }}</strong> actualizados</span>
-                                        <span><strong>{{ academicProgress.skipped }}</strong> omitidos</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                @click="stopAcademicImport"
-                                :disabled="stopAcademicRequested"
-                                class="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-xl transition flex-shrink-0 disabled:opacity-60"
-                            >
-                                {{ stopAcademicRequested ? 'Deteniendo...' : 'Detener' }}
-                            </button>
-                        </div>
-
-                        <!-- Results preview box -->
-                        <div
-                            v-if="academicResult"
-                            class="p-4 rounded-2xl border text-xs space-y-2"
-                            :class="academicResult.success
-                                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                                : ((academicResult.errors && academicResult.errors.length > 0)
-                                    ? 'bg-rose-50 border-rose-200 text-rose-900'
-                                    : 'bg-amber-50 border-amber-200 text-amber-900')"
-                        >
-                            <div class="flex items-center gap-2 font-bold">
-                                <i :class="academicResult.success
-                                    ? 'bi bi-check-circle-fill text-emerald-600'
-                                    : ((academicResult.errors && academicResult.errors.length > 0)
-                                        ? 'bi bi-exclamation-octagon-fill text-rose-600'
-                                        : 'bi bi-info-circle-fill text-amber-600')"></i>
-                                <span>{{ academicResult.message }}</span>
-                            </div>
-                            <div class="flex items-center gap-4 text-[11px] pt-1">
-                                <span><strong>{{ academicResult.saved }}</strong> guardados</span>
-                                <span><strong>{{ academicResult.updated }}</strong> actualizados</span>
-                                <span><strong>{{ academicResult.skipped }}</strong> omitidos</span>
-                            </div>
-                            <ul v-if="academicResult.errors && academicResult.errors.length > 0" class="list-disc list-inside space-y-0.5 text-[11px] text-rose-800 pt-1">
-                                <li v-for="(err, idx) in academicResult.errors" :key="idx">{{ err }}</li>
-                            </ul>
-                        </div>
-
-                        <!-- Actions -->
-                        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                             <button
                                 type="button"
                                 @click="showAcademicModal = false"
                                 :disabled="isImportingAcademic"
-                                class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition disabled:opacity-50"
-                            >
-                                Cerrar
-                            </button>
-                            <button
-                                type="button"
-                                @click="submitAcademicImport"
-                                :disabled="isImportingAcademic"
-                                class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl shadow-xs transition disabled:opacity-50 inline-flex items-center gap-2"
-                            >
-                                <span v-if="isImportingAcademic" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                                <span>{{ isImportingAcademic ? 'Buscando e Indexando...' : 'Iniciar Búsqueda e Importación' }}</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4. MODAL: IFRAME PREVIEW -->
-            <div
-                v-if="showIframeModal && iframeBook"
-                class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
-                @click.self="showIframeModal = false"
-            >
-                <div class="bg-slate-950 rounded-3xl w-full h-[90vh] max-w-5xl flex flex-col overflow-hidden shadow-2xl border border-slate-800 text-white">
-                    <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-900/90">
-                        <div class="min-w-0">
-                            <h3 class="font-bold text-sm truncate">{{ iframeBook.title }}</h3>
-                            <p class="text-[11px] text-slate-400 truncate">{{ iframeBook.author }} · {{ iframeBook.program_name }}</p>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <a
-                                :href="iframeBook.url"
-                                target="_blank"
-                                class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
-                                title="Abrir en pestaña nueva"
-                            >
-                                <i class="bi bi-box-arrow-up-right"></i>
-                            </a>
-                            <button
-                                type="button"
-                                @click="showIframeModal = false"
-                                class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                                class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 disabled:opacity-50"
                             >
                                 <i class="bi bi-x-lg"></i>
                             </button>
                         </div>
-                    </div>
-                    <div class="flex-1 w-full bg-slate-900 relative">
-                        <iframe
-                            :src="iframeBook.url"
-                            class="w-full h-full border-0 bg-slate-900"
-                            allow="fullscreen"
-                            allowfullscreen
-                        ></iframe>
+
+                        <div class="space-y-4 text-xs">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Motor / Fuente Académica</label>
+                                <select
+                                    v-model="academicEngine"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
+                                >
+                                    <option value="all">Todas las fuentes combinadas (SciELO, Redalyc, OpenAlex, DOAJ, etc.)</option>
+                                    <option value="scielo">SciELO (Scientific Electronic Library Online)</option>
+                                    <option value="redalyc">Redalyc (Red de Revistas Científicas)</option>
+                                    <option value="doaj">DOAJ (Directory of Open Access Journals)</option>
+                                    <option value="openalex">OpenAlex Academic Engine</option>
+                                    <option value="europe_pmc">Europe PMC</option>
+                                    <option value="semanticscholar">Semantic Scholar</option>
+                                    <option value="crossref">CrossRef</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Programa de Estudios / Carrera</label>
+                                    <select
+                                        v-model="academicProgramId"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
+                                    >
+                                        <option value="">Todas las carreras</option>
+                                        <option v-for="prog in studyPrograms" :key="prog.id" :value="prog.id">
+                                            {{ prog.name }}
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Límite de Documentos por Búsqueda</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="50"
+                                        v-model.number="academicLimit"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Término de Búsqueda Personalizado (Opcional)</label>
+                                <input
+                                    type="text"
+                                    v-model="academicCustomQuery"
+                                    placeholder="Ej: Inteligencia Artificial aplicada a la educación técnica..."
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white"
+                                />
+                            </div>
+
+                            <!-- Live progress box -->
+                            <div v-if="isImportingAcademic" class="p-4 bg-indigo-50 border border-indigo-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="flex items-start gap-2.5 text-indigo-900">
+                                    <div class="animate-spin text-indigo-600 text-lg flex-shrink-0">
+                                        <i class="bi bi-arrow-repeat"></i>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <p class="font-bold">
+                                            Procesando por lotes ({{ academicProgress.batches }} {{ academicProgress.batches === 1 ? 'lote' : 'lotes' }} · {{ academicProgress.elapsedSeconds }}s)
+                                        </p>
+                                        <p class="text-[11px] text-indigo-700">{{ academicProgress.currentLabel }}</p>
+                                        <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                                            <span><strong>{{ academicProgress.saved }}</strong> guardados</span>
+                                            <span><strong>{{ academicProgress.updated }}</strong> actualizados</span>
+                                            <span><strong>{{ academicProgress.skipped }}</strong> omitidos</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    @click="stopAcademicImport"
+                                    :disabled="stopAcademicRequested"
+                                    class="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold rounded-xl transition flex-shrink-0 disabled:opacity-60"
+                                >
+                                    {{ stopAcademicRequested ? 'Deteniendo...' : 'Detener' }}
+                                </button>
+                            </div>
+
+                            <!-- Results preview box -->
+                            <div
+                                v-if="academicResult"
+                                class="p-4 rounded-2xl border text-xs space-y-2"
+                                :class="academicResult.success
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                                    : ((academicResult.errors && academicResult.errors.length > 0)
+                                        ? 'bg-rose-50 border-rose-200 text-rose-900'
+                                        : 'bg-amber-50 border-amber-200 text-amber-900')"
+                            >
+                                <div class="flex items-center gap-2 font-bold">
+                                    <i :class="academicResult.success
+                                        ? 'bi bi-check-circle-fill text-emerald-600'
+                                        : ((academicResult.errors && academicResult.errors.length > 0)
+                                            ? 'bi bi-exclamation-octagon-fill text-rose-600'
+                                            : 'bi bi-info-circle-fill text-amber-600')"></i>
+                                    <span>{{ academicResult.message }}</span>
+                                </div>
+                                <div class="flex items-center gap-4 text-[11px] pt-1">
+                                    <span><strong>{{ academicResult.saved }}</strong> guardados</span>
+                                    <span><strong>{{ academicResult.updated }}</strong> actualizados</span>
+                                    <span><strong>{{ academicResult.skipped }}</strong> omitidos</span>
+                                </div>
+                                <ul v-if="academicResult.errors && academicResult.errors.length > 0" class="list-disc list-inside space-y-0.5 text-[11px] text-rose-800 pt-1">
+                                    <li v-for="(err, idx) in academicResult.errors" :key="idx">{{ err }}</li>
+                                </ul>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    @click="showAcademicModal = false"
+                                    :disabled="isImportingAcademic"
+                                    class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition disabled:opacity-50"
+                                >
+                                    Cerrar
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="submitAcademicImport"
+                                    :disabled="isImportingAcademic"
+                                    class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl shadow-xs transition disabled:opacity-50 inline-flex items-center gap-2"
+                                >
+                                    <span v-if="isImportingAcademic" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                                    <span>{{ isImportingAcademic ? 'Buscando e Indexando...' : 'Iniciar Búsqueda e Importación' }}</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </Teleport>
+
+            <!-- 4. MODAL: IFRAME PREVIEW -->
+            <Teleport to="body">
+                <div
+                    v-if="showIframeModal && iframeBook"
+                    class="fixed inset-0 z-[100] bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+                    @click.self="showIframeModal = false"
+                >
+                    <div class="bg-slate-950 rounded-3xl w-full h-[90vh] max-w-5xl flex flex-col overflow-hidden shadow-2xl border border-slate-800 text-white">
+                        <div class="px-5 py-3 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-900/90">
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-sm truncate">{{ iframeBook.title }}</h3>
+                                <p class="text-[11px] text-slate-400 truncate">{{ iframeBook.author }} · {{ iframeBook.program_name }}</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <a
+                                    :href="iframeBook.url"
+                                    target="_blank"
+                                    class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                                    title="Abrir en pestaña nueva"
+                                >
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                                <button
+                                    type="button"
+                                    @click="showIframeModal = false"
+                                    class="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                                >
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex-1 w-full bg-slate-900 relative">
+                            <iframe
+                                :src="iframeBook.url"
+                                class="w-full h-full border-0 bg-slate-900"
+                                allow="fullscreen"
+                                allowfullscreen
+                            ></iframe>
+                        </div>
+                    </div>
+                </div>
+            </Teleport>
 
             <!-- 5. MODAL: DELETE CONFIRMATION -->
-            <div
-                v-if="showDeleteConfirm && bookToDelete"
-                class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-                @click.self="showDeleteConfirm = false"
-            >
-                <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100 text-center">
-                    <div class="w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center text-2xl mx-auto border border-rose-100">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900">¿Eliminar este contenido?</h3>
-                        <p class="text-xs text-slate-500 mt-1">
-                            Está a punto de eliminar <strong class="text-slate-700">"{{ bookToDelete.title }}"</strong>. Esta acción eliminará el registro y los archivos físicos asociados permanentemente.
-                        </p>
-                    </div>
-                    <div class="flex items-center justify-center gap-3 pt-2">
-                        <button
-                            type="button"
-                            @click="showDeleteConfirm = false"
-                            class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="button"
-                            @click="executeDelete"
-                            class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-xs transition"
-                        >
-                            Sí, Eliminar
-                        </button>
+            <Teleport to="body">
+                <div
+                    v-if="showDeleteConfirm && bookToDelete"
+                    class="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    @click.self="showDeleteConfirm = false"
+                >
+                    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100 text-center">
+                        <div class="w-14 h-14 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center text-2xl mx-auto border border-rose-100">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">¿Eliminar este contenido?</h3>
+                            <p class="text-xs text-slate-500 mt-1">
+                                Está a punto de eliminar <strong class="text-slate-700">"{{ bookToDelete.title }}"</strong>. Esta acción eliminará el registro y los archivos físicos asociados permanentemente.
+                            </p>
+                        </div>
+                        <div class="flex items-center justify-center gap-3 pt-2">
+                            <button
+                                type="button"
+                                @click="showDeleteConfirm = false"
+                                class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                @click="executeDelete"
+                                class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-xs transition"
+                            >
+                                Sí, Eliminar
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </Teleport>
 
         </div>
     </LibraryLayout>

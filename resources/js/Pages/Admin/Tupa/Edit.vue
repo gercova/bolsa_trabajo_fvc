@@ -297,32 +297,34 @@
     </div>
 
     <!-- PDF Modal for previewing existing or newly uploaded file -->
-    <div
-      v-if="modalPdf.open"
-      class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
-    >
-      <div
-        class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden"
-        @click.stop
-      >
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-900 text-white">
-          <div class="flex items-center gap-3">
-            <i class="bi bi-file-earmark-pdf text-red-400 text-xl"></i>
-            <h3 class="font-bold text-sm sm:text-base truncate max-w-md">{{ modalPdf.title }}</h3>
-          </div>
-          <button
-            type="button"
-            @click="modalPdf.open = false"
-            class="text-gray-400 hover:text-white p-1 rounded-lg"
+    <Teleport to="body">
+        <div
+          v-if="modalPdf.open"
+          class="fixed inset-0 z-[100] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
+        >
+          <div
+            class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden"
+            @click.stop
           >
-            <i class="bi bi-x-lg text-lg"></i>
-          </button>
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-900 text-white">
+              <div class="flex items-center gap-3">
+                <i class="bi bi-file-earmark-pdf text-red-400 text-xl"></i>
+                <h3 class="font-bold text-sm sm:text-base truncate max-w-md">{{ modalPdf.title }}</h3>
+              </div>
+              <button
+                type="button"
+                @click="modalPdf.open = false"
+                class="text-gray-400 hover:text-white p-1 rounded-lg"
+              >
+                <i class="bi bi-x-lg text-lg"></i>
+              </button>
+            </div>
+            <div class="flex-1 bg-gray-100 relative">
+              <iframe :src="modalPdf.url" class="w-full h-full border-none"></iframe>
+            </div>
+          </div>
         </div>
-        <div class="flex-1 bg-gray-100 relative">
-          <iframe :src="modalPdf.url" class="w-full h-full border-none"></iframe>
-        </div>
-      </div>
-    </div>
+    </Teleport>
   </AdminLayout>
 </template>
 

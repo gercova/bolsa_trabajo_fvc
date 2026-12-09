@@ -1602,41 +1602,43 @@ const confirmDelete = () => {
             </div>
 
             <!-- Delete Confirmation Modal -->
-            <div
-                v-if="showDeleteModal"
-                class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4"
-            >
-                <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 text-center space-y-4">
-                    <div class="w-16 h-16 mx-auto bg-red-100 text-red-600 rounded-full flex items-center justify-center">
-                        <i class="bi bi-exclamation-triangle-fill text-3xl"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-bold text-gray-900">¿Eliminar {{ deleteTypeLabel }}?</h3>
-                        <p class="text-xs text-gray-500 mt-1">
-                            Esta acción eliminará permanentemente <strong class="text-gray-700">{{ deleteTitle }}</strong>.
-                        </p>
-                    </div>
-                    <div class="flex gap-3 pt-2">
-                        <button
-                            type="button"
-                            @click="closeDeleteModal"
-                            :disabled="isDeleting"
-                            class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="button"
-                            @click="confirmDelete"
-                            :disabled="isDeleting"
-                            class="flex-1 py-2.5 bg-red-600 text-white font-semibold text-sm rounded-xl hover:bg-red-700 transition-colors cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
-                        >
-                            <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
-                            <span>{{ isDeleting ? 'Eliminando...' : 'Sí, Eliminar' }}</span>
-                        </button>
+            <Teleport to="body">
+                <div
+                    v-if="showDeleteModal"
+                    class="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4"
+                >
+                    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 text-center space-y-4">
+                        <div class="w-16 h-16 mx-auto bg-red-100 text-red-600 rounded-full flex items-center justify-center">
+                            <i class="bi bi-exclamation-triangle-fill text-3xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">¿Eliminar {{ deleteTypeLabel }}?</h3>
+                            <p class="text-xs text-gray-500 mt-1">
+                                Esta acción eliminará permanentemente <strong class="text-gray-700">{{ deleteTitle }}</strong>.
+                            </p>
+                        </div>
+                        <div class="flex gap-3 pt-2">
+                            <button
+                                type="button"
+                                @click="closeDeleteModal"
+                                :disabled="isDeleting"
+                                class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                @click="confirmDelete"
+                                :disabled="isDeleting"
+                                class="flex-1 py-2.5 bg-red-600 text-white font-semibold text-sm rounded-xl hover:bg-red-700 transition-colors cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
+                                <span>{{ isDeleting ? 'Eliminando...' : 'Sí, Eliminar' }}</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </Teleport>
         </div>
     </AdminLayout>
 </template>

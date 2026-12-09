@@ -714,58 +714,60 @@ const breadcrumbs = [
             </div>
 
             <!-- MODAL: CONFIRM ACCOUNT DELETION -->
-            <div
-                v-if="showDeleteModal"
-                class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-                @click.self="showDeleteModal = false"
-            >
-                <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100">
-                    <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto">
-                        <i class="bi bi-shield-slash"></i>
-                    </div>
-                    <div class="text-center">
-                        <h3 class="text-base font-bold text-slate-900">¿Confirmar eliminación de cuenta?</h3>
-                        <p class="text-xs text-slate-500 mt-1">
-                            Por favor ingrese su contraseña actual para confirmar la eliminación permanente de la cuenta de
-                            <strong class="text-slate-800">{{ user.names }}</strong>.
-                        </p>
-                    </div>
-
-                    <form @submit.prevent="submitDeleteAccount" class="space-y-4 pt-2">
-                        <div>
-                            <input
-                                type="password"
-                                v-model="deleteForm.password"
-                                required
-                                placeholder="Ingrese su contraseña actual..."
-                                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-200"
-                                :class="deleteForm.errors.password ? 'border-rose-500' : ''"
-                            />
-                            <p v-if="deleteForm.errors.password" class="text-xs text-rose-600 mt-1">
-                                {{ deleteForm.errors.password }}
+            <Teleport to="body">
+                <div
+                    v-if="showDeleteModal"
+                    class="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    @click.self="showDeleteModal = false"
+                >
+                    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto">
+                            <i class="bi bi-shield-slash"></i>
+                        </div>
+                        <div class="text-center">
+                            <h3 class="text-base font-bold text-slate-900">¿Confirmar eliminación de cuenta?</h3>
+                            <p class="text-xs text-slate-500 mt-1">
+                                Por favor ingrese su contraseña actual para confirmar la eliminación permanente de la cuenta de
+                                <strong class="text-slate-800">{{ user.names }}</strong>.
                             </p>
                         </div>
 
-                        <div class="flex items-center justify-center gap-3">
-                            <button
-                                type="button"
-                                @click="showDeleteModal = false"
-                                class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition"
-                            >
-                                Cancelar
-                            </button>
-                            <button
-                                type="submit"
-                                :disabled="deleteForm.processing"
-                                class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-xs transition disabled:opacity-50 inline-flex items-center gap-1.5"
-                            >
-                                <span v-if="deleteForm.processing" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                                <span>Eliminar Definitivamente</span>
-                            </button>
-                        </div>
-                    </form>
+                        <form @submit.prevent="submitDeleteAccount" class="space-y-4 pt-2">
+                            <div>
+                                <input
+                                    type="password"
+                                    v-model="deleteForm.password"
+                                    required
+                                    placeholder="Ingrese su contraseña actual..."
+                                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-200"
+                                    :class="deleteForm.errors.password ? 'border-rose-500' : ''"
+                                />
+                                <p v-if="deleteForm.errors.password" class="text-xs text-rose-600 mt-1">
+                                    {{ deleteForm.errors.password }}
+                                </p>
+                            </div>
+
+                            <div class="flex items-center justify-center gap-3">
+                                <button
+                                    type="button"
+                                    @click="showDeleteModal = false"
+                                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="submit"
+                                    :disabled="deleteForm.processing"
+                                    class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-xs transition disabled:opacity-50 inline-flex items-center gap-1.5"
+                                >
+                                    <span v-if="deleteForm.processing" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                                    <span>Eliminar Definitivamente</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-            </div>
+            </Teleport>
 
         </div>
     </AdminLayout>

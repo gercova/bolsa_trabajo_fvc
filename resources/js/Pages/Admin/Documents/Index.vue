@@ -283,41 +283,43 @@
     </div>
 
     <!-- Delete Confirmation Modal -->
-    <div
-      v-if="deleteModal.open"
-      class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
-    >
-      <div
-        class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 text-center space-y-4"
-        @click.stop
-      >
-        <div class="w-16 h-16 mx-auto bg-red-100 text-red-600 rounded-full flex items-center justify-center">
-          <i class="bi bi-exclamation-triangle-fill text-3xl"></i>
-        </div>
-        <div>
-          <h3 class="text-lg font-bold text-gray-900">¿Eliminar documento de gestión?</h3>
-          <p class="text-xs text-gray-500 mt-1">
-            Esta acción eliminará permanentemente <strong class="text-gray-700">{{ deleteModal.title }}</strong> y sus archivos adjuntos.
-          </p>
-        </div>
-        <div class="flex gap-3 pt-2">
-          <button
-            type="button"
-            @click="deleteModal.open = false"
-            class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+    <Teleport to="body">
+        <div
+          v-if="deleteModal.open"
+          class="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
+        >
+          <div
+            class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 text-center space-y-4"
+            @click.stop
           >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            @click="confirmDelete"
-            class="flex-1 py-2.5 bg-red-600 text-white font-semibold text-sm rounded-xl hover:bg-red-700 transition-colors"
-          >
-            Sí, Eliminar
-          </button>
+            <div class="w-16 h-16 mx-auto bg-red-100 text-red-600 rounded-full flex items-center justify-center">
+              <i class="bi bi-exclamation-triangle-fill text-3xl"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-gray-900">¿Eliminar documento de gestión?</h3>
+              <p class="text-xs text-gray-500 mt-1">
+                Esta acción eliminará permanentemente <strong class="text-gray-700">{{ deleteModal.title }}</strong> y sus archivos adjuntos.
+              </p>
+            </div>
+            <div class="flex gap-3 pt-2">
+              <button
+                type="button"
+                @click="deleteModal.open = false"
+                class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                @click="confirmDelete"
+                class="flex-1 py-2.5 bg-red-600 text-white font-semibold text-sm rounded-xl hover:bg-red-700 transition-colors"
+              >
+                Sí, Eliminar
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+    </Teleport>
   </AdminLayout>
 </template>
 

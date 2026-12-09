@@ -542,238 +542,244 @@ function submitTruncate() {
         </div>
 
         <!-- ══ IMPORT MODAL ══════════════════════════════════════════════ -->
-        <div
-            v-if="showImportModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
-        >
-            <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden">
-                <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                            <i class="bi bi-file-earmark-spreadsheet-fill text-lg"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-sm font-extrabold text-gray-900">Importar Registros de Inversión</h3>
-                            <p class="text-xs text-gray-500">Formato Excel (.xlsx, .xls) o CSV — Columnas A a J</p>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        @click="showImportModal = false"
-                        :disabled="importForm.processing"
-                        class="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
-                    >
-                        <i class="bi bi-x-lg text-sm"></i>
-                    </button>
-                </div>
-
-                <form @submit.prevent="submitImport" class="px-6 py-5 space-y-5">
-                    <!-- File input drag area -->
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
-                            Archivo a Importar <span class="text-red-500">*</span>
-                        </label>
-                        <label
-                            for="import_file_input"
-                            class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all group"
-                        >
-                            <div v-if="!importFileName" class="flex flex-col items-center gap-2">
-                                <i class="bi bi-cloud-arrow-up-fill text-3xl text-gray-400 group-hover:text-emerald-500 transition"></i>
-                                <p class="text-xs text-gray-500 group-hover:text-emerald-600 text-center">
-                                    <span class="font-semibold">Haz clic para seleccionar</span> o arrastra el archivo aquí
-                                </p>
-                                <p class="text-xs text-gray-400">.xlsx · .xls · .csv — máx. 10 MB</p>
+        <Teleport to="body">
+            <div
+                v-if="showImportModal"
+                class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+            >
+                <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden">
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                                <i class="bi bi-file-earmark-spreadsheet-fill text-lg"></i>
                             </div>
-                            <div v-else class="flex flex-col items-center gap-2">
-                                <i class="bi bi-file-earmark-check-fill text-3xl text-emerald-500"></i>
-                                <p class="text-xs font-semibold text-emerald-700">{{ importFileName }}</p>
-                                <p class="text-xs text-gray-400">Haz clic para cambiar de archivo</p>
+                            <div>
+                                <h3 class="text-sm font-extrabold text-gray-900">Importar Registros de Inversión</h3>
+                                <p class="text-xs text-gray-500">Formato Excel (.xlsx, .xls) o CSV — Columnas A a J</p>
                             </div>
-                            <input
-                                id="import_file_input"
-                                ref="importFileInput"
-                                type="file"
-                                accept=".xlsx,.xls,.csv"
-                                required
-                                class="hidden"
-                                @change="handleFileSelect"
-                            />
-                        </label>
-                        <p v-if="importForm.errors.file" class="text-xs text-red-600 mt-1">{{ importForm.errors.file }}</p>
-                    </div>
-
-                    <!-- Instructions -->
-                    <div class="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-xl p-3">
-                        <i class="bi bi-info-circle-fill text-blue-500 mt-0.5 shrink-0"></i>
-                        <div class="text-xs text-blue-700 leading-relaxed space-y-1">
-                            <p>El archivo debe tener <strong>encabezados en la fila 1</strong> y datos a partir de la fila 2.</p>
-                            <p class="font-mono text-[11px]">
-                                A=MES, B=FECHA, C=N° B/V, D=CLIENTE, E=DESCRIPCIÓN, F=CATEGORÍA, G=PROGRAMA (COD.), H=PROGRAMA (NOMBRE), I=MONTO (S/), J=MOTIVO
-                            </p>
                         </div>
-                    </div>
-
-                    <!-- Actions -->
-                    <div class="flex items-center justify-end gap-3 pt-1">
                         <button
                             type="button"
                             @click="showImportModal = false"
                             :disabled="importForm.processing"
-                            class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold transition"
+                            class="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
                         >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            :disabled="importForm.processing || !importForm.file"
-                            class="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl text-sm font-bold shadow-md transition flex items-center gap-2 disabled:opacity-50"
-                        >
-                            <i v-if="importForm.processing" class="bi bi-arrow-repeat animate-spin"></i>
-                            <i v-else class="bi bi-upload"></i>
-                            <span>{{ importForm.processing ? 'Importando...' : 'Iniciar Importación' }}</span>
+                            <i class="bi bi-x-lg text-sm"></i>
                         </button>
                     </div>
-                </form>
+
+                    <form @submit.prevent="submitImport" class="px-6 py-5 space-y-5">
+                        <!-- File input drag area -->
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
+                                Archivo a Importar <span class="text-red-500">*</span>
+                            </label>
+                            <label
+                                for="import_file_input"
+                                class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:bg-emerald-50 hover:border-emerald-400 transition-all group"
+                            >
+                                <div v-if="!importFileName" class="flex flex-col items-center gap-2">
+                                    <i class="bi bi-cloud-arrow-up-fill text-3xl text-gray-400 group-hover:text-emerald-500 transition"></i>
+                                    <p class="text-xs text-gray-500 group-hover:text-emerald-600 text-center">
+                                        <span class="font-semibold">Haz clic para seleccionar</span> o arrastra el archivo aquí
+                                    </p>
+                                    <p class="text-xs text-gray-400">.xlsx · .xls · .csv — máx. 10 MB</p>
+                                </div>
+                                <div v-else class="flex flex-col items-center gap-2">
+                                    <i class="bi bi-file-earmark-check-fill text-3xl text-emerald-500"></i>
+                                    <p class="text-xs font-semibold text-emerald-700">{{ importFileName }}</p>
+                                    <p class="text-xs text-gray-400">Haz clic para cambiar de archivo</p>
+                                </div>
+                                <input
+                                    id="import_file_input"
+                                    ref="importFileInput"
+                                    type="file"
+                                    accept=".xlsx,.xls,.csv"
+                                    required
+                                    class="hidden"
+                                    @change="handleFileSelect"
+                                />
+                            </label>
+                            <p v-if="importForm.errors.file" class="text-xs text-red-600 mt-1">{{ importForm.errors.file }}</p>
+                        </div>
+
+                        <!-- Instructions -->
+                        <div class="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-xl p-3">
+                            <i class="bi bi-info-circle-fill text-blue-500 mt-0.5 shrink-0"></i>
+                            <div class="text-xs text-blue-700 leading-relaxed space-y-1">
+                                <p>El archivo debe tener <strong>encabezados en la fila 1</strong> y datos a partir de la fila 2.</p>
+                                <p class="font-mono text-[11px]">
+                                    A=MES, B=FECHA, C=N° B/V, D=CLIENTE, E=DESCRIPCIÓN, F=CATEGORÍA, G=PROGRAMA (COD.), H=PROGRAMA (NOMBRE), I=MONTO (S/), J=MOTIVO
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex items-center justify-end gap-3 pt-1">
+                            <button
+                                type="button"
+                                @click="showImportModal = false"
+                                :disabled="importForm.processing"
+                                class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold transition"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="importForm.processing || !importForm.file"
+                                class="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl text-sm font-bold shadow-md transition flex items-center gap-2 disabled:opacity-50"
+                            >
+                                <i v-if="importForm.processing" class="bi bi-arrow-repeat animate-spin"></i>
+                                <i v-else class="bi bi-upload"></i>
+                                <span>{{ importForm.processing ? 'Importando...' : 'Iniciar Importación' }}</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- ══ TRUNCATE / CLEAR PERIOD MODAL ═════════════════════════════════ -->
-        <div
-            v-if="showTruncateModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-        >
-            <div class="bg-white rounded-2xl shadow-2xl border border-red-200 w-full max-w-lg overflow-hidden">
-                <div class="flex items-center justify-between px-6 py-4 border-b border-red-100 bg-red-50">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-xl">
-                            <i class="bi bi-trash3-fill"></i>
+        <Teleport to="body">
+            <div
+                v-if="showTruncateModal"
+                class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+            >
+                <div class="bg-white rounded-2xl shadow-2xl border border-red-200 w-full max-w-lg overflow-hidden">
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-red-100 bg-red-50">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-xl">
+                                <i class="bi bi-trash3-fill"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-extrabold text-red-900">Limpieza y Vaciado de Registros</h3>
+                                <p class="text-xs text-red-600">Eliminación masiva por año o tabla completa</p>
+                            </div>
                         </div>
-                        <div>
-                            <h3 class="text-sm font-extrabold text-red-900">Limpieza y Vaciado de Registros</h3>
-                            <p class="text-xs text-red-600">Eliminación masiva por año o tabla completa</p>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        @click="showTruncateModal = false"
-                        :disabled="isTruncating"
-                        class="text-red-400 hover:text-red-600 p-1 rounded-lg"
-                    >
-                        <i class="bi bi-x-lg text-sm"></i>
-                    </button>
-                </div>
-
-                <div class="p-6 space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                            Selecciona el alcance de la eliminación:
-                        </label>
-                        <select
-                            v-model="truncateScope"
-                            class="w-full text-sm border border-gray-300 rounded-xl py-2.5 px-3 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition bg-white text-gray-800 font-semibold"
-                        >
-                            <option value="all">
-                                ⚠️ Vaciar TODA la tabla (Historial completo — {{ totalTableRecords.toLocaleString() }} registros)
-                            </option>
-                            <option v-for="yr in availableYears" :key="yr" :value="String(yr)">
-                                Solo registros del año {{ yr }} ({{ (yearCounts[yr] || 0).toLocaleString() }} registros)
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl p-4 text-xs text-red-800">
-                        <i class="bi bi-shield-exclamation text-red-500 text-xl mt-0.5 shrink-0"></i>
-                        <div>
-                            <template v-if="truncateScope === 'all'">
-                                <p class="font-bold text-red-900">Estás a punto de vaciar TODA la tabla de inversión y gastos.</p>
-                                <p class="mt-0.5">
-                                    Se eliminarán de forma permanente
-                                    <strong class="font-black text-red-700">{{ totalTableRecords.toLocaleString() }} registros</strong>
-                                    históricos. Esta acción es irreversible.
-                                </p>
-                            </template>
-                            <template v-else>
-                                <p class="font-bold text-red-900">
-                                    Estás a punto de eliminar únicamente los registros del año {{ truncateScope }}.
-                                </p>
-                                <p class="mt-0.5">
-                                    Se removerán los {{ (yearCounts[truncateScope] || 0).toLocaleString() }} registros de ese período. Los demás años permanecerán intactos.
-                                </p>
-                            </template>
-                        </div>
-                    </div>
-
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-600">
-                        <p class="font-bold text-slate-700 mb-0.5">Autorización requerida:</p>
-                        <p>Esta acción está restringida a usuarios con rol Director, Administrador o permiso <code>gestionar-inversiones</code>.</p>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-3 pt-2">
                         <button
                             type="button"
                             @click="showTruncateModal = false"
                             :disabled="isTruncating"
-                            class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold transition"
+                            class="text-red-400 hover:text-red-600 p-1 rounded-lg"
+                        >
+                            <i class="bi bi-x-lg text-sm"></i>
+                        </button>
+                    </div>
+
+                    <div class="p-6 space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                                Selecciona el alcance de la eliminación:
+                            </label>
+                            <select
+                                v-model="truncateScope"
+                                class="w-full text-sm border border-gray-300 rounded-xl py-2.5 px-3 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition bg-white text-gray-800 font-semibold"
+                            >
+                                <option value="all">
+                                    ⚠️ Vaciar TODA la tabla (Historial completo — {{ totalTableRecords.toLocaleString() }} registros)
+                                </option>
+                                <option v-for="yr in availableYears" :key="yr" :value="String(yr)">
+                                    Solo registros del año {{ yr }} ({{ (yearCounts[yr] || 0).toLocaleString() }} registros)
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl p-4 text-xs text-red-800">
+                            <i class="bi bi-shield-exclamation text-red-500 text-xl mt-0.5 shrink-0"></i>
+                            <div>
+                                <template v-if="truncateScope === 'all'">
+                                    <p class="font-bold text-red-900">Estás a punto de vaciar TODA la tabla de inversión y gastos.</p>
+                                    <p class="mt-0.5">
+                                        Se eliminarán de forma permanente
+                                        <strong class="font-black text-red-700">{{ totalTableRecords.toLocaleString() }} registros</strong>
+                                        históricos. Esta acción es irreversible.
+                                    </p>
+                                </template>
+                                <template v-else>
+                                    <p class="font-bold text-red-900">
+                                        Estás a punto de eliminar únicamente los registros del año {{ truncateScope }}.
+                                    </p>
+                                    <p class="mt-0.5">
+                                        Se removerán los {{ (yearCounts[truncateScope] || 0).toLocaleString() }} registros de ese período. Los demás años permanecerán intactos.
+                                    </p>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-600">
+                            <p class="font-bold text-slate-700 mb-0.5">Autorización requerida:</p>
+                            <p>Esta acción está restringida a usuarios con rol Director, Administrador o permiso <code>gestionar-inversiones</code>.</p>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3 pt-2">
+                            <button
+                                type="button"
+                                @click="showTruncateModal = false"
+                                :disabled="isTruncating"
+                                class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold transition"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                @click="submitTruncate"
+                                :disabled="isTruncating"
+                                class="px-5 py-2.5 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white rounded-xl text-sm font-black shadow-md transition flex items-center gap-2 disabled:opacity-50"
+                            >
+                                <i v-if="isTruncating" class="bi bi-arrow-repeat animate-spin"></i>
+                                <i v-else class="bi bi-trash3-fill"></i>
+                                <span>
+                                    {{ isTruncating ? 'Eliminando...' : (truncateScope === 'all' ? 'Sí, vaciar toda la tabla' : `Sí, eliminar año ${truncateScope}`) }}
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
+
+        <!-- Delete Single Record Modal -->
+        <Teleport to="body">
+            <div
+                v-if="showDeleteModal"
+                class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs"
+            >
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+                    <div class="w-14 h-14 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-900">¿Eliminar este registro de gasto?</h3>
+                        <p class="text-sm text-gray-500 mt-1">
+                            ¿Estás seguro de que deseas eliminar el registro
+                            <strong class="text-gray-800">
+                                {{ recordToDelete?.receipt_number ? `N° ${recordToDelete.receipt_number}` : '' }}
+                                {{ recordToDelete?.client ? `— ${recordToDelete.client}` : '' }}
+                            </strong>?
+                            Esta acción no se puede deshacer.
+                        </p>
+                    </div>
+                    <div class="flex items-center justify-center gap-3 pt-2">
+                        <button
+                            type="button"
+                            @click="showDeleteModal = false"
+                            :disabled="isDeleting"
+                            class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold transition"
                         >
                             Cancelar
                         </button>
                         <button
                             type="button"
-                            @click="submitTruncate"
-                            :disabled="isTruncating"
-                            class="px-5 py-2.5 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white rounded-xl text-sm font-black shadow-md transition flex items-center gap-2 disabled:opacity-50"
+                            @click="deleteRecord"
+                            :disabled="isDeleting"
+                            class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold shadow-md transition flex items-center gap-2 disabled:opacity-50"
                         >
-                            <i v-if="isTruncating" class="bi bi-arrow-repeat animate-spin"></i>
-                            <i v-else class="bi bi-trash3-fill"></i>
-                            <span>
-                                {{ isTruncating ? 'Eliminando...' : (truncateScope === 'all' ? 'Sí, vaciar toda la tabla' : `Sí, eliminar año ${truncateScope}`) }}
-                            </span>
+                            <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
+                            <span>{{ isDeleting ? 'Eliminando...' : 'Sí, eliminar' }}</span>
                         </button>
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- Delete Single Record Modal -->
-        <div
-            v-if="showDeleteModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs"
-        >
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
-                <div class="w-14 h-14 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl">
-                    <i class="bi bi-exclamation-triangle"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold text-gray-900">¿Eliminar este registro de gasto?</h3>
-                    <p class="text-sm text-gray-500 mt-1">
-                        ¿Estás seguro de que deseas eliminar el registro
-                        <strong class="text-gray-800">
-                            {{ recordToDelete?.receipt_number ? `N° ${recordToDelete.receipt_number}` : '' }}
-                            {{ recordToDelete?.client ? `— ${recordToDelete.client}` : '' }}
-                        </strong>?
-                        Esta acción no se puede deshacer.
-                    </p>
-                </div>
-                <div class="flex items-center justify-center gap-3 pt-2">
-                    <button
-                        type="button"
-                        @click="showDeleteModal = false"
-                        :disabled="isDeleting"
-                        class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold transition"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        @click="deleteRecord"
-                        :disabled="isDeleting"
-                        class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold shadow-md transition flex items-center gap-2 disabled:opacity-50"
-                    >
-                        <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
-                        <span>{{ isDeleting ? 'Eliminando...' : 'Sí, eliminar' }}</span>
-                    </button>
-                </div>
-            </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

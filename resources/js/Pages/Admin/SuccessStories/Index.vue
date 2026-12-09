@@ -308,35 +308,37 @@ function resetFilters() {
         </div>
 
         <!-- Delete Confirmation Modal -->
-        <div v-if="deleteModal.show" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-            <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
-                <div class="flex items-center gap-4 mb-4">
-                    <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
+        <Teleport to="body">
+            <div v-if="deleteModal.show" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-black text-gray-900">¿Eliminar caso de éxito?</h3>
+                            <p class="text-xs text-gray-500">Esta acción eliminará el registro y todas sus fotos asociadas de forma permanente.</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-lg font-black text-gray-900">¿Eliminar caso de éxito?</h3>
-                        <p class="text-xs text-gray-500">Esta acción eliminará el registro y todas sus fotos asociadas de forma permanente.</p>
+                    <div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-100 mb-6">
+                        <div class="text-sm font-bold text-gray-800 line-clamp-1">{{ deleteModal.story?.title }}</div>
+                        <div class="text-xs text-gray-500 mt-0.5">{{ deleteModal.story?.student_name }}</div>
                     </div>
-                </div>
-                <div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-100 mb-6">
-                    <div class="text-sm font-bold text-gray-800 line-clamp-1">{{ deleteModal.story?.title }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">{{ deleteModal.story?.student_name }}</div>
-                </div>
-                <div class="flex justify-end gap-3">
-                    <button @click="deleteModal = { show: false, story: null }"
-                            type="button"
-                            class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors cursor-pointer">
-                        Cancelar
-                    </button>
-                    <button @click="performDelete"
-                            type="button"
-                            :disabled="deleting"
-                            class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-lg shadow-rose-600/25 transition-all cursor-pointer disabled:opacity-50">
-                        {{ deleting ? 'Eliminando...' : 'Sí, Eliminar' }}
-                    </button>
+                    <div class="flex justify-end gap-3">
+                        <button @click="deleteModal = { show: false, story: null }"
+                                type="button"
+                                class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button @click="performDelete"
+                                type="button"
+                                :disabled="deleting"
+                                class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-lg shadow-rose-600/25 transition-all cursor-pointer disabled:opacity-50">
+                            {{ deleting ? 'Eliminando...' : 'Sí, Eliminar' }}
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

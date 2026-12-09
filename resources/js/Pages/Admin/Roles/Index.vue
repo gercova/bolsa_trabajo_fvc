@@ -320,35 +320,37 @@ function deleteRole() {
             </div>
 
             <!-- Delete Confirmation Modal -->
-            <div v-if="showDeleteModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
-                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100 space-y-4">
-                    <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl mx-auto">
-                        <i class="bi bi-exclamation-triangle"></i>
-                    </div>
+            <Teleport to="body">
+                <div v-if="showDeleteModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
+                    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100 space-y-4">
+                        <div class="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl mx-auto">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </div>
 
-                    <div class="text-center">
-                        <h3 class="text-base font-bold text-gray-900">¿Eliminar este Rol?</h3>
-                        <p class="text-xs text-gray-500 mt-1">
-                            Estás a punto de eliminar el rol <strong class="text-gray-800">{{ roleToDelete?.name }}</strong>. Los usuarios asignados perderán estos privilegios.
-                        </p>
-                    </div>
+                        <div class="text-center">
+                            <h3 class="text-base font-bold text-gray-900">¿Eliminar este Rol?</h3>
+                            <p class="text-xs text-gray-500 mt-1">
+                                Estás a punto de eliminar el rol <strong class="text-gray-800">{{ roleToDelete?.name }}</strong>. Los usuarios asignados perderán estos privilegios.
+                            </p>
+                        </div>
 
-                    <div class="flex items-center justify-end gap-3 pt-2">
-                        <button @click="showDeleteModal = false"
-                                type="button"
-                                class="px-4 py-2 bg-gray-100 text-gray-700 font-semibold text-xs rounded-xl hover:bg-gray-200 transition-colors">
-                            Cancelar
-                        </button>
-                        <button @click="deleteRole"
-                                :disabled="isDeleting"
-                                type="button"
-                                class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-2 disabled:opacity-60">
-                            <span v-if="isDeleting">Eliminando...</span>
-                            <span v-else>Sí, Eliminar</span>
-                        </button>
+                        <div class="flex items-center justify-end gap-3 pt-2">
+                            <button @click="showDeleteModal = false"
+                                    type="button"
+                                    class="px-4 py-2 bg-gray-100 text-gray-700 font-semibold text-xs rounded-xl hover:bg-gray-200 transition-colors">
+                                Cancelar
+                            </button>
+                            <button @click="deleteRole"
+                                    :disabled="isDeleting"
+                                    type="button"
+                                    class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center gap-2 disabled:opacity-60">
+                                <span v-if="isDeleting">Eliminando...</span>
+                                <span v-else>Sí, Eliminar</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </Teleport>
         </div>
     </AdminLayout>
 </template>

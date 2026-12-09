@@ -372,39 +372,41 @@ const jsonLd = JSON.stringify({
                     </div>
                 </div>
                 <!-- Modal Reader for PDF -->
-                <div
-                    v-if="showModal"
-                    class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4"
-                >
-                    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden">
-                        <div class="px-6 py-4 border-b border-blue-800 flex items-center justify-between bg-blue-900 text-white">
-                            <div class="flex items-center gap-3">
-                                <i class="bi bi-file-earmark-pdf text-red-400 text-xl"></i>
-                                <h3 class="font-bold text-sm sm:text-base truncate max-w-lg">{{ modalTitle }}</h3>
+                <Teleport to="body">
+                    <div
+                        v-if="showModal"
+                        class="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4"
+                    >
+                        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden">
+                            <div class="px-6 py-4 border-b border-blue-800 flex items-center justify-between bg-blue-900 text-white">
+                                <div class="flex items-center gap-3">
+                                    <i class="bi bi-file-earmark-pdf text-red-400 text-xl"></i>
+                                    <h3 class="font-bold text-sm sm:text-base truncate max-w-lg">{{ modalTitle }}</h3>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <a
+                                        :href="modalUrl"
+                                        target="_blank"
+                                        download
+                                        class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1"
+                                    >
+                                        <i class="bi bi-download"></i> Descargar
+                                    </a>
+                                    <button
+                                        type="button"
+                                        @click="closeModal"
+                                        class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer"
+                                    >
+                                        <i class="bi bi-x-lg text-lg"></i>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <a
-                                    :href="modalUrl"
-                                    target="_blank"
-                                    download
-                                    class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1"
-                                >
-                                    <i class="bi bi-download"></i> Descargar
-                                </a>
-                                <button
-                                    type="button"
-                                    @click="closeModal"
-                                    class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer"
-                                >
-                                    <i class="bi bi-x-lg text-lg"></i>
-                                </button>
+                            <div class="flex-1 bg-slate-100 relative">
+                                <iframe :src="modalUrl" class="w-full h-full border-none"></iframe>
                             </div>
-                        </div>
-                        <div class="flex-1 bg-slate-100 relative">
-                            <iframe :src="modalUrl" class="w-full h-full border-none"></iframe>
                         </div>
                     </div>
-                </div>
+                </Teleport>
             </div>
         </section>
     </PublicLayout>

@@ -398,43 +398,45 @@ const filteredDocuments = computed(() => {
         </section>
         <!-- ═══ PDF READER MODAL ═══════════════════════════════════════ -->
         <teleport to="body">
-            <div
-                v-if="showPdfModal"
-                class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
-            >
-                <div class="bg-white rounded-3xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden border border-slate-200" @click.stop>
-                    <!-- Modal Top Bar -->
-                    <div class="px-6 py-4 bg-blue-900 text-white flex items-center justify-between">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-9 h-9 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center flex-shrink-0">
-                                <i class="bi bi-file-earmark-pdf-fill text-red-400 text-lg"></i>
+            <Teleport to="body">
+                <div
+                    v-if="showPdfModal"
+                    class="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
+                >
+                    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden border border-slate-200" @click.stop>
+                        <!-- Modal Top Bar -->
+                        <div class="px-6 py-4 bg-blue-900 text-white flex items-center justify-between">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center flex-shrink-0">
+                                    <i class="bi bi-file-earmark-pdf-fill text-red-400 text-lg"></i>
+                                </div>
+                                <h3 class="font-bold text-sm sm:text-base truncate">{{ pdfModalTitle }}</h3>
                             </div>
-                            <h3 class="font-bold text-sm sm:text-base truncate">{{ pdfModalTitle }}</h3>
+                            <div class="flex items-center gap-2">
+                                <a
+                                    :href="pdfModalUrl"
+                                    download
+                                    target="_blank"
+                                    class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5"
+                                >
+                                    <i class="bi bi-download"></i> Descargar
+                                </a>
+                                <button
+                                    type="button"
+                                    class="p-2 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                                    @click="closePdfModal"
+                                >
+                                    <i class="bi bi-x-lg text-base"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <a
-                                :href="pdfModalUrl"
-                                download
-                                target="_blank"
-                                class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5"
-                            >
-                                <i class="bi bi-download"></i> Descargar
-                            </a>
-                            <button
-                                type="button"
-                                class="p-2 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
-                                @click="closePdfModal"
-                            >
-                                <i class="bi bi-x-lg text-base"></i>
-                            </button>
+                        <!-- Modal iFrame Body -->
+                        <div class="flex-1 bg-slate-100 relative">
+                            <iframe :src="pdfModalUrl" class="w-full h-full border-none"></iframe>
                         </div>
-                    </div>
-                    <!-- Modal iFrame Body -->
-                    <div class="flex-1 bg-slate-100 relative">
-                        <iframe :src="pdfModalUrl" class="w-full h-full border-none"></iframe>
                     </div>
                 </div>
-            </div>
+            </Teleport>
         </teleport>
     </PublicLayout>
 </template>

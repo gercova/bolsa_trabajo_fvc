@@ -510,155 +510,161 @@ const switchTab = (tab) => {
         <!-- ══════════════════════════════════════════════════════════════ -->
         <!-- MODAL: CREAR / EDITAR BENEFICIARIO                             -->
         <!-- ══════════════════════════════════════════════════════════════ -->
-        <div v-if="showBenModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-            <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 space-y-5 max-h-[90vh] overflow-y-auto">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
-                        <i class="bi bi-file-earmark-pdf-fill text-red-500"></i>
-                        {{ editingBen ? 'Editar Padrón de Beneficiarios' : 'Subir Nuevo Padrón PDF' }}
-                    </h3>
-                    <button @click="showBenModal = false" class="text-slate-400 hover:text-slate-600 p-1">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
+        <Teleport to="body">
+            <div v-if="showBenModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+                <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-100 space-y-5 max-h-[90vh] overflow-y-auto">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+                            <i class="bi bi-file-earmark-pdf-fill text-red-500"></i>
+                            {{ editingBen ? 'Editar Padrón de Beneficiarios' : 'Subir Nuevo Padrón PDF' }}
+                        </h3>
+                        <button @click="showBenModal = false" class="text-slate-400 hover:text-slate-600 p-1">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+
+                    <form @submit.prevent="submitBenForm" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                                    Período Académico <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="text" v-model="benForm.academic_period" placeholder="Ej: 2026-I" required
+                                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500" />
+                                <p v-if="benForm.errors.academic_period" class="text-rose-500 text-xs">{{ benForm.errors.academic_period }}</p>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                                    Modalidad Asociada
+                                </label>
+                                <select v-model="benForm.scholarship_id"
+                                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500">
+                                    <option value="">-- General / Todas --</option>
+                                    <option v-for="s in allScholarships" :key="s.id" :value="s.id">{{ s.name }}</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                                Título del Padrón <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text" v-model="benForm.title" placeholder="Ej: Padrón Oficial de Beneficiarios 2026-I" required
+                                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500" />
+                            <p v-if="benForm.errors.title" class="text-rose-500 text-xs">{{ benForm.errors.title }}</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                                    N° Resolución
+                                </label>
+                                <input type="text" v-model="benForm.resolution_number" placeholder="Ej: R.D. N° 045-2026"
+                                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:ring-2 focus:ring-purple-500" />
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                                    Fecha Publicación
+                                </label>
+                                <input type="date" v-model="benForm.publication_date"
+                                       class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:ring-2 focus:ring-purple-500" />
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                                Archivo PDF del Padrón <span v-if="!editingBen" class="text-rose-500">*</span>
+                            </label>
+                            <input type="file" accept="application/pdf" @change="handleBenFile"
+                                   class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border file:border-slate-200 file:text-xs file:font-bold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 cursor-pointer" />
+                            <p v-if="editingBen" class="text-[10px] text-slate-400">Deja en blanco para conservar el archivo PDF actual.</p>
+                            <p v-if="benForm.errors.file" class="text-rose-500 text-xs">{{ benForm.errors.file }}</p>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                                Descripción / Observaciones
+                            </label>
+                            <textarea v-model="benForm.description" rows="2" placeholder="Notas sobre el padrón..."
+                                      class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-purple-500"></textarea>
+                        </div>
+
+                        <div class="pt-2">
+                            <label class="flex items-center gap-2.5 cursor-pointer">
+                                <input type="checkbox" v-model="benForm.is_active"
+                                       class="w-4 h-4 text-purple-600 bg-slate-100 border-slate-300 rounded focus:ring-purple-500" />
+                                <span class="text-xs font-bold text-slate-800">Publicar inmediatamente este padrón</span>
+                            </label>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                            <button type="button" @click="showBenModal = false"
+                                    class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
+                                Cancelar
+                            </button>
+                            <button type="submit" :disabled="benForm.processing"
+                                    class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition shadow-md shadow-purple-500/20 disabled:opacity-50">
+                                {{ benForm.processing ? 'Guardando...' : (editingBen ? 'Actualizar Padrón' : 'Subir Padrón') }}
+                            </button>
+                        </div>
+                    </form>
                 </div>
+            </div>
+        </Teleport>
 
-                <form @submit.prevent="submitBenForm" class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="space-y-1.5">
-                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                                Período Académico <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="text" v-model="benForm.academic_period" placeholder="Ej: 2026-I" required
-                                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-purple-500" />
-                            <p v-if="benForm.errors.academic_period" class="text-rose-500 text-xs">{{ benForm.errors.academic_period }}</p>
-                        </div>
-                        <div class="space-y-1.5">
-                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                                Modalidad Asociada
-                            </label>
-                            <select v-model="benForm.scholarship_id"
-                                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500">
-                                <option value="">-- General / Todas --</option>
-                                <option v-for="s in allScholarships" :key="s.id" :value="s.id">{{ s.name }}</option>
-                            </select>
-                        </div>
+        <!-- Modal Confirmación Eliminar Modalidad -->
+        <Teleport to="body">
+            <div v-if="deletingMod" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-xl mx-auto">
+                        <i class="bi bi-exclamation-triangle"></i>
                     </div>
-
-                    <div class="space-y-1.5">
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                            Título del Padrón <span class="text-rose-500">*</span>
-                        </label>
-                        <input type="text" v-model="benForm.title" placeholder="Ej: Padrón Oficial de Beneficiarios 2026-I" required
-                               class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500" />
-                        <p v-if="benForm.errors.title" class="text-rose-500 text-xs">{{ benForm.errors.title }}</p>
+                    <div class="text-center">
+                        <h3 class="text-base font-extrabold text-slate-900">¿Eliminar modalidad de beca?</h3>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Se eliminará la modalidad <strong>{{ deletingMod.name }}</strong>. Esta acción no se puede deshacer.
+                        </p>
                     </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="space-y-1.5">
-                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                                N° Resolución
-                            </label>
-                            <input type="text" v-model="benForm.resolution_number" placeholder="Ej: R.D. N° 045-2026"
-                                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:ring-2 focus:ring-purple-500" />
-                        </div>
-                        <div class="space-y-1.5">
-                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                                Fecha Publicación
-                            </label>
-                            <input type="date" v-model="benForm.publication_date"
-                                   class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:ring-2 focus:ring-purple-500" />
-                        </div>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                            Archivo PDF del Padrón <span v-if="!editingBen" class="text-rose-500">*</span>
-                        </label>
-                        <input type="file" accept="application/pdf" @change="handleBenFile"
-                               class="w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border file:border-slate-200 file:text-xs file:font-bold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 cursor-pointer" />
-                        <p v-if="editingBen" class="text-[10px] text-slate-400">Deja en blanco para conservar el archivo PDF actual.</p>
-                        <p v-if="benForm.errors.file" class="text-rose-500 text-xs">{{ benForm.errors.file }}</p>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                            Descripción / Observaciones
-                        </label>
-                        <textarea v-model="benForm.description" rows="2" placeholder="Notas sobre el padrón..."
-                                  class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:ring-2 focus:ring-purple-500"></textarea>
-                    </div>
-
-                    <div class="pt-2">
-                        <label class="flex items-center gap-2.5 cursor-pointer">
-                            <input type="checkbox" v-model="benForm.is_active"
-                                   class="w-4 h-4 text-purple-600 bg-slate-100 border-slate-300 rounded focus:ring-purple-500" />
-                            <span class="text-xs font-bold text-slate-800">Publicar inmediatamente este padrón</span>
-                        </label>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                        <button type="button" @click="showBenModal = false"
+                    <div class="flex items-center justify-center gap-3 pt-2">
+                        <button @click="deletingMod = null"
                                 class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
                             Cancelar
                         </button>
-                        <button type="submit" :disabled="benForm.processing"
-                                class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition shadow-md shadow-purple-500/20 disabled:opacity-50">
-                            {{ benForm.processing ? 'Guardando...' : (editingBen ? 'Actualizar Padrón' : 'Subir Padrón') }}
+                        <button @click="executeDeleteMod"
+                                class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-md shadow-rose-500/20">
+                            Sí, eliminar
                         </button>
                     </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Modal Confirmación Eliminar Modalidad -->
-        <div v-if="deletingMod" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-            <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-xl mx-auto">
-                    <i class="bi bi-exclamation-triangle"></i>
-                </div>
-                <div class="text-center">
-                    <h3 class="text-base font-extrabold text-slate-900">¿Eliminar modalidad de beca?</h3>
-                    <p class="text-xs text-slate-500 mt-1">
-                        Se eliminará la modalidad <strong>{{ deletingMod.name }}</strong>. Esta acción no se puede deshacer.
-                    </p>
-                </div>
-                <div class="flex items-center justify-center gap-3 pt-2">
-                    <button @click="deletingMod = null"
-                            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
-                        Cancelar
-                    </button>
-                    <button @click="executeDeleteMod"
-                            class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-md shadow-rose-500/20">
-                        Sí, eliminar
-                    </button>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- Modal Confirmación Eliminar Beneficiario -->
-        <div v-if="deletingBen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-            <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-xl mx-auto">
-                    <i class="bi bi-trash"></i>
-                </div>
-                <div class="text-center">
-                    <h3 class="text-base font-extrabold text-slate-900">¿Eliminar este padrón de beneficiarios?</h3>
-                    <p class="text-xs text-slate-500 mt-1">
-                        Se eliminará el documento <strong>{{ deletingBen.title }}</strong> y su archivo PDF del servidor.
-                    </p>
-                </div>
-                <div class="flex items-center justify-center gap-3 pt-2">
-                    <button @click="deletingBen = null"
-                            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
-                        Cancelar
-                    </button>
-                    <button @click="executeDeleteBen"
-                            class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-md shadow-rose-500/20">
-                        Sí, eliminar
-                    </button>
+        <Teleport to="body">
+            <div v-if="deletingBen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-xl mx-auto">
+                        <i class="bi bi-trash"></i>
+                    </div>
+                    <div class="text-center">
+                        <h3 class="text-base font-extrabold text-slate-900">¿Eliminar este padrón de beneficiarios?</h3>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Se eliminará el documento <strong>{{ deletingBen.title }}</strong> y su archivo PDF del servidor.
+                        </p>
+                    </div>
+                    <div class="flex items-center justify-center gap-3 pt-2">
+                        <button @click="deletingBen = null"
+                                class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
+                            Cancelar
+                        </button>
+                        <button @click="executeDeleteBen"
+                                class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-md shadow-rose-500/20">
+                            Sí, eliminar
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
     </AdminLayout>
 </template>

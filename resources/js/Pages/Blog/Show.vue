@@ -447,75 +447,77 @@ function shareArticle() {
 
         <!-- Lightbox Modal -->
         <teleport to="body">
-            <div
-                v-if="lightboxOpen && galleryImages.length > 0"
-                class="fixed inset-0 z-[999] flex items-center justify-center bg-slate-950/95 backdrop-blur-sm p-4 select-none"
-                role="dialog"
-                aria-modal="true"
-                :aria-label="`Visor de imágenes de ${blog.title}`"
-            >
-                <div class="absolute inset-0" @click="closeLightbox"></div>
+            <Teleport to="body">
+                <div
+                    v-if="lightboxOpen && galleryImages.length > 0"
+                    class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 backdrop-blur-sm p-4 select-none"
+                    role="dialog"
+                    aria-modal="true"
+                    :aria-label="`Visor de imágenes de ${blog.title}`"
+                >
+                    <div class="absolute inset-0" @click="closeLightbox"></div>
 
-                <div class="relative max-w-5xl w-full flex flex-col items-center justify-center z-10" @click.stop>
-                    <div class="relative max-h-[80vh] w-full flex items-center justify-center overflow-hidden rounded-2xl">
-                        <img
-                            :src="getImgUrl(galleryImages[activePhotoIndex])"
-                            :alt="`${blog.title} - Imagen ${activePhotoIndex + 1}`"
-                            class="max-h-[80vh] max-w-full object-contain rounded-xl shadow-2xl transition-all duration-300"
-                        />
+                    <div class="relative max-w-5xl w-full flex flex-col items-center justify-center z-10" @click.stop>
+                        <div class="relative max-h-[80vh] w-full flex items-center justify-center overflow-hidden rounded-2xl">
+                            <img
+                                :src="getImgUrl(galleryImages[activePhotoIndex])"
+                                :alt="`${blog.title} - Imagen ${activePhotoIndex + 1}`"
+                                class="max-h-[80vh] max-w-full object-contain rounded-xl shadow-2xl transition-all duration-300"
+                            />
 
-                        <!-- Prev / Next arrows inside modal when multiple photos exist -->
-                        <button
-                            v-if="hasCarousel"
-                            type="button"
-                            class="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-sm border border-white/15 transition-colors cursor-pointer"
-                            @click="prevLightboxPhoto"
-                            aria-label="Imagen anterior"
-                        >
-                            <i class="bi bi-chevron-left text-xl"></i>
-                        </button>
-                        <button
-                            v-if="hasCarousel"
-                            type="button"
-                            class="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-sm border border-white/15 transition-colors cursor-pointer"
-                            @click="nextLightboxPhoto"
-                            aria-label="Siguiente imagen"
-                        >
-                            <i class="bi bi-chevron-right text-xl"></i>
-                        </button>
-                    </div>
+                            <!-- Prev / Next arrows inside modal when multiple photos exist -->
+                            <button
+                                v-if="hasCarousel"
+                                type="button"
+                                class="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-sm border border-white/15 transition-colors cursor-pointer"
+                                @click="prevLightboxPhoto"
+                                aria-label="Imagen anterior"
+                            >
+                                <i class="bi bi-chevron-left text-xl"></i>
+                            </button>
+                            <button
+                                v-if="hasCarousel"
+                                type="button"
+                                class="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-sm border border-white/15 transition-colors cursor-pointer"
+                                @click="nextLightboxPhoto"
+                                aria-label="Siguiente imagen"
+                            >
+                                <i class="bi bi-chevron-right text-xl"></i>
+                            </button>
+                        </div>
 
-                    <!-- Footer Info & Close -->
-                    <div class="w-full flex flex-wrap items-center justify-between gap-3 text-white mt-5 px-2">
-                        <span class="text-sm sm:text-base font-semibold tracking-wide line-clamp-1">
-                            {{ blog.title }}
-                            <template v-if="hasCarousel">
-                                — Foto {{ activePhotoIndex + 1 }} de {{ galleryImages.length }}
-                            </template>
-                        </span>
-                        <button
-                            type="button"
-                            class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold border border-white/15 transition-colors cursor-pointer"
-                            @click="closeLightbox"
-                        >
-                            <i class="bi bi-x-lg"></i> Cerrar
-                        </button>
-                    </div>
+                        <!-- Footer Info & Close -->
+                        <div class="w-full flex flex-wrap items-center justify-between gap-3 text-white mt-5 px-2">
+                            <span class="text-sm sm:text-base font-semibold tracking-wide line-clamp-1">
+                                {{ blog.title }}
+                                <template v-if="hasCarousel">
+                                    — Foto {{ activePhotoIndex + 1 }} de {{ galleryImages.length }}
+                                </template>
+                            </span>
+                            <button
+                                type="button"
+                                class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold border border-white/15 transition-colors cursor-pointer"
+                                @click="closeLightbox"
+                            >
+                                <i class="bi bi-x-lg"></i> Cerrar
+                            </button>
+                        </div>
 
-                    <!-- Indicator dots when multiple photos -->
-                    <div v-if="hasCarousel" class="flex items-center justify-center gap-2 mt-4 flex-wrap">
-                        <button
-                            v-for="(_, idx) in galleryImages"
-                            :key="`dot-${idx}`"
-                            type="button"
-                            class="w-3 h-3 rounded-full transition-all cursor-pointer"
-                            :class="activePhotoIndex === idx ? 'bg-sky-400 scale-125' : 'bg-white/40 hover:bg-white/70'"
-                            @click="activePhotoIndex = idx"
-                            :aria-label="`Ver foto ${idx + 1}`"
-                        ></button>
+                        <!-- Indicator dots when multiple photos -->
+                        <div v-if="hasCarousel" class="flex items-center justify-center gap-2 mt-4 flex-wrap">
+                            <button
+                                v-for="(_, idx) in galleryImages"
+                                :key="`dot-${idx}`"
+                                type="button"
+                                class="w-3 h-3 rounded-full transition-all cursor-pointer"
+                                :class="activePhotoIndex === idx ? 'bg-sky-400 scale-125' : 'bg-white/40 hover:bg-white/70'"
+                                @click="activePhotoIndex = idx"
+                                :aria-label="`Ver foto ${idx + 1}`"
+                            ></button>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </Teleport>
         </teleport>
     </PublicLayout>
 </template>

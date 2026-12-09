@@ -551,279 +551,287 @@ const formatDate = (value) => {
         </div>
 
         <!-- DETAIL MODAL -->
-        <div v-if="detailSubmission" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-            <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden my-8">
-                <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-                    <div>
-                        <h3 class="text-base font-extrabold">{{ detailSubmission.title }}</h3>
-                        <p class="text-xs text-slate-300">{{ detailSubmission.company }} • {{ detailSubmission.location }}</p>
-                    </div>
-                    <button type="button" @click="closeDetailModal" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
-                </div>
-                <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-sm">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-3 py-1 rounded-full text-xs font-bold border" :class="statusBadgeClass(detailSubmission.status)">
-                            {{ statusLabel(detailSubmission.status) }}
-                        </span>
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">{{ detailSubmission.modality }}</span>
-                        <span v-if="detailSubmission.contract_type" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 text-xs font-semibold">{{ detailSubmission.contract_type }}</span>
-                        <span v-if="detailSubmission.salary_range" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold">{{ detailSubmission.salary_range }}</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200 text-xs">
-                        <div><span class="font-bold text-gray-500">Contacto:</span> {{ detailSubmission.contact_name }}</div>
-                        <div><span class="font-bold text-gray-500">Correo:</span> {{ detailSubmission.contact_email }}</div>
-                        <div><span class="font-bold text-gray-500">Teléfono:</span> {{ detailSubmission.contact_phone || 'No especificado' }}</div>
-                        <div><span class="font-bold text-gray-500">RUC:</span> {{ detailSubmission.company_ruc || 'No especificado' }}</div>
-                        <div><span class="font-bold text-gray-500">Programa Afín:</span> {{ detailSubmission.study_program?.name || 'Cualquiera' }}</div>
-                        <div><span class="font-bold text-gray-500">Fecha Límite:</span> {{ formatDate(detailSubmission.application_deadline) }}</div>
-                    </div>
-
-                    <div>
-                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-1.5">Descripción y Requisitos</h4>
-                        <div class="p-4 rounded-xl bg-white border border-gray-200 text-gray-700 whitespace-pre-line text-xs leading-relaxed">
-                            {{ detailSubmission.description }}
-                        </div>
-                    </div>
-
-                    <div v-if="detailSubmission.application_url" class="text-xs">
-                        <span class="font-bold text-gray-600">Enlace de postulación:</span>
-                        <a :href="detailSubmission.application_url" target="_blank" rel="noopener noreferrer" class="text-purple-700 hover:underline ml-1 break-all">
-                            {{ detailSubmission.application_url }}
-                        </a>
-                    </div>
-
-                    <div v-if="detailSubmission.review_notes" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                        <span class="font-bold">Observaciones de revisión:</span> {{ detailSubmission.review_notes }}
-                    </div>
-                </div>
-                <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2">
-                    <button
-                        type="button"
-                        @click="closeDetailModal"
-                        class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-bold cursor-pointer"
-                    >
-                        Cerrar
-                    </button>
-                    <button
-                        v-if="detailSubmission.status !== 'rechazado'"
-                        type="button"
-                        @click="openReviewModal(detailSubmission, 'reject')"
-                        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
-                    >
-                        <i class="bi bi-x-lg mr-1"></i> Rechazar
-                    </button>
-                    <button
-                        v-if="detailSubmission.status !== 'aprobado'"
-                        type="button"
-                        @click="openReviewModal(detailSubmission, 'approve')"
-                        class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
-                    >
-                        <i class="bi bi-check-lg mr-1"></i> Aprobar y Publicar
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- CREATE / EDIT CRUD MODAL -->
-        <div v-if="formModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
-            <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden my-8">
-                <div class="px-6 py-4 bg-gradient-to-r from-purple-700 to-indigo-700 text-white flex items-center justify-between">
-                    <h3 class="text-base font-extrabold">
-                        {{ isEditing ? 'Editar Solicitud de Vacante' : 'Registrar Solicitud de Vacante' }}
-                    </h3>
-                    <button type="button" @click="closeFormModal" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
-                </div>
-                <form @submit.prevent="submitCrudForm" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto text-sm">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Título del Puesto <span class="text-rose-500">*</span></label>
-                            <input v-model="crudForm.title" type="text" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                            <p v-if="crudForm.errors.title" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.title }}</p>
-                        </div>
-
+        <Teleport to="body">
+            <div v-if="detailSubmission" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+                <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden my-8">
+                    <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Empresa / Institución <span class="text-rose-500">*</span></label>
-                            <input v-model="crudForm.company" type="text" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                            <p v-if="crudForm.errors.company" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.company }}</p>
+                            <h3 class="text-base font-extrabold">{{ detailSubmission.title }}</h3>
+                            <p class="text-xs text-slate-300">{{ detailSubmission.company }} • {{ detailSubmission.location }}</p>
                         </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">RUC (11 dígitos)</label>
-                            <input v-model="crudForm.company_ruc" type="text" maxlength="11" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                            <p v-if="crudForm.errors.company_ruc" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.company_ruc }}</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Nombre de Contacto <span class="text-rose-500">*</span></label>
-                            <input v-model="crudForm.contact_name" type="text" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                            <p v-if="crudForm.errors.contact_name" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.contact_name }}</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Correo de Contacto <span class="text-rose-500">*</span></label>
-                            <input v-model="crudForm.contact_email" type="email" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                            <p v-if="crudForm.errors.contact_email" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.contact_email }}</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Teléfono / WhatsApp</label>
-                            <input v-model="crudForm.contact_phone" type="text" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Ubicación <span class="text-rose-500">*</span></label>
-                            <input v-model="crudForm.location" type="text" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                            <p v-if="crudForm.errors.location" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.location }}</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Programa Afín</label>
-                            <select v-model="crudForm.study_program_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white">
-                                <option value="">Cualquier especialidad</option>
-                                <option v-for="prog in studyPrograms" :key="prog.id" :value="String(prog.id)">{{ prog.name }}</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Modalidad</label>
-                            <select v-model="crudForm.modality" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white">
-                                <option value="Presencial">Presencial</option>
-                                <option value="Semipresencial">Semipresencial</option>
-                                <option value="Remoto">Remoto</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Tipo de Contrato</label>
-                            <select v-model="crudForm.contract_type" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white">
-                                <option value="">No especificado</option>
-                                <option value="Tiempo Completo">Tiempo Completo</option>
-                                <option value="Medio Tiempo">Medio Tiempo</option>
-                                <option value="Prácticas Preprofesionales">Prácticas Preprofesionales</option>
-                                <option value="Prácticas Profesionales">Prácticas Profesionales</option>
-                                <option value="Por Locación / Proyecto">Por Locación / Proyecto</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Salario Referencial</label>
-                            <input v-model="crudForm.salary_range" type="text" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Fecha Límite</label>
-                            <input v-model="crudForm.application_deadline" type="date" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Enlace de Postulación</label>
-                            <input v-model="crudForm.application_url" type="url" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
-                            <p v-if="crudForm.errors.application_url" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.application_url }}</p>
-                        </div>
-
-                        <div class="sm:col-span-2">
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Descripción <span class="text-rose-500">*</span></label>
-                            <textarea v-model="crudForm.description" rows="4" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl"></textarea>
-                            <p v-if="crudForm.errors.description" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.description }}</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
-                        <button type="button" @click="closeFormModal" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer">
-                            Cancelar
-                        </button>
-                        <button type="submit" :disabled="crudForm.processing" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer">
-                            {{ crudForm.processing ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Registrar Solicitud') }}
+                        <button type="button" @click="closeDetailModal" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
+                            <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
-                </form>
-            </div>
-        </div>
+                    <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-sm">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-bold border" :class="statusBadgeClass(detailSubmission.status)">
+                                {{ statusLabel(detailSubmission.status) }}
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">{{ detailSubmission.modality }}</span>
+                            <span v-if="detailSubmission.contract_type" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 text-xs font-semibold">{{ detailSubmission.contract_type }}</span>
+                            <span v-if="detailSubmission.salary_range" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold">{{ detailSubmission.salary_range }}</span>
+                        </div>
 
-        <!-- APPROVE / REJECT REVIEW MODAL -->
-        <div v-if="reviewModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-            <div class="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-md p-6 space-y-4">
-                <div class="flex items-center gap-3">
-                    <div
-                        class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0"
-                        :class="reviewAction === 'approve' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'"
-                    >
-                        <i :class="reviewAction === 'approve' ? 'bi bi-check-circle-fill' : 'bi bi-x-circle-fill'"></i>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-50 p-4 rounded-xl border border-gray-200 text-xs">
+                            <div><span class="font-bold text-gray-500">Contacto:</span> {{ detailSubmission.contact_name }}</div>
+                            <div><span class="font-bold text-gray-500">Correo:</span> {{ detailSubmission.contact_email }}</div>
+                            <div><span class="font-bold text-gray-500">Teléfono:</span> {{ detailSubmission.contact_phone || 'No especificado' }}</div>
+                            <div><span class="font-bold text-gray-500">RUC:</span> {{ detailSubmission.company_ruc || 'No especificado' }}</div>
+                            <div><span class="font-bold text-gray-500">Programa Afín:</span> {{ detailSubmission.study_program?.name || 'Cualquiera' }}</div>
+                            <div><span class="font-bold text-gray-500">Fecha Límite:</span> {{ formatDate(detailSubmission.application_deadline) }}</div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-gray-500 mb-1.5">Descripción y Requisitos</h4>
+                            <div class="p-4 rounded-xl bg-white border border-gray-200 text-gray-700 whitespace-pre-line text-xs leading-relaxed">
+                                {{ detailSubmission.description }}
+                            </div>
+                        </div>
+
+                        <div v-if="detailSubmission.application_url" class="text-xs">
+                            <span class="font-bold text-gray-600">Enlace de postulación:</span>
+                            <a :href="detailSubmission.application_url" target="_blank" rel="noopener noreferrer" class="text-purple-700 hover:underline ml-1 break-all">
+                                {{ detailSubmission.application_url }}
+                            </a>
+                        </div>
+
+                        <div v-if="detailSubmission.review_notes" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                            <span class="font-bold">Observaciones de revisión:</span> {{ detailSubmission.review_notes }}
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-base font-extrabold text-gray-900">
-                            {{ reviewAction === 'approve' ? 'Aprobar y Publicar Vacante' : 'Rechazar Solicitud de Vacante' }}
-                        </h3>
-                        <p class="text-xs text-gray-500">{{ targetSubmission?.title }} — {{ targetSubmission?.company }}</p>
-                    </div>
-                </div>
-                <p class="text-xs text-gray-600 leading-relaxed">
-                    <template v-if="reviewAction === 'approve'">
-                        Al aprobar esta solicitud, la oferta se publicará automáticamente en el catálogo público de la Bolsa de Trabajo.
-                    </template>
-                    <template v-else>
-                        Al rechazar esta solicitud, no se mostrará en la Bolsa de Trabajo (y si estuvo publicada previamente, será desactivada).
-                    </template>
-                </p>
-                <form @submit.prevent="submitReview" class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">
-                            Observaciones / Notas <span class="text-gray-400 font-normal">(Opcional)</span>
-                        </label>
-                        <textarea
-                            v-model="reviewForm.review_notes"
-                            rows="3"
-                            placeholder="Ej: Validado con contacto empresarial / Faltan requisitos mínimos..."
-                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
-                        ></textarea>
-                        <p v-if="reviewForm.errors.review_notes" class="text-xs text-rose-600 mt-1">{{ reviewForm.errors.review_notes }}</p>
-                    </div>
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                        <button type="button" @click="closeReviewModal" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer">
-                            Cancelar
+                    <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2">
+                        <button
+                            type="button"
+                            @click="closeDetailModal"
+                            class="px-4 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-bold cursor-pointer"
+                        >
+                            Cerrar
                         </button>
                         <button
-                            type="submit"
-                            :disabled="reviewForm.processing"
-                            class="px-4 py-2 rounded-xl text-white text-xs font-bold cursor-pointer"
-                            :class="reviewAction === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'"
+                            v-if="detailSubmission.status !== 'rechazado'"
+                            type="button"
+                            @click="openReviewModal(detailSubmission, 'reject')"
+                            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                         >
-                            {{ reviewForm.processing ? 'Procesando...' : (reviewAction === 'approve' ? 'Confirmar Aprobación' : 'Confirmar Rechazo') }}
+                            <i class="bi bi-x-lg mr-1"></i> Rechazar
+                        </button>
+                        <button
+                            v-if="detailSubmission.status !== 'aprobado'"
+                            type="button"
+                            @click="openReviewModal(detailSubmission, 'approve')"
+                            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                        >
+                            <i class="bi bi-check-lg mr-1"></i> Aprobar y Publicar
                         </button>
                     </div>
-                </form>
+                </div>
             </div>
-        </div>
+        </Teleport>
+
+        <!-- CREATE / EDIT CRUD MODAL -->
+        <Teleport to="body">
+            <div v-if="formModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+                <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl overflow-hidden my-8">
+                    <div class="px-6 py-4 bg-gradient-to-r from-purple-700 to-indigo-700 text-white flex items-center justify-between">
+                        <h3 class="text-base font-extrabold">
+                            {{ isEditing ? 'Editar Solicitud de Vacante' : 'Registrar Solicitud de Vacante' }}
+                        </h3>
+                        <button type="button" @click="closeFormModal" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <form @submit.prevent="submitCrudForm" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto text-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Título del Puesto <span class="text-rose-500">*</span></label>
+                                <input v-model="crudForm.title" type="text" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                                <p v-if="crudForm.errors.title" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.title }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Empresa / Institución <span class="text-rose-500">*</span></label>
+                                <input v-model="crudForm.company" type="text" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                                <p v-if="crudForm.errors.company" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.company }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">RUC (11 dígitos)</label>
+                                <input v-model="crudForm.company_ruc" type="text" maxlength="11" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                                <p v-if="crudForm.errors.company_ruc" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.company_ruc }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Nombre de Contacto <span class="text-rose-500">*</span></label>
+                                <input v-model="crudForm.contact_name" type="text" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                                <p v-if="crudForm.errors.contact_name" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.contact_name }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Correo de Contacto <span class="text-rose-500">*</span></label>
+                                <input v-model="crudForm.contact_email" type="email" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                                <p v-if="crudForm.errors.contact_email" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.contact_email }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Teléfono / WhatsApp</label>
+                                <input v-model="crudForm.contact_phone" type="text" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Ubicación <span class="text-rose-500">*</span></label>
+                                <input v-model="crudForm.location" type="text" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                                <p v-if="crudForm.errors.location" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.location }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Programa Afín</label>
+                                <select v-model="crudForm.study_program_id" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white">
+                                    <option value="">Cualquier especialidad</option>
+                                    <option v-for="prog in studyPrograms" :key="prog.id" :value="String(prog.id)">{{ prog.name }}</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Modalidad</label>
+                                <select v-model="crudForm.modality" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white">
+                                    <option value="Presencial">Presencial</option>
+                                    <option value="Semipresencial">Semipresencial</option>
+                                    <option value="Remoto">Remoto</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Tipo de Contrato</label>
+                                <select v-model="crudForm.contract_type" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white">
+                                    <option value="">No especificado</option>
+                                    <option value="Tiempo Completo">Tiempo Completo</option>
+                                    <option value="Medio Tiempo">Medio Tiempo</option>
+                                    <option value="Prácticas Preprofesionales">Prácticas Preprofesionales</option>
+                                    <option value="Prácticas Profesionales">Prácticas Profesionales</option>
+                                    <option value="Por Locación / Proyecto">Por Locación / Proyecto</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Salario Referencial</label>
+                                <input v-model="crudForm.salary_range" type="text" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Fecha Límite</label>
+                                <input v-model="crudForm.application_deadline" type="date" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Enlace de Postulación</label>
+                                <input v-model="crudForm.application_url" type="url" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl" />
+                                <p v-if="crudForm.errors.application_url" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.application_url }}</p>
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Descripción <span class="text-rose-500">*</span></label>
+                                <textarea v-model="crudForm.description" rows="4" required class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl"></textarea>
+                                <p v-if="crudForm.errors.description" class="text-xs text-rose-600 mt-1">{{ crudForm.errors.description }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+                            <button type="button" @click="closeFormModal" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer">
+                                Cancelar
+                            </button>
+                            <button type="submit" :disabled="crudForm.processing" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold cursor-pointer">
+                                {{ crudForm.processing ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Registrar Solicitud') }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
+
+        <!-- APPROVE / REJECT REVIEW MODAL -->
+        <Teleport to="body">
+            <div v-if="reviewModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+                <div class="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-md p-6 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0"
+                            :class="reviewAction === 'approve' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'"
+                        >
+                            <i :class="reviewAction === 'approve' ? 'bi bi-check-circle-fill' : 'bi bi-x-circle-fill'"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-gray-900">
+                                {{ reviewAction === 'approve' ? 'Aprobar y Publicar Vacante' : 'Rechazar Solicitud de Vacante' }}
+                            </h3>
+                            <p class="text-xs text-gray-500">{{ targetSubmission?.title }} — {{ targetSubmission?.company }}</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-600 leading-relaxed">
+                        <template v-if="reviewAction === 'approve'">
+                            Al aprobar esta solicitud, la oferta se publicará automáticamente en el catálogo público de la Bolsa de Trabajo.
+                        </template>
+                        <template v-else>
+                            Al rechazar esta solicitud, no se mostrará en la Bolsa de Trabajo (y si estuvo publicada previamente, será desactivada).
+                        </template>
+                    </p>
+                    <form @submit.prevent="submitReview" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">
+                                Observaciones / Notas <span class="text-gray-400 font-normal">(Opcional)</span>
+                            </label>
+                            <textarea
+                                v-model="reviewForm.review_notes"
+                                rows="3"
+                                placeholder="Ej: Validado con contacto empresarial / Faltan requisitos mínimos..."
+                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
+                            ></textarea>
+                            <p v-if="reviewForm.errors.review_notes" class="text-xs text-rose-600 mt-1">{{ reviewForm.errors.review_notes }}</p>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-2">
+                            <button type="button" @click="closeReviewModal" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer">
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="reviewForm.processing"
+                                class="px-4 py-2 rounded-xl text-white text-xs font-bold cursor-pointer"
+                                :class="reviewAction === 'approve' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'"
+                            >
+                                {{ reviewForm.processing ? 'Procesando...' : (reviewAction === 'approve' ? 'Confirmar Aprobación' : 'Confirmar Rechazo') }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
 
         <!-- DELETE MODAL -->
-        <div v-if="deleteModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-            <div class="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-md p-6 space-y-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
+        <Teleport to="body">
+            <div v-if="deleteModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+                <div class="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-md p-6 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-gray-900">Eliminar Solicitud</h3>
+                            <p class="text-xs text-gray-500">Esta acción eliminará el registro de solicitud.</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-base font-extrabold text-gray-900">Eliminar Solicitud</h3>
-                        <p class="text-xs text-gray-500">Esta acción eliminará el registro de solicitud.</p>
+                    <p class="text-sm text-gray-700">
+                        ¿Deseas eliminar la solicitud <strong>{{ itemToDelete?.title }}</strong> ({{ itemToDelete?.company }})?
+                    </p>
+                    <div class="flex items-center justify-end gap-2.5 pt-2">
+                        <button type="button" @click="deleteModalOpen = false" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="button" @click="executeDelete" :disabled="deleting" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
+                            {{ deleting ? 'Eliminando...' : 'Sí, Eliminar' }}
+                        </button>
                     </div>
-                </div>
-                <p class="text-sm text-gray-700">
-                    ¿Deseas eliminar la solicitud <strong>{{ itemToDelete?.title }}</strong> ({{ itemToDelete?.company }})?
-                </p>
-                <div class="flex items-center justify-end gap-2.5 pt-2">
-                    <button type="button" @click="deleteModalOpen = false" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold cursor-pointer">
-                        Cancelar
-                    </button>
-                    <button type="button" @click="executeDelete" :disabled="deleting" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
-                        {{ deleting ? 'Eliminando...' : 'Sí, Eliminar' }}
-                    </button>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

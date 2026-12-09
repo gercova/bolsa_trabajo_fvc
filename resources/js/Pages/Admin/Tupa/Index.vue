@@ -724,69 +724,73 @@
     </div>
 
     <!-- PDF Preview Modal -->
-    <div
-      v-if="pdfModal.open"
-      class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
-    >
-      <div
-        class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden"
-        @click.stop
-      >
-        <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-900 text-white">
-          <div class="flex items-center gap-3">
-            <i class="bi bi-file-earmark-pdf text-red-400 text-xl"></i>
-            <h3 class="font-bold text-sm sm:text-base truncate max-w-md">{{ pdfModal.title }}</h3>
-          </div>
-          <button
-            type="button"
-            @click="pdfModal.open = false"
-            class="text-gray-400 hover:text-white p-1 rounded-lg transition-colors"
+    <Teleport to="body">
+        <div
+          v-if="pdfModal.open"
+          class="fixed inset-0 z-[100] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
+        >
+          <div
+            class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden"
+            @click.stop
           >
-            <i class="bi bi-x-lg text-lg"></i>
-          </button>
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-900 text-white">
+              <div class="flex items-center gap-3">
+                <i class="bi bi-file-earmark-pdf text-red-400 text-xl"></i>
+                <h3 class="font-bold text-sm sm:text-base truncate max-w-md">{{ pdfModal.title }}</h3>
+              </div>
+              <button
+                type="button"
+                @click="pdfModal.open = false"
+                class="text-gray-400 hover:text-white p-1 rounded-lg transition-colors"
+              >
+                <i class="bi bi-x-lg text-lg"></i>
+              </button>
+            </div>
+            <div class="flex-1 bg-gray-100 relative">
+              <iframe :src="pdfModal.url" class="w-full h-full border-none"></iframe>
+            </div>
+          </div>
         </div>
-        <div class="flex-1 bg-gray-100 relative">
-          <iframe :src="pdfModal.url" class="w-full h-full border-none"></iframe>
-        </div>
-      </div>
-    </div>
+    </Teleport>
 
     <!-- Delete Confirmation Modal -->
-    <div
-      v-if="deleteModal.open"
-      class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
-    >
-      <div
-        class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 text-center space-y-4"
-        @click.stop
-      >
-        <div class="w-16 h-16 mx-auto bg-red-100 text-red-600 rounded-full flex items-center justify-center">
-          <i class="bi bi-exclamation-triangle-fill text-3xl"></i>
-        </div>
-        <div>
-          <h3 class="text-lg font-bold text-gray-900">¿Eliminar {{ deleteModal.type }}?</h3>
-          <p class="text-xs text-gray-500 mt-1">
-            Esta acción eliminará permanentemente <strong class="text-gray-700">{{ deleteModal.title }}</strong>.
-          </p>
-        </div>
-        <div class="flex gap-3 pt-2">
-          <button
-            type="button"
-            @click="deleteModal.open = false"
-            class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+    <Teleport to="body">
+        <div
+          v-if="deleteModal.open"
+          class="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity duration-300"
+        >
+          <div
+            class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 text-center space-y-4"
+            @click.stop
           >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            @click="confirmDelete"
-            class="flex-1 py-2.5 bg-red-600 text-white font-semibold text-sm rounded-xl hover:bg-red-700 transition-colors"
-          >
-            Sí, Eliminar
-          </button>
+            <div class="w-16 h-16 mx-auto bg-red-100 text-red-600 rounded-full flex items-center justify-center">
+              <i class="bi bi-exclamation-triangle-fill text-3xl"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-gray-900">¿Eliminar {{ deleteModal.type }}?</h3>
+              <p class="text-xs text-gray-500 mt-1">
+                Esta acción eliminará permanentemente <strong class="text-gray-700">{{ deleteModal.title }}</strong>.
+              </p>
+            </div>
+            <div class="flex gap-3 pt-2">
+              <button
+                type="button"
+                @click="deleteModal.open = false"
+                class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                @click="confirmDelete"
+                class="flex-1 py-2.5 bg-red-600 text-white font-semibold text-sm rounded-xl hover:bg-red-700 transition-colors"
+              >
+                Sí, Eliminar
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+    </Teleport>
   </AdminLayout>
 </template>
 

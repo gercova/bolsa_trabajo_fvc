@@ -298,166 +298,170 @@
     </div>
 
     <!-- ─── MODAL: CREAR / EDITAR ASIGNACIÓN DE DOCENTE ─────────────────── -->
-    <div
-      v-if="modal.open"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-    >
-      <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-gray-100">
-        <!-- Header -->
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg">
-              <i :class="modal.isEdit ? 'bi bi-pencil-square' : 'bi bi-person-plus-fill'"></i>
+    <Teleport to="body">
+        <div
+          v-if="modal.open"
+          class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+        >
+          <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-gray-100">
+            <!-- Header -->
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg">
+                  <i :class="modal.isEdit ? 'bi bi-pencil-square' : 'bi bi-person-plus-fill'"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-gray-900">
+                    {{ modal.isEdit ? 'Editar Asignación Docente' : 'Nueva Asignación Docente' }}
+                  </h3>
+                  <p class="text-xs text-gray-500">Asigna un docente a su programa y especialidad</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                @click="modal.open = false"
+                class="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <i class="bi bi-x-lg"></i>
+              </button>
             </div>
-            <div>
-              <h3 class="text-base font-bold text-gray-900">
-                {{ modal.isEdit ? 'Editar Asignación Docente' : 'Nueva Asignación Docente' }}
-              </h3>
-              <p class="text-xs text-gray-500">Asigna un docente a su programa y especialidad</p>
-            </div>
+
+            <!-- Form -->
+            <form @submit.prevent="submitModal" class="space-y-4">
+              <!-- Select Teacher -->
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Docente <span class="text-red-500">*</span>
+                </label>
+                <select
+                  v-model="form.user_id"
+                  class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                  required
+                >
+                  <option value="" disabled>Selecciona un docente...</option>
+                  <option v-for="t in teachers" :key="t.id" :value="t.id">
+                    {{ t.names }} (DNI: {{ t.dni }})
+                  </option>
+                </select>
+                <p v-if="form.errors.user_id" class="text-xs text-red-600 mt-1">{{ form.errors.user_id }}</p>
+              </div>
+
+              <!-- Select Program -->
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Programa de Estudio
+                </label>
+                <select
+                  v-model="form.program_id"
+                  class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                >
+                  <option :value="null">Sin programa específico</option>
+                  <option v-for="p in programs" :key="p.id" :value="p.id">
+                    {{ p.name }}
+                  </option>
+                </select>
+                <p v-if="form.errors.program_id" class="text-xs text-red-600 mt-1">{{ form.errors.program_id }}</p>
+              </div>
+
+              <!-- Specialty -->
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Especialidad o Área Temática
+                </label>
+                <input
+                  type="text"
+                  v-model="form.specialty"
+                  placeholder="Ej: Desarrollo Web, Mecánica de Suelos, Contabilidad de Costos"
+                  class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
+                />
+                <p v-if="form.errors.specialty" class="text-xs text-red-600 mt-1">{{ form.errors.specialty }}</p>
+              </div>
+
+              <!-- Checkboxes: Coordinator and Active -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    v-model="form.is_coordinator"
+                    class="rounded border-gray-300 text-amber-600 focus:ring-amber-500 w-4 h-4"
+                  />
+                  <span class="text-xs font-bold text-amber-900 flex items-center gap-1">
+                    <i class="bi bi-star-fill text-amber-500"></i>
+                    Es Coordinador
+                  </span>
+                </label>
+
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-gray-50 border border-gray-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    v-model="form.is_active"
+                    class="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-4 h-4"
+                  />
+                  <span class="text-xs font-bold text-gray-800 flex items-center gap-1">
+                    <i class="bi bi-check-circle-fill text-emerald-600"></i>
+                    Asignación Activa
+                  </span>
+                </label>
+              </div>
+
+              <!-- Buttons -->
+              <div class="flex gap-3 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  @click="modal.open = false"
+                  class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  :disabled="form.processing"
+                  class="flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
+                >
+                  <i v-if="form.processing" class="bi bi-arrow-repeat animate-spin"></i>
+                  <span>{{ modal.isEdit ? 'Actualizar' : 'Guardar Asignación' }}</span>
+                </button>
+              </div>
+            </form>
           </div>
-          <button
-            type="button"
-            @click="modal.open = false"
-            class="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
         </div>
-
-        <!-- Form -->
-        <form @submit.prevent="submitModal" class="space-y-4">
-          <!-- Select Teacher -->
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Docente <span class="text-red-500">*</span>
-            </label>
-            <select
-              v-model="form.user_id"
-              class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
-              required
-            >
-              <option value="" disabled>Selecciona un docente...</option>
-              <option v-for="t in teachers" :key="t.id" :value="t.id">
-                {{ t.names }} (DNI: {{ t.dni }})
-              </option>
-            </select>
-            <p v-if="form.errors.user_id" class="text-xs text-red-600 mt-1">{{ form.errors.user_id }}</p>
-          </div>
-
-          <!-- Select Program -->
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Programa de Estudio
-            </label>
-            <select
-              v-model="form.program_id"
-              class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
-            >
-              <option :value="null">Sin programa específico</option>
-              <option v-for="p in programs" :key="p.id" :value="p.id">
-                {{ p.name }}
-              </option>
-            </select>
-            <p v-if="form.errors.program_id" class="text-xs text-red-600 mt-1">{{ form.errors.program_id }}</p>
-          </div>
-
-          <!-- Specialty -->
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Especialidad o Área Temática
-            </label>
-            <input
-              type="text"
-              v-model="form.specialty"
-              placeholder="Ej: Desarrollo Web, Mecánica de Suelos, Contabilidad de Costos"
-              class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
-            />
-            <p v-if="form.errors.specialty" class="text-xs text-red-600 mt-1">{{ form.errors.specialty }}</p>
-          </div>
-
-          <!-- Checkboxes: Coordinator and Active -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50/70 border border-amber-200 cursor-pointer">
-              <input
-                type="checkbox"
-                v-model="form.is_coordinator"
-                class="rounded border-gray-300 text-amber-600 focus:ring-amber-500 w-4 h-4"
-              />
-              <span class="text-xs font-bold text-amber-900 flex items-center gap-1">
-                <i class="bi bi-star-fill text-amber-500"></i>
-                Es Coordinador
-              </span>
-            </label>
-
-            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-gray-50 border border-gray-200 cursor-pointer">
-              <input
-                type="checkbox"
-                v-model="form.is_active"
-                class="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-4 h-4"
-              />
-              <span class="text-xs font-bold text-gray-800 flex items-center gap-1">
-                <i class="bi bi-check-circle-fill text-emerald-600"></i>
-                Asignación Activa
-              </span>
-            </label>
-          </div>
-
-          <!-- Buttons -->
-          <div class="flex gap-3 pt-3 border-t border-gray-100">
-            <button
-              type="button"
-              @click="modal.open = false"
-              class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              :disabled="form.processing"
-              class="flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
-            >
-              <i v-if="form.processing" class="bi bi-arrow-repeat animate-spin"></i>
-              <span>{{ modal.isEdit ? 'Actualizar' : 'Guardar Asignación' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    </Teleport>
 
     <!-- ─── MODAL: ELIMINAR ASIGNACIÓN ─────────────────────────────────── -->
-    <div
-      v-if="deleteModal.open"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-    >
-      <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-gray-100 text-center">
-        <div class="w-12 h-12 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-2xl">
-          <i class="bi bi-exclamation-triangle-fill"></i>
+    <Teleport to="body">
+        <div
+          v-if="deleteModal.open"
+          class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+        >
+          <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-gray-100 text-center">
+            <div class="w-12 h-12 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-2xl">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-gray-900">¿Eliminar esta asignación?</h3>
+              <p class="text-xs text-gray-500 mt-1">
+                Se desvinculará a <strong class="text-gray-800">{{ deleteModal.teacherName }}</strong> del programa.
+              </p>
+            </div>
+            <div class="flex gap-3 pt-2">
+              <button
+                type="button"
+                @click="deleteModal.open = false"
+                class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                @click="confirmDelete"
+                class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition-colors shadow-md"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
         </div>
-        <div>
-          <h3 class="text-lg font-bold text-gray-900">¿Eliminar esta asignación?</h3>
-          <p class="text-xs text-gray-500 mt-1">
-            Se desvinculará a <strong class="text-gray-800">{{ deleteModal.teacherName }}</strong> del programa.
-          </p>
-        </div>
-        <div class="flex gap-3 pt-2">
-          <button
-            type="button"
-            @click="deleteModal.open = false"
-            class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            @click="confirmDelete"
-            class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition-colors shadow-md"
-          >
-            Eliminar
-          </button>
-        </div>
-      </div>
-    </div>
+    </Teleport>
   </AdminLayout>
 </template>
 

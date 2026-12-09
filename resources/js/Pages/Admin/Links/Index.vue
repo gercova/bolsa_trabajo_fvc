@@ -362,44 +362,46 @@ const toggleStatus = (linkItem) => {
         </div>
 
         <!-- Delete Confirmation Modal -->
-        <div
-            v-if="showDeleteModal"
-            class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm"
-        >
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 transform transition-all animate-in fade-in zoom-in-95">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl shrink-0">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
+        <Teleport to="body">
+            <div
+                v-if="showDeleteModal"
+                class="fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm"
+            >
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 transform transition-all animate-in fade-in zoom-in-95">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl shrink-0">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-extrabold text-gray-900">Eliminar Enlace Institucional</h3>
+                            <p class="text-xs text-gray-500 mt-1">
+                                ¿Está seguro de que desea eliminar permanentemente «<strong class="text-gray-800">{{ itemToDelete?.name }}</strong>»? Esta acción no se puede deshacer.
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-lg font-extrabold text-gray-900">Eliminar Enlace Institucional</h3>
-                        <p class="text-xs text-gray-500 mt-1">
-                            ¿Está seguro de que desea eliminar permanentemente «<strong class="text-gray-800">{{ itemToDelete?.name }}</strong>»? Esta acción no se puede deshacer.
-                        </p>
-                    </div>
-                </div>
 
-                <div class="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-                    <button
-                        type="button"
-                        @click="closeDeleteModal"
-                        :disabled="isDeleting"
-                        class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        @click="confirmDelete"
-                        :disabled="isDeleting"
-                        class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition flex items-center gap-2 shadow-md shadow-rose-600/20 disabled:opacity-50"
-                    >
-                        <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
-                        <i v-else class="bi bi-trash"></i>
-                        <span>{{ isDeleting ? 'Eliminando...' : 'Sí, Eliminar' }}</span>
-                    </button>
+                    <div class="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+                        <button
+                            type="button"
+                            @click="closeDeleteModal"
+                            :disabled="isDeleting"
+                            class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            @click="confirmDelete"
+                            :disabled="isDeleting"
+                            class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition flex items-center gap-2 shadow-md shadow-rose-600/20 disabled:opacity-50"
+                        >
+                            <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
+                            <i v-else class="bi bi-trash"></i>
+                            <span>{{ isDeleting ? 'Eliminando...' : 'Sí, Eliminar' }}</span>
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

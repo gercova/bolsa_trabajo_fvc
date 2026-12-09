@@ -192,7 +192,7 @@ onBeforeUnmount(() => {
         <Teleport to="body">
             <div
                 v-if="isModalOpen"
-                class="fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6"
+                class="fixed inset-0 z-[100] bg-slate-950/92 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Visor de galería de imágenes"

@@ -370,85 +370,87 @@ const toggleFaq = (index) => {
             </div>
         </section>
         <!-- ═══ MODAL DE DETALLE POR BECA ══════════════════════════════ -->
-        <div v-if="activeScholarship"
-             class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
-             @keydown.escape.window="activeModal = null">
-            <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative space-y-6"
-                 @click.stop>
-                <button type="button"
-                        @click="activeModal = null"
-                        class="absolute top-5 right-5 text-gray-400 hover:text-gray-700 w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition">
-                    <i class="bi bi-x-lg text-lg"></i>
-                </button>
-                <div class="flex items-center space-x-4">
-                    <div class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl font-bold shadow-md shadow-blue-600/20">
-                        <i :class="['bi', activeScholarship.icon || 'bi-award']"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600">Ficha de Modalidad</span>
-                            <span class="bg-blue-100 text-blue-900 text-[10px] font-black px-2 py-0.5 rounded-full border border-blue-200">
-                                {{ activeScholarship.vacancies || 0 }} Plazas
-                            </span>
-                        </div>
-                        <h3 class="text-xl font-bold text-blue-900">{{ activeScholarship.name }}</h3>
-                    </div>
-                </div>
-                <div class="space-y-4 text-sm text-gray-700">
-                    <!-- Discount in modal -->
-                    <div v-if="activeScholarship.discount_details || Number(activeScholarship.discount_percentage) > 0"
-                         class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-950">
-                        <div class="flex items-center gap-2 mb-1">
-                            <span class="inline-flex items-center gap-1 bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
-                                <i class="bi bi-tag-fill"></i>
-                                <template v-if="Number(activeScholarship.discount_percentage) > 0">
-                                    {{ Math.round(Number(activeScholarship.discount_percentage)) }}% DESCUENTO
-                                </template>
-                                <template v-else>
-                                    BENEFICIO
-                                </template>
-                            </span>
-                            <span class="text-xs font-extrabold text-emerald-900 uppercase">Cuadro de Descuentos</span>
-                        </div>
-                        <p class="text-xs font-semibold text-emerald-900 leading-snug">
-                            {{ activeScholarship.discount_details }}
-                        </p>
-                    </div>
-                    <p class="leading-relaxed bg-blue-50/60 p-4 rounded-2xl border border-blue-100 text-xs sm:text-sm">
-                        {{ activeScholarship.description }}
-                    </p>
-                    <div>
-                        <h4 class="font-bold text-blue-900 mb-2 flex items-center gap-2">
-                            <i class="bi bi-folder-check text-blue-600"></i> Documentación obligatoria a presentar:
-                        </h4>
-                        <ul class="space-y-2 pl-1">
-                            <li v-for="(reqLine, rIdx) in getRequirementsList(activeScholarship)" :key="rIdx"
-                                class="flex items-start gap-2 text-xs text-gray-700">
-                                <i class="bi bi-check-circle-fill text-blue-500 text-sm mt-0.5"></i>
-                                <span>{{ reqLine }}</span>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-amber-900 text-xs flex items-start gap-2">
-                        <i class="bi bi-exclamation-triangle-fill text-amber-500 text-base"></i>
-                        <span>La presentación de documentos se realiza de manera presencial en la Secretaría Académica o mediante la Mesa de Partes Virtual durante las fechas habilitadas en la convocatoria.</span>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-                    <Link href="/tramites/mesa-de-partes"
-                          class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition shadow-md">
-                        Presentar Expediente
-                    </Link>
+        <Teleport to="body">
+            <div v-if="activeScholarship"
+                 class="fixed inset-0 z-[100] overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+                 @keydown.escape.window="activeModal = null">
+                <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative space-y-6"
+                     @click.stop>
                     <button type="button"
                             @click="activeModal = null"
-                            class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition">
-                        Cerrar
+                            class="absolute top-5 right-5 text-gray-400 hover:text-gray-700 w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center transition">
+                        <i class="bi bi-x-lg text-lg"></i>
                     </button>
+                    <div class="flex items-center space-x-4">
+                        <div class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl font-bold shadow-md shadow-blue-600/20">
+                            <i :class="['bi', activeScholarship.icon || 'bi-award']"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600">Ficha de Modalidad</span>
+                                <span class="bg-blue-100 text-blue-900 text-[10px] font-black px-2 py-0.5 rounded-full border border-blue-200">
+                                    {{ activeScholarship.vacancies || 0 }} Plazas
+                                </span>
+                            </div>
+                            <h3 class="text-xl font-bold text-blue-900">{{ activeScholarship.name }}</h3>
+                        </div>
+                    </div>
+                    <div class="space-y-4 text-sm text-gray-700">
+                        <!-- Discount in modal -->
+                        <div v-if="activeScholarship.discount_details || Number(activeScholarship.discount_percentage) > 0"
+                             class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-emerald-950">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="inline-flex items-center gap-1 bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded shadow-xs">
+                                    <i class="bi bi-tag-fill"></i>
+                                    <template v-if="Number(activeScholarship.discount_percentage) > 0">
+                                        {{ Math.round(Number(activeScholarship.discount_percentage)) }}% DESCUENTO
+                                    </template>
+                                    <template v-else>
+                                        BENEFICIO
+                                    </template>
+                                </span>
+                                <span class="text-xs font-extrabold text-emerald-900 uppercase">Cuadro de Descuentos</span>
+                            </div>
+                            <p class="text-xs font-semibold text-emerald-900 leading-snug">
+                                {{ activeScholarship.discount_details }}
+                            </p>
+                        </div>
+                        <p class="leading-relaxed bg-blue-50/60 p-4 rounded-2xl border border-blue-100 text-xs sm:text-sm">
+                            {{ activeScholarship.description }}
+                        </p>
+                        <div>
+                            <h4 class="font-bold text-blue-900 mb-2 flex items-center gap-2">
+                                <i class="bi bi-folder-check text-blue-600"></i> Documentación obligatoria a presentar:
+                            </h4>
+                            <ul class="space-y-2 pl-1">
+                                <li v-for="(reqLine, rIdx) in getRequirementsList(activeScholarship)" :key="rIdx"
+                                    class="flex items-start gap-2 text-xs text-gray-700">
+                                    <i class="bi bi-check-circle-fill text-blue-500 text-sm mt-0.5"></i>
+                                    <span>{{ reqLine }}</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-amber-900 text-xs flex items-start gap-2">
+                            <i class="bi bi-exclamation-triangle-fill text-amber-500 text-base"></i>
+                            <span>La presentación de documentos se realiza de manera presencial en la Secretaría Académica o mediante la Mesa de Partes Virtual durante las fechas habilitadas en la convocatoria.</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+                        <Link href="/tramites/mesa-de-partes"
+                              class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition shadow-md">
+                            Presentar Expediente
+                        </Link>
+                        <button type="button"
+                                @click="activeModal = null"
+                                class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition">
+                            Cerrar
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
         <!-- ═══ 4. PADRÓN OFICIAL DE BENEFICIARIOS (PDF) ══════════════ -->
         <section id="padron-beneficiarios" class="py-16 sm:py-24 bg-white border-b border-blue-100/70">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -604,46 +606,48 @@ const toggleFaq = (index) => {
             </div>
 
             <!-- ===== PDF READER MODAL ===== -->
-            <div v-if="showPdfModal"
-                 class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
-                 @keydown.escape.window="showPdfModal = false">
-                <div class="bg-white rounded-3xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden border border-slate-200"
-                     @click.stop>
-                    <!-- Modal Topbar -->
-                    <div class="px-6 py-4 bg-blue-900 text-white flex items-center justify-between">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-9 h-9 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center flex-shrink-0">
-                                <i class="bi bi-file-earmark-pdf-fill text-red-400 text-lg"></i>
+            <Teleport to="body">
+                <div v-if="showPdfModal"
+                     class="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
+                     @keydown.escape.window="showPdfModal = false">
+                    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden border border-slate-200"
+                         @click.stop>
+                        <!-- Modal Topbar -->
+                        <div class="px-6 py-4 bg-blue-900 text-white flex items-center justify-between">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center flex-shrink-0">
+                                    <i class="bi bi-file-earmark-pdf-fill text-red-400 text-lg"></i>
+                                </div>
+                                <h3 class="font-bold text-sm sm:text-base truncate">{{ pdfReaderTitle }}</h3>
                             </div>
-                            <h3 class="font-bold text-sm sm:text-base truncate">{{ pdfReaderTitle }}</h3>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <a :href="pdfReaderUrl" download target="_blank"
-                               class="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
-                                <i class="bi bi-download"></i> Descargar
-                            </a>
-                            <button type="button"
-                                    @click="showPdfModal = false"
-                                    class="p-2 text-slate-400 hover:text-white rounded-lg transition-colors">
-                                <i class="bi bi-x-lg text-base"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Modal iFrame Body -->
-                    <div class="flex-1 bg-slate-100 relative min-h-0">
-                        <iframe :src="pdfReaderUrl" class="w-full h-full border-none" type="application/pdf">
-                            <div class="p-8 text-center text-gray-500">
-                                <p>Tu navegador no soporta la visualización integrada de archivos PDF.</p>
-                                <a :href="pdfReaderUrl" target="_blank"
-                                   class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">
-                                    <i class="bi bi-box-arrow-up-right"></i> Abrir o descargar documento PDF
+                            <div class="flex items-center gap-2">
+                                <a :href="pdfReaderUrl" download target="_blank"
+                                   class="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                                    <i class="bi bi-download"></i> Descargar
                                 </a>
+                                <button type="button"
+                                        @click="showPdfModal = false"
+                                        class="p-2 text-slate-400 hover:text-white rounded-lg transition-colors">
+                                    <i class="bi bi-x-lg text-base"></i>
+                                </button>
                             </div>
-                        </iframe>
+                        </div>
+
+                        <!-- Modal iFrame Body -->
+                        <div class="flex-1 bg-slate-100 relative min-h-0">
+                            <iframe :src="pdfReaderUrl" class="w-full h-full border-none" type="application/pdf">
+                                <div class="p-8 text-center text-gray-500">
+                                    <p>Tu navegador no soporta la visualización integrada de archivos PDF.</p>
+                                    <a :href="pdfReaderUrl" target="_blank"
+                                       class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold">
+                                        <i class="bi bi-box-arrow-up-right"></i> Abrir o descargar documento PDF
+                                    </a>
+                                </div>
+                            </iframe>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </Teleport>
         </section>
 
         <!-- ═══ 5. PASOS PARA POSTULAR ════════════════════════════════ -->

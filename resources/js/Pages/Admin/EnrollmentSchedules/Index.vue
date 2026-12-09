@@ -379,123 +379,127 @@ const submitImport = () => {
         </div>
 
         <!-- Modal Confirmación Eliminar -->
-        <div v-if="deletingSchedule" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-            <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
-                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-xl mx-auto">
-                    <i class="bi bi-exclamation-triangle"></i>
-                </div>
-                <div class="text-center">
-                    <h3 class="text-base font-extrabold text-slate-900">¿Eliminar este cronograma?</h3>
-                    <p class="text-xs text-slate-500 mt-1">
-                        Se eliminará el cronograma del período <strong>{{ deletingSchedule.academic_period }}</strong> y todos sus cupos asociados. Esta acción no se puede deshacer.
-                    </p>
-                </div>
-                <div class="flex items-center justify-center gap-3 pt-2">
-                    <button @click="deletingSchedule = null"
-                            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
-                        Cancelar
-                    </button>
-                    <button @click="executeDelete"
-                            class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-md shadow-rose-500/20">
-                        Sí, eliminar
-                    </button>
+        <Teleport to="body">
+            <div v-if="deletingSchedule" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+                <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center text-xl mx-auto">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div class="text-center">
+                        <h3 class="text-base font-extrabold text-slate-900">¿Eliminar este cronograma?</h3>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Se eliminará el cronograma del período <strong>{{ deletingSchedule.academic_period }}</strong> y todos sus cupos asociados. Esta acción no se puede deshacer.
+                        </p>
+                    </div>
+                    <div class="flex items-center justify-center gap-3 pt-2">
+                        <button @click="deletingSchedule = null"
+                                class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
+                            Cancelar
+                        </button>
+                        <button @click="executeDelete"
+                                class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-md shadow-rose-500/20">
+                            Sí, eliminar
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- Modal Importación Excel -->
-        <div v-if="showImportModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-            <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 overflow-hidden">
-                <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
-                            <i class="bi bi-file-earmark-spreadsheet-fill"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-sm font-extrabold text-slate-900">Importar Cronogramas de Matrícula</h3>
-                            <p class="text-xs text-slate-500">Carga masiva de cronogramas y cupos por carrera</p>
-                        </div>
-                    </div>
-                    <button type="button"
-                            @click="closeImportModal"
-                            :disabled="importForm.processing"
-                            class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">
-                        <i class="bi bi-x-lg text-sm"></i>
-                    </button>
-                </div>
-
-                <form @submit.prevent="submitImport" class="p-6 space-y-5">
-                    <!-- Download Template -->
-                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="text-xs text-emerald-900 space-y-0.5">
-                            <p class="font-extrabold">Plantilla Oficial de Matrículas</p>
-                            <p class="text-emerald-700">Descarga el formato Excel con cronogramas ordinaria/extraordinaria y cupos por carrera.</p>
-                        </div>
-                        <a :href="route('admin.enrollments.template')"
-                           class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition shrink-0">
-                            <i class="bi bi-download"></i>
-                            <span>Descargar Plantilla</span>
-                        </a>
-                    </div>
-
-                    <!-- Dropzone -->
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                            Archivo Excel o CSV <span class="text-rose-500">*</span>
-                        </label>
-                        <label for="enrollments_import_file"
-                               class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-2xl cursor-pointer transition-all group"
-                               :class="(importForm.errors.file || clientFileError) ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300 bg-slate-50 hover:bg-emerald-50/60 hover:border-emerald-400'">
-                            <div v-if="!importFileName" class="flex flex-col items-center gap-1.5 px-4 text-center">
-                                <i class="bi bi-cloud-arrow-up-fill text-3xl text-slate-400 group-hover:text-emerald-600 transition"></i>
-                                <p class="text-xs text-slate-600 group-hover:text-emerald-700 font-medium">
-                                    Haz clic para seleccionar un archivo <span class="font-bold">.xlsx, .xls o .csv</span>
-                                </p>
-                                <p class="text-[11px] text-slate-400">Tamaño máximo: 10 MB</p>
+        <Teleport to="body">
+            <div v-if="showImportModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+                <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 overflow-hidden">
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
+                                <i class="bi bi-file-earmark-spreadsheet-fill"></i>
                             </div>
-                            <div v-else class="flex flex-col items-center gap-1 px-4 text-center">
-                                <i class="bi bi-file-earmark-check-fill text-3xl text-emerald-600"></i>
-                                <p class="text-xs font-bold text-emerald-800">{{ importFileName }}</p>
-                                <p class="text-[11px] text-slate-400">Haz clic para cambiar el archivo</p>
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900">Importar Cronogramas de Matrícula</h3>
+                                <p class="text-xs text-slate-500">Carga masiva de cronogramas y cupos por carrera</p>
                             </div>
-                            <input id="enrollments_import_file"
-                                   ref="importFileInput"
-                                   type="file"
-                                   accept=".xlsx,.xls,.csv"
-                                   class="hidden"
-                                   @change="handleImportFileChange" />
-                        </label>
-                        <p v-if="importForm.errors.file || clientFileError" class="text-xs text-rose-600 font-semibold mt-1.5">
-                            {{ importForm.errors.file || clientFileError }}
-                        </p>
-                    </div>
-
-                    <!-- Rules Box -->
-                    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-[11px] text-blue-900 space-y-1 leading-relaxed">
-                        <p class="font-bold flex items-center gap-1.5">
-                            <i class="bi bi-shield-check text-blue-600"></i> Validaciones aplicadas automáticamente:
-                        </p>
-                        <p>• <strong>Campos obligatorios:</strong> Período Académico (máx. 30 car.), Tipo Matrícula (<code>ordinaria</code> o <code>extraordinaria</code>), Costo Matrícula (&gt;= 0), Fecha Inicio y Fecha Cierre (<code>Cierre &gt;= Inicio</code>).</p>
-                        <p>• <strong>Cupos por programa:</strong> Enteros &gt;= 0 asociados automáticamente a cada carrera del sistema.</p>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                        </div>
                         <button type="button"
                                 @click="closeImportModal"
                                 :disabled="importForm.processing"
-                                class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition cursor-pointer">
-                            Cancelar
-                        </button>
-                        <button type="submit"
-                                :disabled="importForm.processing || !importForm.file"
-                                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-2 disabled:opacity-50 cursor-pointer">
-                            <i v-if="importForm.processing" class="bi bi-arrow-repeat animate-spin"></i>
-                            <i v-else class="bi bi-upload"></i>
-                            <span>{{ importForm.processing ? 'Validando e Importando...' : 'Importar Cronogramas' }}</span>
+                                class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">
+                            <i class="bi bi-x-lg text-sm"></i>
                         </button>
                     </div>
-                </form>
+
+                    <form @submit.prevent="submitImport" class="p-6 space-y-5">
+                        <!-- Download Template -->
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="text-xs text-emerald-900 space-y-0.5">
+                                <p class="font-extrabold">Plantilla Oficial de Matrículas</p>
+                                <p class="text-emerald-700">Descarga el formato Excel con cronogramas ordinaria/extraordinaria y cupos por carrera.</p>
+                            </div>
+                            <a :href="route('admin.enrollments.template')"
+                               class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition shrink-0">
+                                <i class="bi bi-download"></i>
+                                <span>Descargar Plantilla</span>
+                            </a>
+                        </div>
+
+                        <!-- Dropzone -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                                Archivo Excel o CSV <span class="text-rose-500">*</span>
+                            </label>
+                            <label for="enrollments_import_file"
+                                   class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-2xl cursor-pointer transition-all group"
+                                   :class="(importForm.errors.file || clientFileError) ? 'border-rose-400 bg-rose-50/40' : 'border-slate-300 bg-slate-50 hover:bg-emerald-50/60 hover:border-emerald-400'">
+                                <div v-if="!importFileName" class="flex flex-col items-center gap-1.5 px-4 text-center">
+                                    <i class="bi bi-cloud-arrow-up-fill text-3xl text-slate-400 group-hover:text-emerald-600 transition"></i>
+                                    <p class="text-xs text-slate-600 group-hover:text-emerald-700 font-medium">
+                                        Haz clic para seleccionar un archivo <span class="font-bold">.xlsx, .xls o .csv</span>
+                                    </p>
+                                    <p class="text-[11px] text-slate-400">Tamaño máximo: 10 MB</p>
+                                </div>
+                                <div v-else class="flex flex-col items-center gap-1 px-4 text-center">
+                                    <i class="bi bi-file-earmark-check-fill text-3xl text-emerald-600"></i>
+                                    <p class="text-xs font-bold text-emerald-800">{{ importFileName }}</p>
+                                    <p class="text-[11px] text-slate-400">Haz clic para cambiar el archivo</p>
+                                </div>
+                                <input id="enrollments_import_file"
+                                       ref="importFileInput"
+                                       type="file"
+                                       accept=".xlsx,.xls,.csv"
+                                       class="hidden"
+                                       @change="handleImportFileChange" />
+                            </label>
+                            <p v-if="importForm.errors.file || clientFileError" class="text-xs text-rose-600 font-semibold mt-1.5">
+                                {{ importForm.errors.file || clientFileError }}
+                            </p>
+                        </div>
+
+                        <!-- Rules Box -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-[11px] text-blue-900 space-y-1 leading-relaxed">
+                            <p class="font-bold flex items-center gap-1.5">
+                                <i class="bi bi-shield-check text-blue-600"></i> Validaciones aplicadas automáticamente:
+                            </p>
+                            <p>• <strong>Campos obligatorios:</strong> Período Académico (máx. 30 car.), Tipo Matrícula (<code>ordinaria</code> o <code>extraordinaria</code>), Costo Matrícula (&gt;= 0), Fecha Inicio y Fecha Cierre (<code>Cierre &gt;= Inicio</code>).</p>
+                            <p>• <strong>Cupos por programa:</strong> Enteros &gt;= 0 asociados automáticamente a cada carrera del sistema.</p>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                            <button type="button"
+                                    @click="closeImportModal"
+                                    :disabled="importForm.processing"
+                                    class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition cursor-pointer">
+                                Cancelar
+                            </button>
+                            <button type="submit"
+                                    :disabled="importForm.processing || !importForm.file"
+                                    class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-2 disabled:opacity-50 cursor-pointer">
+                                <i v-if="importForm.processing" class="bi bi-arrow-repeat animate-spin"></i>
+                                <i v-else class="bi bi-upload"></i>
+                                <span>{{ importForm.processing ? 'Validando e Importando...' : 'Importar Cronogramas' }}</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

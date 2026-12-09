@@ -280,59 +280,63 @@ function toggleStatus(history) {
         </div>
 
         <!-- Image Preview Modal -->
-        <div v-if="previewModalOpen"
-             class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in"
-             @click.self="previewModalOpen = false">
-            <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-gray-100">
-                <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
-                    <h3 class="text-sm font-bold text-gray-800 truncate">{{ previewImageTitle }}</h3>
-                    <button type="button" @click="previewModalOpen = false" class="text-gray-400 hover:text-gray-600 p-1">
-                        <i class="bi bi-x-lg text-base"></i>
-                    </button>
-                </div>
-                <div class="p-4 flex items-center justify-center max-h-[70vh] overflow-hidden bg-gray-50">
-                    <img :src="previewImageSrc" class="max-h-[65vh] w-auto object-contain rounded-lg shadow-sm">
+        <Teleport to="body">
+            <div v-if="previewModalOpen"
+                 class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in"
+                 @click.self="previewModalOpen = false">
+                <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-gray-100">
+                    <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-gray-800 truncate">{{ previewImageTitle }}</h3>
+                        <button type="button" @click="previewModalOpen = false" class="text-gray-400 hover:text-gray-600 p-1">
+                            <i class="bi bi-x-lg text-base"></i>
+                        </button>
+                    </div>
+                    <div class="p-4 flex items-center justify-center max-h-[70vh] overflow-hidden bg-gray-50">
+                        <img :src="previewImageSrc" class="max-h-[65vh] w-auto object-contain rounded-lg shadow-sm">
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- Delete Confirmation Modal -->
-        <div v-if="deleteModalOpen"
-             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in"
-             @click.self="deleteModalOpen = false">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100 space-y-4">
-                <div class="flex items-center gap-3 text-rose-600">
-                    <div class="p-3 bg-rose-50 rounded-xl">
-                        <i class="bi bi-exclamation-triangle-fill text-2xl"></i>
+        <Teleport to="body">
+            <div v-if="deleteModalOpen"
+                 class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in"
+                 @click.self="deleteModalOpen = false">
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100 space-y-4">
+                    <div class="flex items-center gap-3 text-rose-600">
+                        <div class="p-3 bg-rose-50 rounded-xl">
+                            <i class="bi bi-exclamation-triangle-fill text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-gray-900">Eliminar Hito Histórico</h3>
+                            <p class="text-xs text-gray-500">Esta acción no se puede deshacer.</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-base font-bold text-gray-900">Eliminar Hito Histórico</h3>
-                        <p class="text-xs text-gray-500">Esta acción no se puede deshacer.</p>
+
+                    <p class="text-sm text-gray-600">
+                        ¿Estás seguro de que deseas eliminar permanentemente el hito <strong class="text-gray-900">«{{ historyToDelete?.title }}»</strong>?
+                    </p>
+
+                    <div class="flex items-center justify-end gap-3 pt-2">
+                        <button type="button"
+                                @click="deleteModalOpen = false"
+                                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-xl transition">
+                            Cancelar
+                        </button>
+                        <button type="button"
+                                :disabled="isSubmitting"
+                                @click="executeDelete"
+                                class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl transition disabled:opacity-50 flex items-center gap-2">
+                            <svg v-if="isSubmitting" class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span>{{ isSubmitting ? 'Eliminando...' : 'Sí, eliminar' }}</span>
+                        </button>
                     </div>
-                </div>
-
-                <p class="text-sm text-gray-600">
-                    ¿Estás seguro de que deseas eliminar permanentemente el hito <strong class="text-gray-900">«{{ historyToDelete?.title }}»</strong>?
-                </p>
-
-                <div class="flex items-center justify-end gap-3 pt-2">
-                    <button type="button"
-                            @click="deleteModalOpen = false"
-                            class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-xl transition">
-                        Cancelar
-                    </button>
-                    <button type="button"
-                            :disabled="isSubmitting"
-                            @click="executeDelete"
-                            class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl transition disabled:opacity-50 flex items-center gap-2">
-                        <svg v-if="isSubmitting" class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span>{{ isSubmitting ? 'Eliminando...' : 'Sí, eliminar' }}</span>
-                    </button>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

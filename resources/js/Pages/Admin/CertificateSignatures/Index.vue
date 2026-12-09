@@ -686,326 +686,330 @@ const executeDelete = () => {
         </div>
 
         <!-- Create / Edit Modal -->
-        <div
-            v-if="isModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto"
-        >
-            <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-3xl my-8 overflow-hidden">
-                <!-- Modal Header -->
-                <div class="px-6 py-4 bg-gradient-to-r from-purple-700 to-indigo-700 text-white flex items-center justify-between">
-                    <div class="flex items-center gap-2.5">
-                        <i class="bi bi-pen-fill text-xl text-amber-300"></i>
-                        <div>
-                            <h3 class="text-base font-extrabold">
-                                {{ isEditing ? 'Editar Firma y Sello Oficial' : 'Registrar Nueva Firma y Sello Oficial' }}
-                            </h3>
-                            <p class="text-xs text-purple-100">
-                                Cada autoridad firmante se acompaña de su sello oficial y datos institucionales.
-                            </p>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        @click="closeModal"
-                        class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer"
-                    >
-                        <i class="bi bi-x-lg"></i>
-                    </button>
-                </div>
-
-                <!-- Modal Form -->
-                <form @submit.prevent="submitForm" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
-                    <!-- Live Composite Preview -->
-                    <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
-                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center justify-between">
-                            <span><i class="bi bi-eye-fill text-purple-600 mr-1"></i> Vista Previa en Certificado (Firma + Sello Oficial)</span>
-                            <span class="text-[10px] font-medium text-slate-400">PNG con fondo transparente recomendado</span>
-                        </div>
-                        <div class="bg-white rounded-xl border border-slate-200 pt-9 pb-4 px-4 flex justify-center items-end min-h-[165px]">
-                            <div
-                                class="inline-flex items-end gap-[7px]"
-                                :class="{ 'flex-row-reverse': form.seal_position === 'right' }"
-                            >
-                                <div class="w-[96px] h-[96px] flex items-center justify-center shrink-0">
-                                    <img
-                                        v-if="sealPreviewUrl"
-                                        :src="sealPreviewUrl"
-                                        alt="Vista previa sello oficial"
-                                        class="w-full h-full object-contain mix-blend-multiply"
-                                    />
-                                    <div v-else class="w-20 h-20 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400 text-center p-1">
-                                        Sello oficial
-                                    </div>
-                                </div>
-                                <div class="cert-sig-meta relative border-t-[2px] border-dotted border-slate-800 w-[132px] mb-[8px] pt-[2.5px] text-center mt-10 shrink-0">
-                                    <img
-                                        v-if="signaturePreviewUrl"
-                                        :src="signaturePreviewUrl"
-                                        alt="Vista previa firma"
-                                        class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none mix-blend-multiply"
-                                        :class="previewRoleKey === 'coordinator' ? 'h-[87px] max-w-[82px] -mb-[33px]' : (previewRoleKey === 'director' ? 'h-[58px] max-w-[70px] -mb-[3px]' : 'h-[61px] max-w-[82px] -mb-[6.5px]')"
-                                    />
-                                    <div class="flex justify-center w-full overflow-visible font-serif italic font-bold text-[13.5px] tracking-tight text-slate-900 leading-[1.08]">
-                                        <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.signer_name || 'Mg. Nombre Apellido' }}</span>
-                                    </div>
-                                    <div class="flex justify-center w-full overflow-visible text-[9.2px] font-bold text-slate-900 uppercase mt-[2px] leading-[1.15]">
-                                        <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.position_title || 'CARGO O TÍTULO OFICIAL' }}</span>
-                                    </div>
-                                    <div v-if="form.institution_label" class="flex justify-center w-full overflow-visible text-[9.2px] font-medium text-slate-900 leading-[1.15] mt-[1.5px]">
-                                        <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.institution_label }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Authority Data -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">
-                                Nombre Completo del Firmante <span class="text-rose-500">*</span>
-                            </label>
-                            <input
-                                v-model="form.signer_name"
-                                type="text"
-                                placeholder="Ej: Mg. Leyber Panduro Alvarado"
-                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
-                                required
-                            />
-                            <p v-if="form.errors.signer_name" class="text-xs text-rose-600 mt-1">{{ form.errors.signer_name }}</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">
-                                Cargo / Título <span class="text-rose-500">*</span>
-                            </label>
-                            <input
-                                v-model="form.position_title"
-                                type="text"
-                                placeholder="Ej: COORDINADOR DE ADM. DE REDES Y COMUN"
-                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
-                                required
-                            />
-                            <p v-if="form.errors.position_title" class="text-xs text-rose-600 mt-1">{{ form.errors.position_title }}</p>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Institución (Línea inferior)</label>
-                            <input
-                                v-model="form.institution_label"
-                                type="text"
-                                placeholder="I.E.S.T.P. “F.V.C”"
-                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
-                            />
-                            <p v-if="form.errors.institution_label" class="text-xs text-rose-600 mt-1">{{ form.errors.institution_label }}</p>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-3">
+        <Teleport to="body">
+            <div
+                v-if="isModalOpen"
+                class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto"
+            >
+                <div class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-3xl my-8 overflow-hidden">
+                    <!-- Modal Header -->
+                    <div class="px-6 py-4 bg-gradient-to-r from-purple-700 to-indigo-700 text-white flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <i class="bi bi-pen-fill text-xl text-amber-300"></i>
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Posición del Sello</label>
-                                <select
-                                    v-model="form.seal_position"
-                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-purple-500"
-                                >
-                                    <option value="left">Izquierda de la firma</option>
-                                    <option value="right">Derecha de la firma</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Orden de Aparición</label>
-                                <input
-                                    v-model.number="form.display_order"
-                                    type="number"
-                                    min="1"
-                                    max="99"
-                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
-                                />
+                                <h3 class="text-base font-extrabold">
+                                    {{ isEditing ? 'Editar Firma y Sello Oficial' : 'Registrar Nueva Firma y Sello Oficial' }}
+                                </h3>
+                                <p class="text-xs text-purple-100">
+                                    Cada autoridad firmante se acompaña de su sello oficial y datos institucionales.
+                                </p>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Dual Image Upload: Seal & Signature -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="p-4 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/40 space-y-2">
-                            <label class="block text-xs font-extrabold text-indigo-950">
-                                <i class="bi bi-patch-check-fill text-indigo-600 mr-1"></i>
-                                Sello Oficial <span v-if="!isEditing" class="text-rose-500">*</span>
-                            </label>
-                            <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                                @change="handleSealFileChange"
-                                class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
-                            />
-                            <p class="text-[11px] text-slate-500">Sello circular institucional que acompaña a la firma (máx. 5 MB).</p>
-                            <p v-if="form.errors.seal_image" class="text-xs text-rose-600 font-semibold">{{ form.errors.seal_image }}</p>
-                        </div>
-
-                        <div class="p-4 rounded-xl border border-dashed border-purple-300 bg-purple-50/40 space-y-2">
-                            <label class="block text-xs font-extrabold text-purple-950">
-                                <i class="bi bi-pen-fill text-purple-600 mr-1"></i>
-                                Firma Manuscrita <span v-if="!isEditing" class="text-rose-500">*</span>
-                            </label>
-                            <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
-                                @change="handleSignatureFileChange"
-                                class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer"
-                            />
-                            <p class="text-[11px] text-slate-500">Imagen de firma digitalizada sobre fondo transparente o claro (máx. 5 MB).</p>
-                            <p v-if="form.errors.signature_image" class="text-xs text-rose-600 font-semibold">{{ form.errors.signature_image }}</p>
-                        </div>
-                    </div>
-
-                    <!-- Course Assignment -->
-                    <div class="rounded-xl border border-gray-200 p-4 space-y-3 bg-gray-50/50">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <label class="text-xs font-extrabold text-gray-800 flex items-center gap-1.5">
-                                <i class="bi bi-journal-bookmark-fill text-purple-600"></i>
-                                Cursos donde aparecerá esta firma y sello
-                            </label>
-                            <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    v-model="form.applies_to_all_courses"
-                                    class="rounded text-purple-600 focus:ring-purple-500"
-                                />
-                                <span>Aplicar a todos los cursos</span>
-                            </label>
-                        </div>
-
-                        <div v-if="!form.applies_to_all_courses" class="space-y-2">
-                            <div class="flex flex-wrap items-center gap-2 justify-between">
-                                <input
-                                    v-model="courseFilterInModal"
-                                    type="text"
-                                    placeholder="Buscar curso en la lista..."
-                                    class="flex-1 min-w-[200px] px-3 py-1.5 text-xs border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-purple-500"
-                                />
-                                <div class="flex items-center gap-2 text-xs">
-                                    <button type="button" @click="selectAllCourses" class="text-purple-700 hover:underline font-bold cursor-pointer">
-                                        Todos
-                                    </button>
-                                    <span class="text-gray-300">|</span>
-                                    <button type="button" @click="clearSelectedCourses" class="text-gray-500 hover:underline font-semibold cursor-pointer">
-                                        Ninguno
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-white border border-gray-200 rounded-xl">
-                                <label
-                                    v-for="course in filteredModalCourses"
-                                    :key="course.id"
-                                    class="flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition text-xs"
-                                    :class="form.course_ids.includes(course.id) ? 'border-purple-400 bg-purple-50/70 text-purple-950 font-semibold' : 'border-gray-200 hover:bg-gray-50 text-gray-700'"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        :checked="form.course_ids.includes(course.id)"
-                                        @change="toggleCourseSelection(course.id)"
-                                        class="mt-0.5 rounded text-purple-600 focus:ring-purple-500"
-                                    />
-                                    <span class="leading-snug">{{ course.name }}</span>
-                                </label>
-                                <div v-if="filteredModalCourses.length === 0" class="col-span-2 text-center py-3 text-xs text-gray-400">
-                                    No se encontraron cursos con ese criterio.
-                                </div>
-                            </div>
-                        </div>
-                        <p v-else class="text-xs text-amber-800">
-                            Esta firma y su sello oficial se mostrarán automáticamente en todos los certificados activos de cualquier curso (salvo que se omitan en la impresión).
-                        </p>
-                    </div>
-
-                    <!-- Director General Designation -->
-                    <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-1">
-                        <label class="inline-flex items-center gap-2.5 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                v-model="form.is_director"
-                                class="rounded text-amber-600 focus:ring-amber-500"
-                            />
-                            <span class="text-xs font-extrabold text-amber-900">
-                                <i class="bi bi-star-fill text-amber-500 mr-1"></i>
-                                Es la firma del Director General
-                            </span>
-                        </label>
-                        <p class="text-[11px] text-amber-800 pl-6">
-                            La firma y sello del director se imprimen siempre en primer lugar. Solo puede haber un director activo a la vez.
-                        </p>
-                        <p v-if="form.errors.is_director" class="text-xs text-rose-600 font-semibold pl-6">{{ form.errors.is_director }}</p>
-                    </div>
-
-                    <!-- Active Status Toggle -->
-                    <div class="flex items-center justify-between pt-1">
-                        <label class="inline-flex items-center gap-2.5 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                v-model="form.is_active"
-                                class="rounded text-purple-600 focus:ring-purple-500"
-                            />
-                            <span class="text-xs font-bold text-gray-800">Firma activa (visible al imprimir y validar certificados)</span>
-                        </label>
-                    </div>
-
-                    <!-- Footer Actions -->
-                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
                         <button
                             type="button"
                             @click="closeModal"
-                            class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+                            class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition cursor-pointer"
+                        >
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+
+                    <!-- Modal Form -->
+                    <form @submit.prevent="submitForm" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                        <!-- Live Composite Preview -->
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center justify-between">
+                                <span><i class="bi bi-eye-fill text-purple-600 mr-1"></i> Vista Previa en Certificado (Firma + Sello Oficial)</span>
+                                <span class="text-[10px] font-medium text-slate-400">PNG con fondo transparente recomendado</span>
+                            </div>
+                            <div class="bg-white rounded-xl border border-slate-200 pt-9 pb-4 px-4 flex justify-center items-end min-h-[165px]">
+                                <div
+                                    class="inline-flex items-end gap-[7px]"
+                                    :class="{ 'flex-row-reverse': form.seal_position === 'right' }"
+                                >
+                                    <div class="w-[96px] h-[96px] flex items-center justify-center shrink-0">
+                                        <img
+                                            v-if="sealPreviewUrl"
+                                            :src="sealPreviewUrl"
+                                            alt="Vista previa sello oficial"
+                                            class="w-full h-full object-contain mix-blend-multiply"
+                                        />
+                                        <div v-else class="w-20 h-20 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400 text-center p-1">
+                                            Sello oficial
+                                        </div>
+                                    </div>
+                                    <div class="cert-sig-meta relative border-t-[2px] border-dotted border-slate-800 w-[132px] mb-[8px] pt-[2.5px] text-center mt-10 shrink-0">
+                                        <img
+                                            v-if="signaturePreviewUrl"
+                                            :src="signaturePreviewUrl"
+                                            alt="Vista previa firma"
+                                            class="absolute bottom-full left-1/2 -translate-x-1/2 object-contain pointer-events-none mix-blend-multiply"
+                                            :class="previewRoleKey === 'coordinator' ? 'h-[87px] max-w-[82px] -mb-[33px]' : (previewRoleKey === 'director' ? 'h-[58px] max-w-[70px] -mb-[3px]' : 'h-[61px] max-w-[82px] -mb-[6.5px]')"
+                                        />
+                                        <div class="flex justify-center w-full overflow-visible font-serif italic font-bold text-[13.5px] tracking-tight text-slate-900 leading-[1.08]">
+                                            <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.signer_name || 'Mg. Nombre Apellido' }}</span>
+                                        </div>
+                                        <div class="flex justify-center w-full overflow-visible text-[9.2px] font-bold text-slate-900 uppercase mt-[2px] leading-[1.15]">
+                                            <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.position_title || 'CARGO O TÍTULO OFICIAL' }}</span>
+                                        </div>
+                                        <div v-if="form.institution_label" class="flex justify-center w-full overflow-visible text-[9.2px] font-medium text-slate-900 leading-[1.15] mt-[1.5px]">
+                                            <span class="inline-block whitespace-nowrap origin-center" data-sig-fit>{{ form.institution_label }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Authority Data -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">
+                                    Nombre Completo del Firmante <span class="text-rose-500">*</span>
+                                </label>
+                                <input
+                                    v-model="form.signer_name"
+                                    type="text"
+                                    placeholder="Ej: Mg. Leyber Panduro Alvarado"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
+                                    required
+                                />
+                                <p v-if="form.errors.signer_name" class="text-xs text-rose-600 mt-1">{{ form.errors.signer_name }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">
+                                    Cargo / Título <span class="text-rose-500">*</span>
+                                </label>
+                                <input
+                                    v-model="form.position_title"
+                                    type="text"
+                                    placeholder="Ej: COORDINADOR DE ADM. DE REDES Y COMUN"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
+                                    required
+                                />
+                                <p v-if="form.errors.position_title" class="text-xs text-rose-600 mt-1">{{ form.errors.position_title }}</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Institución (Línea inferior)</label>
+                                <input
+                                    v-model="form.institution_label"
+                                    type="text"
+                                    placeholder="I.E.S.T.P. “F.V.C”"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
+                                />
+                                <p v-if="form.errors.institution_label" class="text-xs text-rose-600 mt-1">{{ form.errors.institution_label }}</p>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">Posición del Sello</label>
+                                    <select
+                                        v-model="form.seal_position"
+                                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-purple-500"
+                                    >
+                                        <option value="left">Izquierda de la firma</option>
+                                        <option value="right">Derecha de la firma</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">Orden de Aparición</label>
+                                    <input
+                                        v-model.number="form.display_order"
+                                        type="number"
+                                        min="1"
+                                        max="99"
+                                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dual Image Upload: Seal & Signature -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-4 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/40 space-y-2">
+                                <label class="block text-xs font-extrabold text-indigo-950">
+                                    <i class="bi bi-patch-check-fill text-indigo-600 mr-1"></i>
+                                    Sello Oficial <span v-if="!isEditing" class="text-rose-500">*</span>
+                                </label>
+                                <input
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                                    @change="handleSealFileChange"
+                                    class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer"
+                                />
+                                <p class="text-[11px] text-slate-500">Sello circular institucional que acompaña a la firma (máx. 5 MB).</p>
+                                <p v-if="form.errors.seal_image" class="text-xs text-rose-600 font-semibold">{{ form.errors.seal_image }}</p>
+                            </div>
+
+                            <div class="p-4 rounded-xl border border-dashed border-purple-300 bg-purple-50/40 space-y-2">
+                                <label class="block text-xs font-extrabold text-purple-950">
+                                    <i class="bi bi-pen-fill text-purple-600 mr-1"></i>
+                                    Firma Manuscrita <span v-if="!isEditing" class="text-rose-500">*</span>
+                                </label>
+                                <input
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                                    @change="handleSignatureFileChange"
+                                    class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer"
+                                />
+                                <p class="text-[11px] text-slate-500">Imagen de firma digitalizada sobre fondo transparente o claro (máx. 5 MB).</p>
+                                <p v-if="form.errors.signature_image" class="text-xs text-rose-600 font-semibold">{{ form.errors.signature_image }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Course Assignment -->
+                        <div class="rounded-xl border border-gray-200 p-4 space-y-3 bg-gray-50/50">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <label class="text-xs font-extrabold text-gray-800 flex items-center gap-1.5">
+                                    <i class="bi bi-journal-bookmark-fill text-purple-600"></i>
+                                    Cursos donde aparecerá esta firma y sello
+                                </label>
+                                <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        v-model="form.applies_to_all_courses"
+                                        class="rounded text-purple-600 focus:ring-purple-500"
+                                    />
+                                    <span>Aplicar a todos los cursos</span>
+                                </label>
+                            </div>
+
+                            <div v-if="!form.applies_to_all_courses" class="space-y-2">
+                                <div class="flex flex-wrap items-center gap-2 justify-between">
+                                    <input
+                                        v-model="courseFilterInModal"
+                                        type="text"
+                                        placeholder="Buscar curso en la lista..."
+                                        class="flex-1 min-w-[200px] px-3 py-1.5 text-xs border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-purple-500"
+                                    />
+                                    <div class="flex items-center gap-2 text-xs">
+                                        <button type="button" @click="selectAllCourses" class="text-purple-700 hover:underline font-bold cursor-pointer">
+                                            Todos
+                                        </button>
+                                        <span class="text-gray-300">|</span>
+                                        <button type="button" @click="clearSelectedCourses" class="text-gray-500 hover:underline font-semibold cursor-pointer">
+                                            Ninguno
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 p-2 bg-white border border-gray-200 rounded-xl">
+                                    <label
+                                        v-for="course in filteredModalCourses"
+                                        :key="course.id"
+                                        class="flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition text-xs"
+                                        :class="form.course_ids.includes(course.id) ? 'border-purple-400 bg-purple-50/70 text-purple-950 font-semibold' : 'border-gray-200 hover:bg-gray-50 text-gray-700'"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            :checked="form.course_ids.includes(course.id)"
+                                            @change="toggleCourseSelection(course.id)"
+                                            class="mt-0.5 rounded text-purple-600 focus:ring-purple-500"
+                                        />
+                                        <span class="leading-snug">{{ course.name }}</span>
+                                    </label>
+                                    <div v-if="filteredModalCourses.length === 0" class="col-span-2 text-center py-3 text-xs text-gray-400">
+                                        No se encontraron cursos con ese criterio.
+                                    </div>
+                                </div>
+                            </div>
+                            <p v-else class="text-xs text-amber-800">
+                                Esta firma y su sello oficial se mostrarán automáticamente en todos los certificados activos de cualquier curso (salvo que se omitan en la impresión).
+                            </p>
+                        </div>
+
+                        <!-- Director General Designation -->
+                        <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-1">
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    v-model="form.is_director"
+                                    class="rounded text-amber-600 focus:ring-amber-500"
+                                />
+                                <span class="text-xs font-extrabold text-amber-900">
+                                    <i class="bi bi-star-fill text-amber-500 mr-1"></i>
+                                    Es la firma del Director General
+                                </span>
+                            </label>
+                            <p class="text-[11px] text-amber-800 pl-6">
+                                La firma y sello del director se imprimen siempre en primer lugar. Solo puede haber un director activo a la vez.
+                            </p>
+                            <p v-if="form.errors.is_director" class="text-xs text-rose-600 font-semibold pl-6">{{ form.errors.is_director }}</p>
+                        </div>
+
+                        <!-- Active Status Toggle -->
+                        <div class="flex items-center justify-between pt-1">
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    v-model="form.is_active"
+                                    class="rounded text-purple-600 focus:ring-purple-500"
+                                />
+                                <span class="text-xs font-bold text-gray-800">Firma activa (visible al imprimir y validar certificados)</span>
+                            </label>
+                        </div>
+
+                        <!-- Footer Actions -->
+                        <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+                            <button
+                                type="button"
+                                @click="closeModal"
+                                class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-bold transition cursor-pointer"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="form.processing"
+                                class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
+                            >
+                                {{ form.processing ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Registrar Firma y Sello') }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
+
+        <!-- Delete Confirmation Modal -->
+        <Teleport to="body">
+            <div
+                v-if="isDeleteModalOpen"
+                class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+            >
+                <div class="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-md p-6 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-gray-900">Eliminar Firma y Sello</h3>
+                            <p class="text-xs text-gray-500">Esta acción quitará la firma de los cursos asignados.</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-700">
+                        ¿Deseas eliminar la configuración de <strong>{{ itemToDelete?.signer_name }}</strong> ({{ itemToDelete?.position_title }})?
+                    </p>
+                    <div class="flex items-center justify-end gap-2.5 pt-2">
+                        <button
+                            type="button"
+                            @click="isDeleteModalOpen = false"
+                            class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition cursor-pointer"
                         >
                             Cancelar
                         </button>
                         <button
-                            type="submit"
-                            :disabled="form.processing"
-                            class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:opacity-60 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
+                            type="button"
+                            @click="executeDelete"
+                            :disabled="deleting"
+                            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold transition cursor-pointer"
                         >
-                            {{ form.processing ? 'Guardando...' : (isEditing ? 'Guardar Cambios' : 'Registrar Firma y Sello') }}
+                            {{ deleting ? 'Eliminando...' : 'Sí, Eliminar' }}
                         </button>
                     </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Delete Confirmation Modal -->
-        <div
-            v-if="isDeleteModalOpen"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
-        >
-            <div class="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-md p-6 space-y-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-extrabold text-gray-900">Eliminar Firma y Sello</h3>
-                        <p class="text-xs text-gray-500">Esta acción quitará la firma de los cursos asignados.</p>
-                    </div>
-                </div>
-                <p class="text-sm text-gray-700">
-                    ¿Deseas eliminar la configuración de <strong>{{ itemToDelete?.signer_name }}</strong> ({{ itemToDelete?.position_title }})?
-                </p>
-                <div class="flex items-center justify-end gap-2.5 pt-2">
-                    <button
-                        type="button"
-                        @click="isDeleteModalOpen = false"
-                        class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition cursor-pointer"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        @click="executeDelete"
-                        :disabled="deleting"
-                        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold transition cursor-pointer"
-                    >
-                        {{ deleting ? 'Eliminando...' : 'Sí, Eliminar' }}
-                    </button>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

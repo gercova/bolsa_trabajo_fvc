@@ -425,43 +425,45 @@ const jsonLd = JSON.stringify({
                 </div>
             </div>
             <!-- SUCCESS MODAL -->
-            <div
-                v-if="showSuccessModal"
-                class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-slate-900/60 backdrop-blur-sm"
-            >
-                <div class="bg-white rounded-3xl p-8 max-w-lg w-full border border-slate-100 shadow-2xl text-center space-y-6">
-                    <div class="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto text-emerald-500">
-                        <i class="bi bi-check-lg text-3xl"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-2xl font-black text-slate-900 mb-2">Trámite Registrado Exitosamente</h3>
-                        <p class="text-slate-500 text-sm leading-relaxed">
-                            Tu solicitud ha sido remitida a la <strong class="text-slate-700">Oficina de Mesa de Partes y Recepción Documentaria</strong> para su respectivo trámite y seguimiento institucional.
-                        </p>
-                    </div>
-                    <div class="p-4 bg-slate-50 border border-slate-100 rounded-2xl text-left space-y-2.5 text-sm text-slate-600">
-                        <div class="flex justify-between">
-                            <span class="font-bold">Trámite:</span>
-                            <span>{{ formData.type }}</span>
+            <Teleport to="body">
+                <div
+                    v-if="showSuccessModal"
+                    class="fixed inset-0 z-[100] flex items-center justify-center px-4 bg-slate-900/60 backdrop-blur-sm"
+                >
+                    <div class="bg-white rounded-3xl p-8 max-w-lg w-full border border-slate-100 shadow-2xl text-center space-y-6">
+                        <div class="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto text-emerald-500">
+                            <i class="bi bi-check-lg text-3xl"></i>
                         </div>
-                        <div class="flex justify-between">
-                            <span class="font-bold">Código de Registro:</span>
-                            <span class="font-mono text-blue-600 font-bold">{{ generationCode }}</span>
+                        <div>
+                            <h3 class="text-2xl font-black text-slate-900 mb-2">Trámite Registrado Exitosamente</h3>
+                            <p class="text-slate-500 text-sm leading-relaxed">
+                                Tu solicitud ha sido remitida a la <strong class="text-slate-700">Oficina de Mesa de Partes y Recepción Documentaria</strong> para su respectivo trámite y seguimiento institucional.
+                            </p>
                         </div>
-                        <div class="flex justify-between">
-                            <span class="font-bold">Destino:</span>
-                            <span class="text-slate-800 font-semibold">Mesa de Partes — Recepción Documentaria</span>
+                        <div class="p-4 bg-slate-50 border border-slate-100 rounded-2xl text-left space-y-2.5 text-sm text-slate-600">
+                            <div class="flex justify-between">
+                                <span class="font-bold">Trámite:</span>
+                                <span>{{ formData.type }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="font-bold">Código de Registro:</span>
+                                <span class="font-mono text-blue-600 font-bold">{{ generationCode }}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="font-bold">Destino:</span>
+                                <span class="text-slate-800 font-semibold">Mesa de Partes — Recepción Documentaria</span>
+                            </div>
                         </div>
+                        <button
+                            type="button"
+                            @click="showSuccessModal = false"
+                            class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition-colors cursor-pointer"
+                        >
+                            Entendido
+                        </button>
                     </div>
-                    <button
-                        type="button"
-                        @click="showSuccessModal = false"
-                        class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition-colors cursor-pointer"
-                    >
-                        Entendido
-                    </button>
                 </div>
-            </div>
+            </Teleport>
         </section>
     </PublicLayout>
 </template>

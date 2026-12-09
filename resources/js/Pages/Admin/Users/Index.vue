@@ -358,252 +358,260 @@
     </div>
 
     <!-- ─── MODAL 1: IMPORTACIÓN MASIVA ─────────────────────────────────── -->
-    <div
-      v-if="importModalOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-    >
-      <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-gray-100">
-        <!-- Header -->
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
-              <i class="bi bi-file-earmark-spreadsheet-fill"></i>
-            </div>
-            <div>
-              <h3 class="text-base font-bold text-gray-900">Importación Masiva de Usuarios</h3>
-              <p class="text-xs text-gray-500">Carga por lotes desde Excel o archivo CSV</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            @click="importModalOpen = false"
-            class="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-
-        <!-- Templates Download -->
-        <div class="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-900 flex flex-col gap-2">
-          <p class="font-semibold flex items-center gap-1.5">
-            <i class="bi bi-download text-emerald-600"></i>
-            Descarga las plantillas modelo antes de subir tu archivo:
-          </p>
-          <div class="flex items-center gap-2 pt-1">
-            <a
-              :href="route('admin.users.template', { format: 'xlsx' })"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium text-xs shadow-sm transition-colors"
-            >
-              <i class="bi bi-file-earmark-excel"></i>
-              Plantilla Excel (.xlsx)
-            </a>
-            <a
-              :href="route('admin.users.template', { format: 'csv' })"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg font-medium text-xs transition-colors"
-            >
-              <i class="bi bi-filetype-csv"></i>
-              Plantilla CSV (.csv)
-            </a>
-          </div>
-        </div>
-
-        <!-- File Upload Form -->
-        <form @submit.prevent="submitImport" class="space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
-              Seleccionar archivo (.xlsx, .xls, .csv)
-            </label>
-            <input
-              type="file"
-              ref="importFileInput"
-              accept=".xlsx,.xls,.csv"
-              @change="handleImportFileChange"
-              class="w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 transition-colors border border-gray-200 rounded-xl p-1"
-            />
-            <p class="text-xs text-gray-500 mt-1.5">Tamaño máximo recomendado: 10MB.</p>
-          </div>
-
-          <div v-if="importForm.errors.file" class="text-xs text-red-600 font-medium">
-            {{ importForm.errors.file }}
-          </div>
-
-          <!-- Actions -->
-          <div class="flex gap-3 pt-3 border-t border-gray-100">
-            <button
-              type="button"
-              @click="importModalOpen = false"
-              class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              :disabled="importForm.processing || !importForm.file"
-              class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
-            >
-              <i v-if="importForm.processing" class="bi bi-arrow-repeat animate-spin"></i>
-              <span>{{ importForm.processing ? 'Importando...' : 'Iniciar Importación' }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ─── MODAL 2: ACTUALIZAR CONTRASEÑA ─────────────────────────────── -->
-    <div
-      v-if="passwordModal.open"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-    >
-      <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-gray-100">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg">
-              <i class="bi bi-key-fill"></i>
-            </div>
-            <div>
-              <h3 class="text-base font-bold text-gray-900">Cambiar Contraseña</h3>
-              <p class="text-xs text-gray-500 truncate max-w-xs">{{ passwordModal.userName }}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            @click="passwordModal.open = false"
-            class="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-
-        <form @submit.prevent="submitPasswordUpdate" class="space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Nueva Contraseña
-            </label>
-            <div class="relative">
-              <input
-                :type="showPasswordText ? 'text' : 'password'"
-                v-model="passwordForm.password"
-                placeholder="Mínimo 8 caracteres"
-                class="w-full pr-10 pl-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                required
-              />
+    <Teleport to="body">
+        <div
+          v-if="importModalOpen"
+          class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+        >
+          <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-gray-100">
+            <!-- Header -->
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+                  <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-gray-900">Importación Masiva de Usuarios</h3>
+                  <p class="text-xs text-gray-500">Carga por lotes desde Excel o archivo CSV</p>
+                </div>
+              </div>
               <button
                 type="button"
-                @click="showPasswordText = !showPasswordText"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                @click="importModalOpen = false"
+                class="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
               >
-                <i :class="showPasswordText ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
+                <i class="bi bi-x-lg"></i>
               </button>
             </div>
-            <p v-if="passwordForm.errors.password" class="text-xs text-red-600 mt-1">
-              {{ passwordForm.errors.password }}
-            </p>
-          </div>
 
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Confirmar Contraseña
-            </label>
-            <input
-              :type="showPasswordText ? 'text' : 'password'"
-              v-model="passwordForm.password_confirmation"
-              placeholder="Repite la contraseña"
-              class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-              required
-            />
-            <p v-if="passwordForm.errors.password_confirmation" class="text-xs text-red-600 mt-1">
-              {{ passwordForm.errors.password_confirmation }}
-            </p>
-          </div>
+            <!-- Templates Download -->
+            <div class="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-900 flex flex-col gap-2">
+              <p class="font-semibold flex items-center gap-1.5">
+                <i class="bi bi-download text-emerald-600"></i>
+                Descarga las plantillas modelo antes de subir tu archivo:
+              </p>
+              <div class="flex items-center gap-2 pt-1">
+                <a
+                  :href="route('admin.users.template', { format: 'xlsx' })"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium text-xs shadow-sm transition-colors"
+                >
+                  <i class="bi bi-file-earmark-excel"></i>
+                  Plantilla Excel (.xlsx)
+                </a>
+                <a
+                  :href="route('admin.users.template', { format: 'csv' })"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg font-medium text-xs transition-colors"
+                >
+                  <i class="bi bi-filetype-csv"></i>
+                  Plantilla CSV (.csv)
+                </a>
+              </div>
+            </div>
 
-          <div class="flex gap-3 pt-3 border-t border-gray-100">
-            <button
-              type="button"
-              @click="passwordModal.open = false"
-              class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              :disabled="passwordForm.processing"
-              class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
-            >
-              <i v-if="passwordForm.processing" class="bi bi-arrow-repeat animate-spin"></i>
-              <span>{{ passwordForm.processing ? 'Actualizando...' : 'Guardar Clave' }}</span>
-            </button>
+            <!-- File Upload Form -->
+            <form @submit.prevent="submitImport" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
+                  Seleccionar archivo (.xlsx, .xls, .csv)
+                </label>
+                <input
+                  type="file"
+                  ref="importFileInput"
+                  accept=".xlsx,.xls,.csv"
+                  @change="handleImportFileChange"
+                  class="w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 transition-colors border border-gray-200 rounded-xl p-1"
+                />
+                <p class="text-xs text-gray-500 mt-1.5">Tamaño máximo recomendado: 10MB.</p>
+              </div>
+
+              <div v-if="importForm.errors.file" class="text-xs text-red-600 font-medium">
+                {{ importForm.errors.file }}
+              </div>
+
+              <!-- Actions -->
+              <div class="flex gap-3 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  @click="importModalOpen = false"
+                  class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  :disabled="importForm.processing || !importForm.file"
+                  class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
+                >
+                  <i v-if="importForm.processing" class="bi bi-arrow-repeat animate-spin"></i>
+                  <span>{{ importForm.processing ? 'Importando...' : 'Iniciar Importación' }}</span>
+                </button>
+              </div>
+            </form>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+    </Teleport>
+
+    <!-- ─── MODAL 2: ACTUALIZAR CONTRASEÑA ─────────────────────────────── -->
+    <Teleport to="body">
+        <div
+          v-if="passwordModal.open"
+          class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+        >
+          <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-scale-up border border-gray-100">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg">
+                  <i class="bi bi-key-fill"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-gray-900">Cambiar Contraseña</h3>
+                  <p class="text-xs text-gray-500 truncate max-w-xs">{{ passwordModal.userName }}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                @click="passwordModal.open = false"
+                class="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <form @submit.prevent="submitPasswordUpdate" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Nueva Contraseña
+                </label>
+                <div class="relative">
+                  <input
+                    :type="showPasswordText ? 'text' : 'password'"
+                    v-model="passwordForm.password"
+                    placeholder="Mínimo 8 caracteres"
+                    class="w-full pr-10 pl-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    required
+                  />
+                  <button
+                    type="button"
+                    @click="showPasswordText = !showPasswordText"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    <i :class="showPasswordText ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
+                  </button>
+                </div>
+                <p v-if="passwordForm.errors.password" class="text-xs text-red-600 mt-1">
+                  {{ passwordForm.errors.password }}
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                  Confirmar Contraseña
+                </label>
+                <input
+                  :type="showPasswordText ? 'text' : 'password'"
+                  v-model="passwordForm.password_confirmation"
+                  placeholder="Repite la contraseña"
+                  class="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                  required
+                />
+                <p v-if="passwordForm.errors.password_confirmation" class="text-xs text-red-600 mt-1">
+                  {{ passwordForm.errors.password_confirmation }}
+                </p>
+              </div>
+
+              <div class="flex gap-3 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  @click="passwordModal.open = false"
+                  class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  :disabled="passwordForm.processing"
+                  class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
+                >
+                  <i v-if="passwordForm.processing" class="bi bi-arrow-repeat animate-spin"></i>
+                  <span>{{ passwordForm.processing ? 'Actualizando...' : 'Guardar Clave' }}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+    </Teleport>
 
     <!-- ─── MODAL 3: ELIMINAR USUARIO INDIVIDUAL ────────────────────────── -->
-    <div
-      v-if="deleteModal.open"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-    >
-      <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-gray-100 text-center">
-        <div class="w-12 h-12 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-2xl">
-          <i class="bi bi-exclamation-triangle-fill"></i>
+    <Teleport to="body">
+        <div
+          v-if="deleteModal.open"
+          class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+        >
+          <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-gray-100 text-center">
+            <div class="w-12 h-12 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-2xl">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-gray-900">¿Eliminar este usuario?</h3>
+              <p class="text-xs text-gray-500 mt-1">
+                Se eliminará permanentemente la cuenta de <strong class="text-gray-800">{{ deleteModal.userName }}</strong>.
+              </p>
+            </div>
+            <div class="flex gap-3 pt-2">
+              <button
+                type="button"
+                @click="deleteModal.open = false"
+                class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                @click="confirmSingleDelete"
+                class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition-colors shadow-md"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
         </div>
-        <div>
-          <h3 class="text-lg font-bold text-gray-900">¿Eliminar este usuario?</h3>
-          <p class="text-xs text-gray-500 mt-1">
-            Se eliminará permanentemente la cuenta de <strong class="text-gray-800">{{ deleteModal.userName }}</strong>.
-          </p>
-        </div>
-        <div class="flex gap-3 pt-2">
-          <button
-            type="button"
-            @click="deleteModal.open = false"
-            class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            @click="confirmSingleDelete"
-            class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition-colors shadow-md"
-          >
-            Eliminar
-          </button>
-        </div>
-      </div>
-    </div>
+    </Teleport>
 
     <!-- ─── MODAL 4: ELIMINACIÓN MASIVA ─────────────────────────────────── -->
-    <div
-      v-if="bulkDeleteModalOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-    >
-      <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-gray-100 text-center">
-        <div class="w-12 h-12 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-2xl">
-          <i class="bi bi-trash3-fill"></i>
+    <Teleport to="body">
+        <div
+          v-if="bulkDeleteModalOpen"
+          class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+        >
+          <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-scale-up border border-gray-100 text-center">
+            <div class="w-12 h-12 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-2xl">
+              <i class="bi bi-trash3-fill"></i>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-gray-900">Eliminación Masiva de Usuarios</h3>
+              <p class="text-xs text-gray-500 mt-1">
+                ¿Estás seguro de eliminar los <strong>{{ selectedIds.length }}</strong> usuarios seleccionados? Esta acción no se puede deshacer.
+              </p>
+            </div>
+            <div class="flex gap-3 pt-2">
+              <button
+                type="button"
+                @click="bulkDeleteModalOpen = false"
+                class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                @click="confirmBulkDelete"
+                class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition-colors shadow-md"
+              >
+                Sí, Eliminar Selección
+              </button>
+            </div>
+          </div>
         </div>
-        <div>
-          <h3 class="text-lg font-bold text-gray-900">Eliminación Masiva de Usuarios</h3>
-          <p class="text-xs text-gray-500 mt-1">
-            ¿Estás seguro de eliminar los <strong>{{ selectedIds.length }}</strong> usuarios seleccionados? Esta acción no se puede deshacer.
-          </p>
-        </div>
-        <div class="flex gap-3 pt-2">
-          <button
-            type="button"
-            @click="bulkDeleteModalOpen = false"
-            class="flex-1 py-2.5 bg-gray-100 text-gray-700 font-semibold text-sm rounded-xl hover:bg-gray-200 transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            @click="confirmBulkDelete"
-            class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition-colors shadow-md"
-          >
-            Sí, Eliminar Selección
-          </button>
-        </div>
-      </div>
-    </div>
+    </Teleport>
   </AdminLayout>
 </template>
 

@@ -503,179 +503,183 @@ const toggleStatus = (itin) => {
         </div>
 
         <!-- ══ MODAL CREATE / EDIT ══════════════════════════════════════════ -->
-        <div
-            v-if="isModalOpen"
-            class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-        >
+        <Teleport to="body">
             <div
-                @click.stop
-                class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden animate-scale-up"
+                v-if="isModalOpen"
+                class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
             >
-                <!-- Modal Header -->
-                <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-indigo-50">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl">
-                            <i :class="isEditing ? 'bi bi-pencil-square' : 'bi bi-diagram-3-fill'"></i>
+                <div
+                    @click.stop
+                    class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg overflow-hidden animate-scale-up"
+                >
+                    <!-- Modal Header -->
+                    <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gradient-to-r from-purple-50 to-indigo-50">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl">
+                                <i :class="isEditing ? 'bi bi-pencil-square' : 'bi bi-diagram-3-fill'"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-extrabold text-gray-900">
+                                    {{ isEditing ? 'Editar Itinerario' : 'Nuevo Itinerario' }}
+                                </h3>
+                                <p class="text-xs text-gray-500">Asigne el itinerario al curso y módulo correspondiente</p>
+                            </div>
                         </div>
-                        <div>
-                            <h3 class="text-base font-extrabold text-gray-900">
-                                {{ isEditing ? 'Editar Itinerario' : 'Nuevo Itinerario' }}
-                            </h3>
-                            <p class="text-xs text-gray-500">Asigne el itinerario al curso y módulo correspondiente</p>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        @click="closeModal"
-                        class="text-gray-400 hover:text-gray-600 p-1 rounded-lg transition-colors"
-                    >
-                        <i class="bi bi-x-lg text-sm"></i>
-                    </button>
-                </div>
-
-                <!-- Modal Form -->
-                <form @submit.prevent="submitForm" class="p-6 space-y-4">
-                    <!-- Validation Errors Alert -->
-                    <div v-if="Object.keys(form.errors).length > 0" class="bg-red-50 border-l-4 border-red-500 p-3 rounded-xl">
-                        <p class="text-xs font-bold text-red-800 mb-1">Por favor corrige los siguientes errores:</p>
-                        <ul class="list-disc list-inside text-xs text-red-700 space-y-0.5">
-                            <li v-for="(err, f) in form.errors" :key="f">{{ err }}</li>
-                        </ul>
-                    </div>
-
-                    <!-- Course Select -->
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                            Curso <span class="text-red-500">*</span>
-                        </label>
-                        <select
-                            v-model="form.course_id"
-                            @change="onCourseChange"
-                            required
-                            class="w-full text-sm border border-gray-300 rounded-xl py-2 px-3 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 bg-white font-medium"
-                            :class="{ 'border-red-500': form.errors.course_id }"
-                        >
-                            <option value="">-- Seleccione curso --</option>
-                            <option v-for="c in courses" :key="c.id" :value="String(c.id)">
-                                {{ c.name }}
-                            </option>
-                        </select>
-                        <p v-if="form.errors.course_id" class="text-xs text-red-600 mt-1 font-medium">{{ form.errors.course_id }}</p>
-                    </div>
-
-                    <!-- Module Select -->
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                            Módulo <span class="text-red-500">*</span>
-                        </label>
-                        <select
-                            v-model="form.module_id"
-                            required
-                            :disabled="!form.course_id"
-                            class="w-full text-sm border border-gray-300 rounded-xl py-2 px-3 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 bg-white font-medium disabled:bg-gray-100 disabled:cursor-not-allowed"
-                            :class="{ 'border-red-500': form.errors.module_id }"
-                        >
-                            <option value="">-- Seleccione módulo --</option>
-                            <option v-for="mod in filteredModules" :key="mod.id" :value="String(mod.id)">
-                                {{ mod.name }}
-                            </option>
-                        </select>
-                        <p v-if="!form.course_id" class="text-xs text-gray-400 mt-1">Seleccione primero un curso para ver sus módulos</p>
-                        <p v-else-if="filteredModules.length === 0" class="text-xs text-amber-600 mt-1">Este curso no tiene módulos registrados</p>
-                        <p v-if="form.errors.module_id" class="text-xs text-red-600 mt-1 font-medium">{{ form.errors.module_id }}</p>
-                    </div>
-
-                    <!-- Name -->
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-                            Nombre del Itinerario / Tema <span class="text-red-500">*</span>
-                        </label>
-                        <input
-                            v-model="form.name"
-                            type="text"
-                            required
-                            maxlength="255"
-                            placeholder="Ej: Sesión 1: Arquitectura básica y componentes de placa madre"
-                            class="w-full text-sm border border-gray-300 rounded-xl py-2 px-3 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 font-medium"
-                            :class="{ 'border-red-500': form.errors.name }"
-                        />
-                        <p v-if="form.errors.name" class="text-xs text-red-600 mt-1 font-medium">{{ form.errors.name }}</p>
-                    </div>
-
-                    <!-- Active Toggle -->
-                    <div class="p-4 bg-purple-50/60 border border-purple-100 rounded-xl flex items-center justify-between">
-                        <div>
-                            <h4 class="text-sm font-bold text-gray-800">Itinerario Activo</h4>
-                            <p class="text-xs text-gray-500">Determina si la sesión o tema del itinerario está habilitado en el plan de estudios.</p>
-                        </div>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input
-                                v-model="form.is_active"
-                                type="checkbox"
-                                class="sr-only peer"
-                            />
-                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
-                        </label>
-                    </div>
-
-                    <!-- Modal Actions -->
-                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
                         <button
                             type="button"
                             @click="closeModal"
-                            class="px-4 py-2 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+                            class="text-gray-400 hover:text-gray-600 p-1 rounded-lg transition-colors"
+                        >
+                            <i class="bi bi-x-lg text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Modal Form -->
+                    <form @submit.prevent="submitForm" class="p-6 space-y-4">
+                        <!-- Validation Errors Alert -->
+                        <div v-if="Object.keys(form.errors).length > 0" class="bg-red-50 border-l-4 border-red-500 p-3 rounded-xl">
+                            <p class="text-xs font-bold text-red-800 mb-1">Por favor corrige los siguientes errores:</p>
+                            <ul class="list-disc list-inside text-xs text-red-700 space-y-0.5">
+                                <li v-for="(err, f) in form.errors" :key="f">{{ err }}</li>
+                            </ul>
+                        </div>
+
+                        <!-- Course Select -->
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                                Curso <span class="text-red-500">*</span>
+                            </label>
+                            <select
+                                v-model="form.course_id"
+                                @change="onCourseChange"
+                                required
+                                class="w-full text-sm border border-gray-300 rounded-xl py-2 px-3 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 bg-white font-medium"
+                                :class="{ 'border-red-500': form.errors.course_id }"
+                            >
+                                <option value="">-- Seleccione curso --</option>
+                                <option v-for="c in courses" :key="c.id" :value="String(c.id)">
+                                    {{ c.name }}
+                                </option>
+                            </select>
+                            <p v-if="form.errors.course_id" class="text-xs text-red-600 mt-1 font-medium">{{ form.errors.course_id }}</p>
+                        </div>
+
+                        <!-- Module Select -->
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                                Módulo <span class="text-red-500">*</span>
+                            </label>
+                            <select
+                                v-model="form.module_id"
+                                required
+                                :disabled="!form.course_id"
+                                class="w-full text-sm border border-gray-300 rounded-xl py-2 px-3 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 bg-white font-medium disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                :class="{ 'border-red-500': form.errors.module_id }"
+                            >
+                                <option value="">-- Seleccione módulo --</option>
+                                <option v-for="mod in filteredModules" :key="mod.id" :value="String(mod.id)">
+                                    {{ mod.name }}
+                                </option>
+                            </select>
+                            <p v-if="!form.course_id" class="text-xs text-gray-400 mt-1">Seleccione primero un curso para ver sus módulos</p>
+                            <p v-else-if="filteredModules.length === 0" class="text-xs text-amber-600 mt-1">Este curso no tiene módulos registrados</p>
+                            <p v-if="form.errors.module_id" class="text-xs text-red-600 mt-1 font-medium">{{ form.errors.module_id }}</p>
+                        </div>
+
+                        <!-- Name -->
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+                                Nombre del Itinerario / Tema <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                                v-model="form.name"
+                                type="text"
+                                required
+                                maxlength="255"
+                                placeholder="Ej: Sesión 1: Arquitectura básica y componentes de placa madre"
+                                class="w-full text-sm border border-gray-300 rounded-xl py-2 px-3 focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 font-medium"
+                                :class="{ 'border-red-500': form.errors.name }"
+                            />
+                            <p v-if="form.errors.name" class="text-xs text-red-600 mt-1 font-medium">{{ form.errors.name }}</p>
+                        </div>
+
+                        <!-- Active Toggle -->
+                        <div class="p-4 bg-purple-50/60 border border-purple-100 rounded-xl flex items-center justify-between">
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-800">Itinerario Activo</h4>
+                                <p class="text-xs text-gray-500">Determina si la sesión o tema del itinerario está habilitado en el plan de estudios.</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input
+                                    v-model="form.is_active"
+                                    type="checkbox"
+                                    class="sr-only peer"
+                                />
+                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
+                            </label>
+                        </div>
+
+                        <!-- Modal Actions -->
+                        <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+                            <button
+                                type="button"
+                                @click="closeModal"
+                                class="px-4 py-2 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="form.processing"
+                                class="px-5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
+                            >
+                                <i v-if="form.processing" class="bi bi-arrow-repeat animate-spin"></i>
+                                <span>{{ isEditing ? 'Guardar Cambios' : 'Registrar Itinerario' }}</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
+
+        <!-- ══ MODAL CONFIRM DELETE ═════════════════════════════════════════ -->
+        <Teleport to="body">
+            <div
+                v-if="isDeleteModalOpen"
+                class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+            >
+                <div
+                    @click.stop
+                    class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-md p-6 text-center animate-scale-up"
+                >
+                    <div class="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-3xl mx-auto mb-4">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-gray-900 mb-2">¿Eliminar Itinerario?</h3>
+                    <p class="text-sm text-gray-500 mb-6">
+                        ¿Está seguro de eliminar el itinerario «<strong>{{ itemToDelete?.name }}</strong>»? Esta acción no se puede deshacer.
+                    </p>
+                    <div class="flex items-center justify-center gap-3">
+                        <button
+                            type="button"
+                            @click="cancelDelete"
+                            class="px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex-1"
                         >
                             Cancelar
                         </button>
                         <button
-                            type="submit"
-                            :disabled="form.processing"
-                            class="px-5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
+                            type="button"
+                            @click="executeDelete"
+                            :disabled="isDeleting"
+                            class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 flex-1 disabled:opacity-50"
                         >
-                            <i v-if="form.processing" class="bi bi-arrow-repeat animate-spin"></i>
-                            <span>{{ isEditing ? 'Guardar Cambios' : 'Registrar Itinerario' }}</span>
+                            <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
+                            <span>Eliminar</span>
                         </button>
                     </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- ══ MODAL CONFIRM DELETE ═════════════════════════════════════════ -->
-        <div
-            v-if="isDeleteModalOpen"
-            class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
-        >
-            <div
-                @click.stop
-                class="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-md p-6 text-center animate-scale-up"
-            >
-                <div class="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-3xl mx-auto mb-4">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                </div>
-                <h3 class="text-lg font-black text-gray-900 mb-2">¿Eliminar Itinerario?</h3>
-                <p class="text-sm text-gray-500 mb-6">
-                    ¿Está seguro de eliminar el itinerario «<strong>{{ itemToDelete?.name }}</strong>»? Esta acción no se puede deshacer.
-                </p>
-                <div class="flex items-center justify-center gap-3">
-                    <button
-                        type="button"
-                        @click="cancelDelete"
-                        class="px-4 py-2.5 border border-gray-300 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex-1"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        @click="executeDelete"
-                        :disabled="isDeleting"
-                        class="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 flex-1 disabled:opacity-50"
-                    >
-                        <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
-                        <span>Eliminar</span>
-                    </button>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>
 

@@ -501,181 +501,185 @@ const confirmDelete = () => {
         </div>
 
         <!-- Create / Edit Modal -->
-        <div
-            v-if="isModalOpen"
-            class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm"
-        >
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 transform transition-all animate-in fade-in zoom-in-95">
-                <div class="flex items-center justify-between pb-4 border-b border-gray-100">
-                    <h3 class="text-lg font-extrabold text-gray-900 flex items-center gap-2">
-                        <i :class="['bi text-purple-600', isEditing ? 'bi-pencil-square' : 'bi-plus-circle']"></i>
-                        <span>{{ isEditing ? 'Editar Curso' : 'Registrar Nuevo Curso' }}</span>
-                    </h3>
-                    <button
-                        type="button"
-                        @click="closeModal"
-                        class="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
-                    >
-                        <i class="bi bi-x-lg text-lg"></i>
-                    </button>
-                </div>
-
-                <form @submit.prevent="submitCourse" class="mt-4 space-y-4">
-                    <!-- Name -->
-                    <div>
-                        <label for="course_name" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-                            Nombre del Curso <span class="text-rose-500">*</span>
-                        </label>
-                        <input
-                            id="course_name"
-                            v-model="form.name"
-                            type="text"
-                            required
-                            placeholder="Ej. Ofimática Empresarial, Excel Avanzado..."
-                            :class="[
-                                'w-full px-4 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all placeholder:text-gray-400',
-                                form.errors.name ? 'border-rose-500 bg-rose-50/20' : 'border-gray-300'
-                            ]"
-                        />
-                        <p v-if="form.errors.name" class="text-xs text-rose-600 mt-1 font-medium">{{ form.errors.name }}</p>
-                    </div>
-
-                    <!-- Study Program & Certificate Type -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="course_program" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-                                Programa de Estudio
-                            </label>
-                            <select
-                                id="course_program"
-                                v-model="form.study_program_id"
-                                class="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all bg-white text-gray-700"
-                            >
-                                <option value="">General (Sin Programa)</option>
-                                <option v-for="prog in studyPrograms" :key="prog.id" :value="prog.id">
-                                    {{ prog.name }}
-                                </option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label for="cert_type" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-                                Tipo de Certificado
-                            </label>
-                            <select
-                                id="cert_type"
-                                v-model="form.certificate_type"
-                                class="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all bg-white text-gray-700"
-                            >
-                                <option value="capacitacion">Capacitación</option>
-                                <option value="modular">Modular</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Event Name -->
-                    <div>
-                        <label for="event_name" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-                            Nombre del Evento o Taller
-                        </label>
-                        <input
-                            id="event_name"
-                            v-model="form.event_name"
-                            type="text"
-                            placeholder="Ej. Seminario Anual de Tecnologías 2026..."
-                            class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all placeholder:text-gray-400"
-                        />
-                    </div>
-
-                    <!-- Description -->
-                    <div>
-                        <label for="course_desc" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-                            Descripción del Curso
-                        </label>
-                        <textarea
-                            id="course_desc"
-                            v-model="form.description"
-                            rows="3"
-                            placeholder="Objetivos o síntesis del temario del curso..."
-                            class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all placeholder:text-gray-400"
-                        ></textarea>
-                    </div>
-
-                    <!-- Active state -->
-                    <div>
-                        <label class="inline-flex items-center gap-2.5 cursor-pointer">
-                            <input
-                                v-model="form.is_active"
-                                type="checkbox"
-                                class="w-4 h-4 text-purple-600 rounded-md border-gray-300 focus:ring-purple-500"
-                            />
-                            <span class="text-xs font-bold text-gray-800">Curso activo para emisión de certificados</span>
-                        </label>
-                    </div>
-
-                    <!-- Form actions -->
-                    <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
+        <Teleport to="body">
+            <div
+                v-if="isModalOpen"
+                class="fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm"
+            >
+                <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 transform transition-all animate-in fade-in zoom-in-95">
+                    <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+                        <h3 class="text-lg font-extrabold text-gray-900 flex items-center gap-2">
+                            <i :class="['bi text-purple-600', isEditing ? 'bi-pencil-square' : 'bi-plus-circle']"></i>
+                            <span>{{ isEditing ? 'Editar Curso' : 'Registrar Nuevo Curso' }}</span>
+                        </h3>
                         <button
                             type="button"
                             @click="closeModal"
-                            :disabled="form.processing"
+                            class="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
+                        >
+                            <i class="bi bi-x-lg text-lg"></i>
+                        </button>
+                    </div>
+
+                    <form @submit.prevent="submitCourse" class="mt-4 space-y-4">
+                        <!-- Name -->
+                        <div>
+                            <label for="course_name" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+                                Nombre del Curso <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                id="course_name"
+                                v-model="form.name"
+                                type="text"
+                                required
+                                placeholder="Ej. Ofimática Empresarial, Excel Avanzado..."
+                                :class="[
+                                    'w-full px-4 py-2.5 text-sm border rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all placeholder:text-gray-400',
+                                    form.errors.name ? 'border-rose-500 bg-rose-50/20' : 'border-gray-300'
+                                ]"
+                            />
+                            <p v-if="form.errors.name" class="text-xs text-rose-600 mt-1 font-medium">{{ form.errors.name }}</p>
+                        </div>
+
+                        <!-- Study Program & Certificate Type -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="course_program" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+                                    Programa de Estudio
+                                </label>
+                                <select
+                                    id="course_program"
+                                    v-model="form.study_program_id"
+                                    class="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all bg-white text-gray-700"
+                                >
+                                    <option value="">General (Sin Programa)</option>
+                                    <option v-for="prog in studyPrograms" :key="prog.id" :value="prog.id">
+                                        {{ prog.name }}
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="cert_type" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+                                    Tipo de Certificado
+                                </label>
+                                <select
+                                    id="cert_type"
+                                    v-model="form.certificate_type"
+                                    class="w-full px-3 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all bg-white text-gray-700"
+                                >
+                                    <option value="capacitacion">Capacitación</option>
+                                    <option value="modular">Modular</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Event Name -->
+                        <div>
+                            <label for="event_name" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+                                Nombre del Evento o Taller
+                            </label>
+                            <input
+                                id="event_name"
+                                v-model="form.event_name"
+                                type="text"
+                                placeholder="Ej. Seminario Anual de Tecnologías 2026..."
+                                class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all placeholder:text-gray-400"
+                            />
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label for="course_desc" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+                                Descripción del Curso
+                            </label>
+                            <textarea
+                                id="course_desc"
+                                v-model="form.description"
+                                rows="3"
+                                placeholder="Objetivos o síntesis del temario del curso..."
+                                class="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all placeholder:text-gray-400"
+                            ></textarea>
+                        </div>
+
+                        <!-- Active state -->
+                        <div>
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer">
+                                <input
+                                    v-model="form.is_active"
+                                    type="checkbox"
+                                    class="w-4 h-4 text-purple-600 rounded-md border-gray-300 focus:ring-purple-500"
+                                />
+                                <span class="text-xs font-bold text-gray-800">Curso activo para emisión de certificados</span>
+                            </label>
+                        </div>
+
+                        <!-- Form actions -->
+                        <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
+                            <button
+                                type="button"
+                                @click="closeModal"
+                                :disabled="form.processing"
+                                class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                :disabled="form.processing"
+                                class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-md shadow-purple-500/20 transition flex items-center gap-2 disabled:opacity-50"
+                            >
+                                <i v-if="form.processing" class="bi bi-arrow-repeat animate-spin"></i>
+                                <i v-else class="bi bi-check-lg"></i>
+                                <span>{{ form.processing ? 'Guardando...' : (isEditing ? 'Actualizar Curso' : 'Guardar Curso') }}</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
+
+        <!-- Delete Confirmation Modal -->
+        <Teleport to="body">
+            <div
+                v-if="showDeleteModal"
+                class="fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm"
+            >
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 transform transition-all animate-in fade-in zoom-in-95">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl shrink-0">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-extrabold text-gray-900">Eliminar Curso</h3>
+                            <p class="text-xs text-gray-500 mt-1">
+                                ¿Está seguro de que desea eliminar «<strong class="text-gray-800">{{ itemToDelete?.name }}</strong>»? Esta acción eliminará los registros asociados si no poseen dependencias activas.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+                        <button
+                            type="button"
+                            @click="closeDeleteModal"
+                            :disabled="isDeleting"
                             class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition"
                         >
                             Cancelar
                         </button>
                         <button
-                            type="submit"
-                            :disabled="form.processing"
-                            class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-md shadow-purple-500/20 transition flex items-center gap-2 disabled:opacity-50"
+                            type="button"
+                            @click="confirmDelete"
+                            :disabled="isDeleting"
+                            class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition flex items-center gap-2 shadow-md shadow-rose-600/20 disabled:opacity-50"
                         >
-                            <i v-if="form.processing" class="bi bi-arrow-repeat animate-spin"></i>
-                            <i v-else class="bi bi-check-lg"></i>
-                            <span>{{ form.processing ? 'Guardando...' : (isEditing ? 'Actualizar Curso' : 'Guardar Curso') }}</span>
+                            <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
+                            <i v-else class="bi bi-trash"></i>
+                            <span>{{ isDeleting ? 'Eliminando...' : 'Sí, Eliminar' }}</span>
                         </button>
                     </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Delete Confirmation Modal -->
-        <div
-            v-if="showDeleteModal"
-            class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm"
-        >
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 transform transition-all animate-in fade-in zoom-in-95">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl shrink-0">
-                        <i class="bi bi-exclamation-triangle-fill"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-extrabold text-gray-900">Eliminar Curso</h3>
-                        <p class="text-xs text-gray-500 mt-1">
-                            ¿Está seguro de que desea eliminar «<strong class="text-gray-800">{{ itemToDelete?.name }}</strong>»? Esta acción eliminará los registros asociados si no poseen dependencias activas.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-                    <button
-                        type="button"
-                        @click="closeDeleteModal"
-                        :disabled="isDeleting"
-                        class="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        @click="confirmDelete"
-                        :disabled="isDeleting"
-                        class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition flex items-center gap-2 shadow-md shadow-rose-600/20 disabled:opacity-50"
-                    >
-                        <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
-                        <i v-else class="bi bi-trash"></i>
-                        <span>{{ isDeleting ? 'Eliminando...' : 'Sí, Eliminar' }}</span>
-                    </button>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

@@ -473,167 +473,175 @@ function toggleStatus(job) {
         </div>
 
         <!-- Auto-Fetch Modal -->
-        <div v-if="fetchModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 transform transition-all">
-                <div class="flex items-center justify-between pb-4 border-b border-gray-100">
-                    <h3 class="text-base font-black text-gray-900 flex items-center gap-2">
-                        <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
-                            <i class="bi bi-cloud-arrow-down"></i>
-                        </span>
-                        Búsqueda Automática de Empleos
-                    </h3>
-                    <button v-if="!isFetching" @click="fetchModalOpen = false" class="text-gray-400 hover:text-gray-600 p-1">
-                        <i class="bi bi-x-lg text-sm"></i>
-                    </button>
-                </div>
-
-                <div class="py-5 space-y-4">
-                    <p class="text-xs text-gray-600">
-                        Se explorarán los portales líderes de empleo en Perú (<strong>Computrabajo PE</strong> y <strong>Bumeran PE</strong>) buscando convocatorias relacionadas con los 5 programas de estudio del instituto.
-                    </p>
-
-                    <!-- In Progress indicator -->
-                    <div v-if="isFetching" class="space-y-3 p-4 bg-emerald-50/50 rounded-xl border border-emerald-100">
-                        <div class="flex items-center gap-3">
-                            <i class="bi bi-arrow-repeat text-2xl text-emerald-600 animate-spin"></i>
-                            <span class="text-xs font-bold text-emerald-800">{{ fetchStatusText }}</span>
-                        </div>
-                        <div class="w-full bg-emerald-100 rounded-full h-2 overflow-hidden">
-                            <div class="bg-emerald-600 h-2 rounded-full transition-all duration-700" :style="{ width: `${fetchProgressBar}%` }"></div>
-                        </div>
-                        <p class="text-[11px] text-gray-500">Este proceso puede tardar entre 40 a 90 segundos. Por favor espera sin cerrar esta ventana.</p>
+        <Teleport to="body">
+            <div v-if="fetchModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+                <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 transform transition-all">
+                    <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+                        <h3 class="text-base font-black text-gray-900 flex items-center gap-2">
+                            <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                                <i class="bi bi-cloud-arrow-down"></i>
+                            </span>
+                            Búsqueda Automática de Empleos
+                        </h3>
+                        <button v-if="!isFetching" @click="fetchModalOpen = false" class="text-gray-400 hover:text-gray-600 p-1">
+                            <i class="bi bi-x-lg text-sm"></i>
+                        </button>
                     </div>
 
-                    <!-- Results block if finished -->
-                    <div v-else-if="fetchResults" class="space-y-3">
-                        <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-800 font-bold flex items-center gap-2">
-                            <i class="bi bi-check-circle-fill text-emerald-600 text-base"></i>
-                            {{ fetchResults.message || 'Sincronización finalizada correctamente' }}
+                    <div class="py-5 space-y-4">
+                        <p class="text-xs text-gray-600">
+                            Se explorarán los portales líderes de empleo en Perú (<strong>Computrabajo PE</strong> y <strong>Bumeran PE</strong>) buscando convocatorias relacionadas con los 5 programas de estudio del instituto.
+                        </p>
+
+                        <!-- In Progress indicator -->
+                        <div v-if="isFetching" class="space-y-3 p-4 bg-emerald-50/50 rounded-xl border border-emerald-100">
+                            <div class="flex items-center gap-3">
+                                <i class="bi bi-arrow-repeat text-2xl text-emerald-600 animate-spin"></i>
+                                <span class="text-xs font-bold text-emerald-800">{{ fetchStatusText }}</span>
+                            </div>
+                            <div class="w-full bg-emerald-100 rounded-full h-2 overflow-hidden">
+                                <div class="bg-emerald-600 h-2 rounded-full transition-all duration-700" :style="{ width: `${fetchProgressBar}%` }"></div>
+                            </div>
+                            <p class="text-[11px] text-gray-500">Este proceso puede tardar entre 40 a 90 segundos. Por favor espera sin cerrar esta ventana.</p>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-2 text-center">
-                            <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
-                                <p class="text-xl font-black text-emerald-700">{{ fetchResults.saved ?? 0 }}</p>
-                                <p class="text-[10px] text-gray-500 uppercase font-bold">Nuevas</p>
+                        <!-- Results block if finished -->
+                        <div v-else-if="fetchResults" class="space-y-3">
+                            <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-800 font-bold flex items-center gap-2">
+                                <i class="bi bi-check-circle-fill text-emerald-600 text-base"></i>
+                                {{ fetchResults.message || 'Sincronización finalizada correctamente' }}
                             </div>
-                            <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
-                                <p class="text-xl font-black text-blue-700">{{ fetchResults.updated ?? 0 }}</p>
-                                <p class="text-[10px] text-gray-500 uppercase font-bold">Actualizadas</p>
+
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                                    <p class="text-xl font-black text-emerald-700">{{ fetchResults.saved ?? 0 }}</p>
+                                    <p class="text-[10px] text-gray-500 uppercase font-bold">Nuevas</p>
+                                </div>
+                                <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
+                                    <p class="text-xl font-black text-blue-700">{{ fetchResults.updated ?? 0 }}</p>
+                                    <p class="text-[10px] text-gray-500 uppercase font-bold">Actualizadas</p>
+                                </div>
+                                <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
+                                    <p class="text-xl font-black text-gray-700">{{ fetchResults.skipped ?? 0 }}</p>
+                                    <p class="text-[10px] text-gray-500 uppercase font-bold">Sin cambios</p>
+                                </div>
                             </div>
-                            <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
-                                <p class="text-xl font-black text-gray-700">{{ fetchResults.skipped ?? 0 }}</p>
-                                <p class="text-[10px] text-gray-500 uppercase font-bold">Sin cambios</p>
-                            </div>
+                        </div>
+
+                        <!-- Initial Ready state -->
+                        <div v-else class="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 flex items-start gap-2.5">
+                            <i class="bi bi-info-circle-fill text-amber-600 text-base shrink-0 mt-0.5"></i>
+                            <span>
+                                La búsqueda filtrará automáticamente empleos dentro del territorio nacional peruano para garantizar oportunidades válidas y actualizadas.
+                            </span>
                         </div>
                     </div>
 
-                    <!-- Initial Ready state -->
-                    <div v-else class="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 flex items-start gap-2.5">
-                        <i class="bi bi-info-circle-fill text-amber-600 text-base shrink-0 mt-0.5"></i>
-                        <span>
-                            La búsqueda filtrará automáticamente empleos dentro del territorio nacional peruano para garantizar oportunidades válidas y actualizadas.
-                        </span>
+                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+                        <button v-if="!isFetching"
+                                @click="fetchModalOpen = false"
+                                type="button"
+                                class="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors">
+                            {{ fetchResults ? 'Cerrar' : 'Cancelar' }}
+                        </button>
+                        <button v-if="!fetchResults"
+                                @click="runAutoFetch"
+                                :disabled="isFetching"
+                                type="button"
+                                class="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/20 transition-all disabled:opacity-50">
+                            <span v-if="isFetching">Buscando Ofertas...</span>
+                            <span v-else>Iniciar Búsqueda Ahora</span>
+                        </button>
                     </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
-                    <button v-if="!isFetching"
-                            @click="fetchModalOpen = false"
-                            type="button"
-                            class="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors">
-                        {{ fetchResults ? 'Cerrar' : 'Cancelar' }}
-                    </button>
-                    <button v-if="!fetchResults"
-                            @click="runAutoFetch"
-                            :disabled="isFetching"
-                            type="button"
-                            class="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/20 transition-all disabled:opacity-50">
-                        <span v-if="isFetching">Buscando Ofertas...</span>
-                        <span v-else>Iniciar Búsqueda Ahora</span>
-                    </button>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- Single Delete Modal -->
-        <div v-if="deleteModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
-                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
-                    <i class="bi bi-trash3"></i>
-                </div>
-                <h3 class="text-lg font-black text-gray-900 text-center">¿Eliminar esta oferta laboral?</h3>
-                <p class="text-xs text-gray-500 text-center mt-2">
-                    Se eliminará permanentemente la oferta "<strong class="text-gray-800">{{ jobToDelete?.title }}</strong>" de {{ jobToDelete?.company }}.
-                </p>
-                <div class="flex items-center gap-3 mt-6">
-                    <button @click="deleteModalOpen = false"
-                            type="button"
-                            class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors">
-                        Cancelar
-                    </button>
-                    <button @click="executeDelete"
-                            :disabled="isSubmitting"
-                            type="button"
-                            class="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-600/20 transition-colors disabled:opacity-50">
-                        <span v-if="isSubmitting">Eliminando...</span>
-                        <span v-else>Sí, Eliminar</span>
-                    </button>
+        <Teleport to="body">
+            <div v-if="deleteModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
+                    <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
+                        <i class="bi bi-trash3"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-gray-900 text-center">¿Eliminar esta oferta laboral?</h3>
+                    <p class="text-xs text-gray-500 text-center mt-2">
+                        Se eliminará permanentemente la oferta "<strong class="text-gray-800">{{ jobToDelete?.title }}</strong>" de {{ jobToDelete?.company }}.
+                    </p>
+                    <div class="flex items-center gap-3 mt-6">
+                        <button @click="deleteModalOpen = false"
+                                type="button"
+                                class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors">
+                            Cancelar
+                        </button>
+                        <button @click="executeDelete"
+                                :disabled="isSubmitting"
+                                type="button"
+                                class="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-600/20 transition-colors disabled:opacity-50">
+                            <span v-if="isSubmitting">Eliminando...</span>
+                            <span v-else>Sí, Eliminar</span>
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- Bulk Delete Modal -->
-        <div v-if="bulkDeleteModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
-                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
-                    <i class="bi bi-trash3-fill"></i>
-                </div>
-                <h3 class="text-lg font-black text-gray-900 text-center">¿Eliminar ofertas seleccionadas?</h3>
-                <p class="text-xs text-gray-500 text-center mt-2">
-                    Se eliminarán permanentemente <strong class="text-rose-600">{{ selectedJobs.length }} ofertas laborales</strong> seleccionadas.
-                </p>
-                <div class="flex items-center gap-3 mt-6">
-                    <button @click="bulkDeleteModalOpen = false"
-                            type="button"
-                            class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors">
-                        Cancelar
-                    </button>
-                    <button @click="executeBulkDelete"
-                            :disabled="isSubmitting"
-                            type="button"
-                            class="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-600/20 transition-colors disabled:opacity-50">
-                        <span v-if="isSubmitting">Eliminando...</span>
-                        <span v-else>Sí, Eliminar Seleccionadas</span>
-                    </button>
+        <Teleport to="body">
+            <div v-if="bulkDeleteModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
+                    <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
+                        <i class="bi bi-trash3-fill"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-gray-900 text-center">¿Eliminar ofertas seleccionadas?</h3>
+                    <p class="text-xs text-gray-500 text-center mt-2">
+                        Se eliminarán permanentemente <strong class="text-rose-600">{{ selectedJobs.length }} ofertas laborales</strong> seleccionadas.
+                    </p>
+                    <div class="flex items-center gap-3 mt-6">
+                        <button @click="bulkDeleteModalOpen = false"
+                                type="button"
+                                class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors">
+                            Cancelar
+                        </button>
+                        <button @click="executeBulkDelete"
+                                :disabled="isSubmitting"
+                                type="button"
+                                class="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-600/20 transition-colors disabled:opacity-50">
+                            <span v-if="isSubmitting">Eliminando...</span>
+                            <span v-else>Sí, Eliminar Seleccionadas</span>
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
 
         <!-- Clear All Modal -->
-        <div v-if="clearAllModalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
-                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
-                    <i class="bi bi-exclamation-octagon-fill"></i>
-                </div>
-                <h3 class="text-lg font-black text-gray-900 text-center">¿Vaciar completamente la tabla?</h3>
-                <p class="text-xs text-gray-500 text-center mt-2">
-                    Esta acción es irreversible y eliminará las <strong class="text-rose-600">{{ totalJobs }} ofertas</strong> registradas en la base de datos.
-                </p>
-                <div class="flex items-center gap-3 mt-6">
-                    <button @click="clearAllModalOpen = false"
-                            type="button"
-                            class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors">
-                        Cancelar
-                    </button>
-                    <button @click="executeClearAll"
-                            :disabled="isSubmitting"
-                            type="button"
-                            class="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-600/20 transition-colors disabled:opacity-50">
-                        <span v-if="isSubmitting">Vaciando...</span>
-                        <span v-else>Sí, Vaciar Todo</span>
-                    </button>
+        <Teleport to="body">
+            <div v-if="clearAllModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100">
+                    <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4 text-xl">
+                        <i class="bi bi-exclamation-octagon-fill"></i>
+                    </div>
+                    <h3 class="text-lg font-black text-gray-900 text-center">¿Vaciar completamente la tabla?</h3>
+                    <p class="text-xs text-gray-500 text-center mt-2">
+                        Esta acción es irreversible y eliminará las <strong class="text-rose-600">{{ totalJobs }} ofertas</strong> registradas en la base de datos.
+                    </p>
+                    <div class="flex items-center gap-3 mt-6">
+                        <button @click="clearAllModalOpen = false"
+                                type="button"
+                                class="flex-1 py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors">
+                            Cancelar
+                        </button>
+                        <button @click="executeClearAll"
+                                :disabled="isSubmitting"
+                                type="button"
+                                class="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-600/20 transition-colors disabled:opacity-50">
+                            <span v-if="isSubmitting">Vaciando...</span>
+                            <span v-else>Sí, Vaciar Todo</span>
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

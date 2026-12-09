@@ -514,42 +514,44 @@ function getBadgeLabel(phase) {
         </div>
 
         <!-- Delete Confirmation Modal -->
-        <div
-            v-if="showDeleteModal"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs"
-        >
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
-                <div class="w-14 h-14 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl">
-                    <i class="bi bi-exclamation-triangle"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold text-gray-900">¿Eliminar Fase de Licenciamiento?</h3>
-                    <p class="text-sm text-gray-500 mt-1">
-                        ¿Estás seguro de que deseas eliminar la
-                        <strong class="text-gray-800">Fase {{ phaseToDelete?.phase_number }}: {{ phaseToDelete?.title }}</strong>?
-                        Esta acción no se puede deshacer y eliminará sus archivos adjuntos.
-                    </p>
-                </div>
-                <div class="flex items-center justify-center gap-3 pt-2">
-                    <button
-                        type="button"
-                        @click="showDeleteModal = false"
-                        :disabled="isDeleting"
-                        class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold transition"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="button"
-                        @click="deletePhase"
-                        :disabled="isDeleting"
-                        class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold shadow-md transition flex items-center gap-2"
-                    >
-                        <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
-                        <span>{{ isDeleting ? 'Eliminando...' : 'Sí, eliminar' }}</span>
-                    </button>
+        <Teleport to="body">
+            <div
+                v-if="showDeleteModal"
+                class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs"
+            >
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 text-center">
+                    <div class="w-14 h-14 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-900">¿Eliminar Fase de Licenciamiento?</h3>
+                        <p class="text-sm text-gray-500 mt-1">
+                            ¿Estás seguro de que deseas eliminar la
+                            <strong class="text-gray-800">Fase {{ phaseToDelete?.phase_number }}: {{ phaseToDelete?.title }}</strong>?
+                            Esta acción no se puede deshacer y eliminará sus archivos adjuntos.
+                        </p>
+                    </div>
+                    <div class="flex items-center justify-center gap-3 pt-2">
+                        <button
+                            type="button"
+                            @click="showDeleteModal = false"
+                            :disabled="isDeleting"
+                            class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold transition"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            @click="deletePhase"
+                            :disabled="isDeleting"
+                            class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold shadow-md transition flex items-center gap-2"
+                        >
+                            <i v-if="isDeleting" class="bi bi-arrow-repeat animate-spin"></i>
+                            <span>{{ isDeleting ? 'Eliminando...' : 'Sí, eliminar' }}</span>
+                        </button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

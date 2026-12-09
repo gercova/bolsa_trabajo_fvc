@@ -605,63 +605,65 @@ const jsonLd = computed(() => {
             </div>
 
             <!-- LEADER DETAIL MODAL -->
-            <div
-                v-if="modalOpen && selectedLeader"
-                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
-            >
-                <div class="bg-white rounded-3xl max-w-lg w-full p-8 shadow-2xl space-y-6 relative border border-slate-100">
-                    <button
-                        type="button"
-                        @click="closeDetail"
-                        class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
-                    >
-                        <i class="bi bi-x-lg text-lg"></i>
-                    </button>
-
-                    <div class="flex items-center gap-4">
-                        <img
-                            v-if="selectedLeader.photo_profile_url"
-                            :src="selectedLeader.photo_profile_url"
-                            :alt="selectedLeader.names"
-                            class="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm"
-                        />
-                        <div
-                            v-else
-                            class="w-20 h-20 rounded-2xl bg-blue-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-sm"
+            <Teleport to="body">
+                <div
+                    v-if="modalOpen && selectedLeader"
+                    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+                >
+                    <div class="bg-white rounded-3xl max-w-lg w-full p-8 shadow-2xl space-y-6 relative border border-slate-100">
+                        <button
+                            type="button"
+                            @click="closeDetail"
+                            class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
                         >
-                            {{ getInitials(selectedLeader.names) }}
-                        </div>
-                        <div>
-                            <h3 class="text-xl font-black text-slate-900 leading-tight">{{ selectedLeader.names }}</h3>
-                            <p class="text-xs font-bold text-blue-600 mt-1">{{ selectedLeader.job_position || 'Personal Directivo' }}</p>
-                            <span class="inline-block text-[10px] font-semibold text-slate-500 uppercase mt-0.5">IESTP Francisco Vigo Caballero</span>
-                        </div>
-                    </div>
+                            <i class="bi bi-x-lg text-lg"></i>
+                        </button>
 
-                    <div class="space-y-3 pt-2 border-t border-slate-100 text-sm">
-                        <div v-if="selectedLeader.email" class="flex items-center gap-3">
-                            <i class="bi bi-envelope text-blue-600 text-base"></i>
-                            <a :href="`mailto:${selectedLeader.email}`" class="text-slate-700 hover:underline break-all">{{ selectedLeader.email }}</a>
+                        <div class="flex items-center gap-4">
+                            <img
+                                v-if="selectedLeader.photo_profile_url"
+                                :src="selectedLeader.photo_profile_url"
+                                :alt="selectedLeader.names"
+                                class="w-20 h-20 rounded-2xl object-cover border border-slate-200 shadow-sm"
+                            />
+                            <div
+                                v-else
+                                class="w-20 h-20 rounded-2xl bg-blue-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-sm"
+                            >
+                                {{ getInitials(selectedLeader.names) }}
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-black text-slate-900 leading-tight">{{ selectedLeader.names }}</h3>
+                                <p class="text-xs font-bold text-blue-600 mt-1">{{ selectedLeader.job_position || 'Personal Directivo' }}</p>
+                                <span class="inline-block text-[10px] font-semibold text-slate-500 uppercase mt-0.5">IESTP Francisco Vigo Caballero</span>
+                            </div>
                         </div>
-                        <div v-if="selectedLeader.phone" class="flex items-center gap-3">
-                            <i class="bi bi-telephone text-blue-600 text-base"></i>
-                            <a :href="`tel:${selectedLeader.phone}`" class="text-slate-700">{{ selectedLeader.phone }}</a>
-                        </div>
-                        <div class="flex items-center gap-3">
-                            <i class="bi bi-geo-alt text-blue-600 text-base"></i>
-                            <span class="text-slate-600">Sede Principal — Uchiza, San Martín</span>
-                        </div>
-                    </div>
 
-                    <button
-                        type="button"
-                        @click="closeDetail"
-                        class="w-full py-3 bg-slate-950 hover:bg-slate-900 text-white font-bold text-sm rounded-xl transition cursor-pointer"
-                    >
-                        Cerrar
-                    </button>
+                        <div class="space-y-3 pt-2 border-t border-slate-100 text-sm">
+                            <div v-if="selectedLeader.email" class="flex items-center gap-3">
+                                <i class="bi bi-envelope text-blue-600 text-base"></i>
+                                <a :href="`mailto:${selectedLeader.email}`" class="text-slate-700 hover:underline break-all">{{ selectedLeader.email }}</a>
+                            </div>
+                            <div v-if="selectedLeader.phone" class="flex items-center gap-3">
+                                <i class="bi bi-telephone text-blue-600 text-base"></i>
+                                <a :href="`tel:${selectedLeader.phone}`" class="text-slate-700">{{ selectedLeader.phone }}</a>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <i class="bi bi-geo-alt text-blue-600 text-base"></i>
+                                <span class="text-slate-600">Sede Principal — Uchiza, San Martín</span>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="closeDetail"
+                            class="w-full py-3 bg-slate-950 hover:bg-slate-900 text-white font-bold text-sm rounded-xl transition cursor-pointer"
+                        >
+                            Cerrar
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </Teleport>
         </div>
     </PublicLayout>
 </template>

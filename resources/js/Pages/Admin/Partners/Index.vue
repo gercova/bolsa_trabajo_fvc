@@ -231,42 +231,44 @@ function toggleStatus(partner) {
         </div>
 
         <!-- Delete Confirmation Modal -->
-        <div v-if="deleteModalOpen"
-             class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in"
-             @click.self="deleteModalOpen = false">
-            <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100 space-y-4">
-                <div class="flex items-center gap-3 text-rose-600">
-                    <div class="p-3 bg-rose-50 rounded-xl">
-                        <i class="bi bi-exclamation-triangle-fill text-2xl"></i>
+        <Teleport to="body">
+            <div v-if="deleteModalOpen"
+                 class="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in"
+                 @click.self="deleteModalOpen = false">
+                <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-gray-100 space-y-4">
+                    <div class="flex items-center gap-3 text-rose-600">
+                        <div class="p-3 bg-rose-50 rounded-xl">
+                            <i class="bi bi-exclamation-triangle-fill text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-gray-900">Eliminar Partner</h3>
+                            <p class="text-xs text-gray-500">Esta acción no se puede deshacer.</p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 class="text-base font-bold text-gray-900">Eliminar Partner</h3>
-                        <p class="text-xs text-gray-500">Esta acción no se puede deshacer.</p>
+
+                    <p class="text-sm text-gray-600">
+                        ¿Estás seguro de que deseas eliminar permanentemente a <strong class="text-gray-900">«{{ partnerToDelete?.company }}»</strong> y su logo asociado?
+                    </p>
+
+                    <div class="flex items-center justify-end gap-3 pt-2">
+                        <button type="button"
+                                @click="deleteModalOpen = false"
+                                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-xl transition">
+                            Cancelar
+                        </button>
+                        <button type="button"
+                                :disabled="isSubmitting"
+                                @click="executeDelete"
+                                class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl transition disabled:opacity-50 flex items-center gap-2">
+                            <svg v-if="isSubmitting" class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span>{{ isSubmitting ? 'Eliminando...' : 'Sí, eliminar' }}</span>
+                        </button>
                     </div>
-                </div>
-
-                <p class="text-sm text-gray-600">
-                    ¿Estás seguro de que deseas eliminar permanentemente a <strong class="text-gray-900">«{{ partnerToDelete?.company }}»</strong> y su logo asociado?
-                </p>
-
-                <div class="flex items-center justify-end gap-3 pt-2">
-                    <button type="button"
-                            @click="deleteModalOpen = false"
-                            class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-xl transition">
-                        Cancelar
-                    </button>
-                    <button type="button"
-                            :disabled="isSubmitting"
-                            @click="executeDelete"
-                            class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold rounded-xl transition disabled:opacity-50 flex items-center gap-2">
-                        <svg v-if="isSubmitting" class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span>{{ isSubmitting ? 'Eliminando...' : 'Sí, eliminar' }}</span>
-                    </button>
                 </div>
             </div>
-        </div>
+        </Teleport>
     </AdminLayout>
 </template>

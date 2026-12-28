@@ -33,7 +33,7 @@ class AdmissionInstructionsSheetExport implements FromArray, ShouldAutoSize, Wit
             ['C', 'Tipo', 'SÍ', 'Debe ser ordinario o extraordinario.', 'ordinario / extraordinario'],
             ['D', 'Actividad', 'SÍ', 'Nombre descriptivo del examen o ciclo CEPRE (máx. 255 caracteres).', 'Examen Ordinario 2026-I'],
             ['E', 'Fecha Examen', 'SÍ', 'Fecha válida YYYY-MM-DD, DD/MM/YYYY o fecha Excel.', '2026-03-28'],
-            ['F', 'Inicio Inscripción', 'SÍ', 'Fecha válida YYYY-MM-DD, DD/MM/YYYY o fecha Excel.', '2026-02-01'],
+            ['F', 'Inicio Inscripción', 'No', 'Opcional. Fecha válida YYYY-MM-DD, DD/MM/YYYY o fecha Excel.', '2026-02-01'],
             ['G', 'Fin Inscripción', 'No', 'Opcional. Si se indica, fecha válida igual o posterior al Inicio de Inscripción.', '2026-03-25'],
             ['H', 'Costo Inscripción (S/)', 'No', 'Opcional. Número mayor o igual a 0 (por defecto 0).', '150.00'],
             ['I', 'Costo Matrícula (S/)', 'SÍ en CEPRE', 'Obligatorio y >= 0 para cursos preparatorios (CEPRE). Opcional en admisión.', '100.00'],
@@ -44,6 +44,7 @@ class AdmissionInstructionsSheetExport implements FromArray, ShouldAutoSize, Wit
             ['N', 'Indicaciones', 'No', 'Notas para el postulante.', 'Portar DNI original.'],
             ['O', 'Estado', 'No', 'SI/NO o Activo/Inactivo (por defecto SI).', 'SI'],
             ['P+', 'Vacantes: <Programa>', 'No', 'Entero >= 0 por carrera. La suma no debe superar Total Vacantes si > 0.', '25'],
+            ['Última', 'Fechas Simulacros (CEPRE)', 'No', 'Solo CEPRE. Una o varias fechas separadas por punto y coma (;).', '2026-02-07; 2026-03-07'],
         ];
     }
 
@@ -60,7 +61,7 @@ class AdmissionInstructionsSheetExport implements FromArray, ShouldAutoSize, Wit
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '4F46E5']],
         ]);
-        $sheet->getStyle('A4:E20')->applyFromArray([
+        $sheet->getStyle('A4:E21')->applyFromArray([
             'borders' => [
                 'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
             ],

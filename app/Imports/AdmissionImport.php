@@ -232,6 +232,11 @@ class AdmissionImport implements ToCollection, WithStartRow
             'fecha_examen' => 'exam_date',
             'fecha_de_examen' => 'exam_date',
             'exam_date' => 'exam_date',
+            'simulacros' => 'mock_exam_dates',
+            'fechas_simulacros' => 'mock_exam_dates',
+            'fechas_de_simulacros' => 'mock_exam_dates',
+            'fechas_simulacros_cepre' => 'mock_exam_dates',
+            'mock_exam_dates' => 'mock_exam_dates',
             'fecha_inicio_inscripcion' => 'inscription_start_date',
             'inicio_inscripcion' => 'inscription_start_date',
             'inscription_start_date' => 'inscription_start_date',
@@ -352,9 +357,10 @@ class AdmissionImport implements ToCollection, WithStartRow
             $errors[] = 'La Fecha de Examen es obligatoria y debe tener un formato válido (YYYY-MM-DD o DD/MM/YYYY).';
         }
 
-        $startDate = $this->parseStrictDate($get('inscription_start_date'));
-        if ($startDate === null) {
-            $errors[] = 'La Fecha de Inicio de Inscripción es obligatoria y debe ser válida.';
+        $rawStartDate = $get('inscription_start_date');
+        $startDate = $this->parseStrictDate($rawStartDate);
+        if ($startDate === null && $this->cleanString($rawStartDate) !== null) {
+            $errors[] = 'La Fecha de Inicio de Inscripción debe tener un formato válido (YYYY-MM-DD o DD/MM/YYYY).';
         }
 
         $rawEndDate = $get('inscription_end_date');
@@ -363,6 +369,26 @@ class AdmissionImport implements ToCollection, WithStartRow
             $errors[] = 'La Fecha de Fin de Inscripción debe tener un formato válido (YYYY-MM-DD o DD/MM/YYYY).';
         } elseif ($endDate !== null && $startDate !== null && $endDate < $startDate) {
             $errors[] = "La Fecha de Fin de Inscripción ({$endDate}) debe ser igual o posterior al inicio ({$startDate}).";
+        }
+
+        $mockExamDates = [];
+        $rawMockDates = $get('mock_exam_dates');
+        foreach (preg_split('/[;,|\n]+/', (string) $rawMockDates) ?: [] as $rawMockDate) {
+            if (trim($rawMockDate) === '') {
+                continue;
+            }
+            $mockDate = $this->parseStrictDate($rawMockDate);
+            if ($mockDate === null) {
+                $errors[] = "Fecha de simulacro inválida '".trim($rawMockDate)."'. Use YYYY-MM-DD o DD/MM/YYYY, separando varias con punto y coma (;).";
+
+                continue;
+            }
+            $mockExamDates[] = $mockDate;
+        }
+        $mockExamDates = array_values(array_unique($mockExamDates));
+        sort($mockExamDates);
+        if (! empty($mockExamDates) && $process !== null && $process !== 'cepre') {
+            $errors[] = 'Las Fechas de Simulacros solo aplican a cursos preparatorios (CEPRE).';
         }
 
         // 6. Fees
@@ -486,10 +512,16 @@ class AdmissionImport implements ToCollection, WithStartRow
             return ['errors' => $errors];
         }
 
+        // Files without the column must not erase mock exam dates already saved.
+        $mockExamAttributes = isset($columnMap['fields']['mock_exam_dates'])
+            ? ['mock_exam_dates' => $mockExamDates ?: null]
+            : [];
+
         return [
             'errors' => [],
             'payload' => [
                 'attributes' => [
+                    ...$mockExamAttributes,
                     'period' => $period,
                     'process' => $process,
                     'type' => $type,

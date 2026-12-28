@@ -58,6 +58,8 @@ class AdmissionDataSheetExport implements FromArray, ShouldAutoSize, WithHeading
             $headers[] = "Vacantes: {$program->name}";
         }
 
+        $headers[] = 'Fechas Simulacros (CEPRE)';
+
         return $headers;
     }
 
@@ -89,7 +91,7 @@ class AdmissionDataSheetExport implements FromArray, ShouldAutoSize, WithHeading
                 $slotCount > 0 ? $slotCount * 25 : 125,
                 'Presentarse con DNI original y carné de postulante 30 minutos antes.',
                 'SI',
-            ], $examSlots),
+            ], $examSlots, ['']),
             array_merge([
                 '2026-I',
                 'cepre',
@@ -106,13 +108,13 @@ class AdmissionDataSheetExport implements FromArray, ShouldAutoSize, WithHeading
                 $slotCount > 0 ? $slotCount * 20 : 100,
                 'Incluye material de estudio y evaluaciones semanales de ingreso directo.',
                 'SI',
-            ], $cepreSlots),
+            ], $cepreSlots, ['2026-02-07; 2026-03-07']),
         ];
     }
 
     public function styles(Worksheet $sheet): array
     {
-        $lastCol = Coordinate::stringFromColumnIndex(15 + $this->programs->count());
+        $lastCol = Coordinate::stringFromColumnIndex(16 + $this->programs->count());
 
         $sheet->getStyle("A1:{$lastCol}1")->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],

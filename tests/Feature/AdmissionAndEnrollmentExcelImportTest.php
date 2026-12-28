@@ -305,6 +305,45 @@ class AdmissionAndEnrollmentExcelImportTest extends TestCase
         $this->assertSame('0.00', $exam->price);
     }
 
+    public function test_admission_import_saves_cepre_mock_exam_dates_and_keeps_them_when_column_is_missing(): void
+    {
+        $user = User::factory()->create();
+        $header = ['Periodo', 'Proceso', 'Tipo', 'Actividad', 'Fecha Examen', 'Costo Matrícula (S/)', 'Cuota Mensual (S/)', 'Duración'];
+        $row = ['2099-IV', 'cepre', 'ordinario', 'Ciclo con simulacros', '2026-04-12', 100, 120, '12 semanas'];
+
+        $withMocks = $this->createXlsxUploadedFile([
+            [...$header, 'Fechas Simulacros (CEPRE)'],
+            [...$row, '07/03/2026; 2026-02-07'],
+        ]);
+        $this->actingAs($user)->post('/admin-exams/importar', ['file' => $withMocks])->assertSessionMissing('import_errors');
+
+        $cepre = Admission::where('period', '2099-IV')->sole();
+        $this->assertSame(['2026-02-07', '2026-03-07'], $cepre->mock_exam_dates);
+        $this->assertNull($cepre->inscription_start_date);
+
+        $withoutMocks = $this->createXlsxUploadedFile([$header, $row]);
+        $this->actingAs($user)->post('/admin-exams/importar', ['file' => $withoutMocks])->assertSessionMissing('import_errors');
+
+        $this->assertSame(['2026-02-07', '2026-03-07'], $cepre->refresh()->mock_exam_dates);
+    }
+
+    public function test_admission_import_rejects_mock_exam_dates_that_are_invalid_or_not_for_cepre(): void
+    {
+        $file = $this->createXlsxUploadedFile([
+            ['Periodo', 'Proceso', 'Tipo', 'Actividad', 'Fecha Examen', 'Fechas Simulacros (CEPRE)'],
+            ['2099-IV', 'admisión', 'ordinario', 'Examen con simulacro', '2026-04-12', '2026-02-07; ayer'],
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post('/admin-exams/importar', ['file' => $file])
+            ->assertSessionHas('import_errors', function (array $errors): bool {
+                $joined = implode("\n", $errors);
+
+                return str_contains($joined, 'solo aplican a cursos preparatorios')
+                    && str_contains($joined, "Fecha de simulacro inválida 'ayer'");
+            });
+    }
+
     public function test_admission_import_rejects_malformed_inscription_end_date_and_price(): void
     {
         $file = $this->createXlsxUploadedFile([

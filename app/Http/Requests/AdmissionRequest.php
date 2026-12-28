@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AdmissionRequest extends FormRequest
 {
@@ -18,11 +19,17 @@ class AdmissionRequest extends FormRequest
             'total_vacancies' => 'required|integer|min:0',
             'activity' => 'required|string|max:255',
             'exam_date' => 'required|date',
-            'inscription_start_date' => 'required|date',
-            'inscription_end_date' => 'required|date|after_or_equal:inscription_start_date',
+            'mock_exam_dates' => 'nullable|array',
+            'mock_exam_dates.*' => 'required|date_format:Y-m-d|distinct',
+            'inscription_start_date' => 'nullable|date',
+            'inscription_end_date' => [
+                'nullable',
+                'date',
+                Rule::when($this->filled('inscription_start_date'), 'after_or_equal:inscription_start_date'),
+            ],
             'url_pdf' => 'nullable|file|mimes:pdf|max:10240',
             'results_url_pdf' => 'nullable|file|mimes:pdf|max:10240',
-            'price' => 'required|numeric|min:0',
+            'price' => 'nullable|required_unless:process,cepre|numeric|min:0',
             'monthly_fee' => 'nullable|numeric|min:0',
             'tuition_fee' => 'nullable|numeric|min:0',
             'duration' => 'nullable|string|max:100',
@@ -44,6 +51,8 @@ class AdmissionRequest extends FormRequest
             'total_vacancies' => 'total de vacantes',
             'activity' => 'nombre de la actividad',
             'exam_date' => 'fecha del examen',
+            'mock_exam_dates' => 'fechas de simulacros',
+            'mock_exam_dates.*' => 'fecha de simulacro',
             'inscription_start_date' => 'fecha de inicio de inscripción',
             'inscription_end_date' => 'fecha de fin de inscripción',
             'url_pdf' => 'documento de bases (PDF)',
@@ -73,9 +82,11 @@ class AdmissionRequest extends FormRequest
             'activity.max' => 'La actividad no puede exceder los 255 caracteres.',
             'exam_date.required' => 'La fecha del examen es obligatoria.',
             'exam_date.date' => 'La fecha del examen debe ser una fecha válida.',
-            'inscription_start_date.required' => 'La fecha de inicio de inscripción es obligatoria.',
+            'mock_exam_dates.array' => 'El formato de las fechas de simulacros es inválido.',
+            'mock_exam_dates.*.required' => 'Indica la fecha del simulacro o elimínalo.',
+            'mock_exam_dates.*.date_format' => 'La fecha del simulacro debe ser una fecha válida.',
+            'mock_exam_dates.*.distinct' => 'La fecha del simulacro está repetida.',
             'inscription_start_date.date' => 'La fecha de inicio de inscripción debe ser una fecha válida.',
-            'inscription_end_date.required' => 'La fecha de fin de inscripción es obligatoria.',
             'inscription_end_date.date' => 'La fecha de fin de inscripción debe ser una fecha válida.',
             'inscription_end_date.after_or_equal' => 'La fecha de fin de inscripción debe ser igual o posterior a la fecha de inicio de inscripción.',
             'url_pdf.file' => 'El archivo de bases debe ser un documento válido.',
@@ -84,7 +95,7 @@ class AdmissionRequest extends FormRequest
             'results_url_pdf.file' => 'El archivo de resultados debe ser un documento válido.',
             'results_url_pdf.mimes' => 'El archivo de resultados debe ser un documento en formato PDF.',
             'results_url_pdf.max' => 'El archivo de resultados no puede superar los 10 MB.',
-            'price.required' => 'El precio de inscripción es obligatorio.',
+            'price.required_unless' => 'El precio de inscripción es obligatorio.',
             'price.numeric' => 'El precio de inscripción debe ser un valor numérico.',
             'price.min' => 'El precio de inscripción no puede ser menor a 0.',
             'monthly_fee.numeric' => 'El costo mensual debe ser un valor numérico.',

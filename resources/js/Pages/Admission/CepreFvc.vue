@@ -32,6 +32,16 @@ const formatDate = (dateStr) => {
     return dateStr;
 };
 
+// Registration period: without dates, registration is open
+const inscriptionPeriod = (exam) => {
+    const start = formatDate(exam.inscription_start_date);
+    const end = formatDate(exam.inscription_end_date);
+    if (start && end) return `${start} al ${end}`;
+    if (start) return `Desde el ${start}`;
+    if (end) return `Hasta el ${end}`;
+    return 'Abierto';
+};
+
 // Currency formatting helper
 const formatCurrency = (val) => {
     return Number(val || 0).toLocaleString('es-PE', {
@@ -188,9 +198,9 @@ const getHeroImage = computed(() => {
                                 <!-- Col Left: Details & Fees -->
                                 <div class="lg:col-span-7 space-y-6">
                                     <!-- Fees Grid -->
-                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                        <!-- Inscripción -->
-                                        <div class="bg-blue-50/50 p-4 rounded-2xl border border-blue-100 flex flex-col justify-center">
+                                    <div class="grid grid-cols-2 gap-4" :class="Number(exam.price) > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'">
+                                        <!-- Inscripción (opcional) -->
+                                        <div v-if="Number(exam.price) > 0" class="bg-blue-50/50 p-4 rounded-2xl border border-blue-100 flex flex-col justify-center">
                                             <div class="flex items-center gap-1.5 text-blue-700 mb-1">
                                                 <i class="bi bi-cash-coin text-sm"></i>
                                                 <span class="text-[11px] font-bold uppercase tracking-wider">Inscripción</span>
@@ -231,12 +241,7 @@ const getHeroImage = computed(() => {
                                                 <i class="bi bi-calendar-range text-blue-600 mr-1"></i> Período de Inscripción
                                             </span>
                                             <p class="text-sm font-extrabold text-slate-800">
-                                                <template v-if="exam.inscription_start_date && exam.inscription_end_date">
-                                                    {{ formatDate(exam.inscription_start_date) }} al {{ formatDate(exam.inscription_end_date) }}
-                                                </template>
-                                                <template v-else>
-                                                    <span class="text-slate-400 font-normal">Por confirmar</span>
-                                                </template>
+                                                {{ inscriptionPeriod(exam) }}
                                             </p>
                                         </div>
                                         <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200/80">
@@ -252,6 +257,18 @@ const getHeroImage = computed(() => {
                                                 </template>
                                             </p>
                                         </div>
+                                    </div>
+                                    <!-- Simulacros -->
+                                    <div v-if="exam.mock_exam_dates?.length" class="p-4 bg-slate-50 rounded-2xl border border-slate-200/80">
+                                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
+                                            <i class="bi bi-pencil-square text-blue-600 mr-1"></i> Fechas de Simulacros
+                                        </span>
+                                        <ul class="flex flex-wrap gap-2">
+                                            <li v-for="(date, idx) in exam.mock_exam_dates" :key="date"
+                                                class="px-3 py-1.5 bg-white border border-blue-100 rounded-lg text-xs text-slate-600">
+                                                Simulacro {{ idx + 1 }}: <strong class="text-slate-800">{{ formatDate(date) }}</strong>
+                                            </li>
+                                        </ul>
                                     </div>
                                     <!-- Indicaciones para el Postulante -->
                                     <div v-if="exam.indications"

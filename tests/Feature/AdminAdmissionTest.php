@@ -394,8 +394,6 @@ class AdminAdmissionTest extends TestCase
             'type',
             'process',
             'exam_date',
-            'inscription_start_date',
-            'inscription_end_date',
         ]);
     }
 
@@ -533,5 +531,74 @@ class AdminAdmissionTest extends TestCase
             'total_vacancies',
             'price',
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function examPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'period' => '2027-I',
+            'total_vacancies' => 10,
+            'activity' => 'Ciclo CEPRE',
+            'exam_date' => '2027-03-20',
+            'type' => 'ordinario',
+            'process' => 'cepre',
+            'is_active' => '1',
+        ], $overrides);
+    }
+
+    public function test_cepre_can_be_created_without_price_or_inscription_period_and_with_mock_exams(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/admin-exams/guardar', $this->examPayload([
+                'price' => '',
+                'inscription_start_date' => '',
+                'inscription_end_date' => '',
+                'mock_exam_dates' => ['2027-03-06', '2027-02-06'],
+            ]))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/admin-exams');
+
+        $cepre = Admission::sole();
+        $this->assertSame('0.00', $cepre->price);
+        $this->assertNull($cepre->inscription_start_date);
+        $this->assertNull($cepre->inscription_end_date);
+        $this->assertSame(['2027-02-06', '2027-03-06'], $cepre->mock_exam_dates);
+    }
+
+    public function test_price_is_still_required_for_admission_exams(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/admin-exams/guardar', $this->examPayload(['process' => 'admisión', 'price' => '']))
+            ->assertSessionHasErrors('price');
+    }
+
+    public function test_invalid_mock_exam_and_inscription_dates_are_rejected(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/admin-exams/guardar', $this->examPayload([
+                'inscription_start_date' => '2027-02-01',
+                'inscription_end_date' => '2027-01-01',
+                'mock_exam_dates' => ['', '2027-02-06', '2027-02-06'],
+            ]))
+            ->assertSessionHasErrors(['inscription_end_date', 'mock_exam_dates.0', 'mock_exam_dates.1']);
+    }
+
+    public function test_mock_exam_dates_are_cleared_when_process_is_no_longer_cepre(): void
+    {
+        $exam = Admission::create($this->examPayload(['mock_exam_dates' => ['2027-02-06']]));
+
+        $this->actingAs(User::factory()->create())
+            ->put("/admin-exams/editar-examen/{$exam->id}", $this->examPayload([
+                'process' => 'admisión',
+                'price' => 100,
+                'mock_exam_dates' => ['2027-02-06'],
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertNull($exam->refresh()->mock_exam_dates);
     }
 }

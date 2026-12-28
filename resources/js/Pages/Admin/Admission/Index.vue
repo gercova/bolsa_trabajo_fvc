@@ -122,7 +122,20 @@ const storageUrl = (path) => {
     return `/storage/${path.replace(/^\//, '')}`;
 };
 
+const inscriptionPeriod = (item) => {
+    const { inscription_start_date: start, inscription_end_date: end } = item;
+    if (start && end) return `${start} al ${end}`;
+    if (start) return `Desde ${start}`;
+    if (end) return `Hasta ${end}`;
+    return item.process === 'cepre' ? 'Abierto' : 'Por confirmar';
+};
+
 // Excel Import Modal & Validation Errors
+const importProcessOptions = [
+    { value: 'admisión', label: 'Admisión', icon: 'bi-journal-check' },
+    { value: 'cepre', label: 'CEPRE', icon: 'bi-mortarboard-fill' },
+    { value: '', label: 'Según el archivo', icon: 'bi-file-earmark-spreadsheet' },
+];
 const showImportModal = ref(false);
 const importFileInput = ref(null);
 const importFileName = ref('');
@@ -437,7 +450,7 @@ const submitImport = () => {
                                 </td>
                                 <td class="p-4 text-center text-slate-600 space-y-0.5">
                                     <div><strong class="text-slate-800">Examen:</strong> {{ item.exam_date }}</div>
-                                    <div class="text-[11px] text-slate-400">{{ item.inscription_end_date ? `${item.inscription_start_date} al ${item.inscription_end_date}` : (item.inscription_start_date ? `Desde ${item.inscription_start_date}` : 'Por confirmar') }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ inscriptionPeriod(item) }}</div>
                                 </td>
                                 <td class="p-4 text-center">
                                     <span class="font-extrabold text-slate-900 text-sm">{{ item.total_vacancies }}</span>
@@ -537,7 +550,7 @@ const submitImport = () => {
                                 </td>
                                 <td class="p-4 text-center text-slate-600 space-y-0.5">
                                     <div><strong class="text-slate-800">Examen:</strong> {{ item.exam_date }}</div>
-                                    <div class="text-[11px] text-slate-400">{{ item.inscription_end_date ? `${item.inscription_start_date} al ${item.inscription_end_date}` : (item.inscription_start_date ? `Desde ${item.inscription_start_date}` : 'Por confirmar') }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ inscriptionPeriod(item) }}</div>
                                 </td>
                                 <td class="p-4 text-center">
                                     <span class="font-extrabold text-slate-900 text-sm">{{ item.total_vacancies }}</span>
@@ -643,7 +656,7 @@ const submitImport = () => {
             <!-- ══ EXCEL IMPORT MODAL ══ -->
             <Teleport to="body">
                 <div v-if="showImportModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-                    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 overflow-hidden">
+                    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
                         <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
                             <div class="flex items-center gap-3">
                                 <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">
@@ -677,21 +690,21 @@ const submitImport = () => {
                             </div>
 
                             <!-- Default process selector -->
-                            <div>
-                                <label for="default_process" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                                    Proceso por Defecto (si la columna Proceso está vacía)
-                                </label>
-                                <select id="default_process"
-                                        v-model="importForm.default_process"
-                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
-                                    <option value="">Requerir columna Proceso en cada fila</option>
-                                    <option value="admisión">Examen de Admisión (admisión)</option>
-                                    <option value="cepre">Curso Preparatorio (cepre)</option>
-                                </select>
+                            <fieldset>
+                                <legend class="text-xs font-bold text-slate-700 mb-1.5">Proceso para las filas que no lo indiquen</legend>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <label v-for="option in importProcessOptions" :key="option.value"
+                                           class="flex flex-col items-center gap-1 p-3 rounded-xl border-2 text-center text-xs font-bold cursor-pointer transition focus-within:ring-2 focus-within:ring-emerald-500"
+                                           :class="importForm.default_process === option.value ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-600 hover:border-emerald-300'">
+                                        <input type="radio" name="default_process" :value="option.value" v-model="importForm.default_process" class="sr-only" />
+                                        <i class="bi text-base" :class="option.icon"></i>
+                                        {{ option.label }}
+                                    </label>
+                                </div>
                                 <p v-if="importForm.errors.default_process" class="text-xs text-rose-600 font-semibold mt-1">
                                     {{ importForm.errors.default_process }}
                                 </p>
-                            </div>
+                            </fieldset>
 
                             <!-- File upload dropzone -->
                             <div>
@@ -725,15 +738,15 @@ const submitImport = () => {
                                 </p>
                             </div>
 
-                            <!-- Validation Summary Box -->
-                            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-[11px] text-blue-900 space-y-1 leading-relaxed">
-                                <p class="font-bold flex items-center gap-1.5">
-                                    <i class="bi bi-shield-check text-blue-600"></i> Validaciones aplicadas automáticamente:
-                                </p>
-                                <p>• <strong>Campos obligatorios:</strong> Período, Proceso (<code>admisión</code> o <code>cepre</code>), Tipo (<code>ordinario</code> o <code>extraordinario</code>), Actividad, Fecha Examen e Inicio Inscripción.</p>
-                                <p>• <strong>Campos opcionales:</strong> Fin Inscripción (si se indica, <code>Fin &gt;= Inicio</code>) y Costo Inscripción (&gt;= 0; si se deja vacío se registra como 0).</p>
-                                <p>• <strong>Cursos Preparatorios (CEPRE):</strong> Requieren obligatoriamente Costo Matrícula (&gt;= 0), Cuota Mensual (&gt;= 0) y Duración.</p>
-                                <p>• <strong>Vacantes por programa:</strong> Enteros &gt;= 0 que no excedan el Total de Vacantes si se especifica.</p>
+                            <!-- Column rules -->
+                            <div class="rounded-2xl border border-slate-200 divide-y divide-slate-100 text-xs text-slate-600 leading-relaxed">
+                                <p class="p-3"><strong class="text-slate-800">Obligatorio:</strong> Periodo, Proceso, Tipo, Actividad y Fecha Examen.</p>
+                                <p class="p-3"><strong class="text-slate-800">Opcional:</strong> Inicio y Fin de Inscripción, Costo Inscripción, Área, Indicaciones, Estado y Vacantes.</p>
+                                <div v-if="importForm.default_process !== 'admisión'" class="p-3 bg-purple-50/60 space-y-1">
+                                    <p><strong class="text-purple-800">Solo CEPRE, obligatorio:</strong> Costo Matrícula, Cuota Mensual y Duración.</p>
+                                    <p><strong class="text-purple-800">Solo CEPRE, opcional:</strong> Fechas Simulacros, separadas por punto y coma (<code>2026-02-07; 2026-03-07</code>).</p>
+                                    <p>Sin fechas de inscripción, la página de CEPRE muestra «Abierto».</p>
+                                </div>
                             </div>
 
                             <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">

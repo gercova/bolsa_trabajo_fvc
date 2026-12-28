@@ -25,6 +25,7 @@ class Admission extends Model
         'total_vacancies',
         'observation',
         'exam_date',
+        'mock_exam_dates',
         'inscription_start_date',
         'inscription_end_date',
         'url_pdf',
@@ -42,6 +43,7 @@ class Admission extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'mock_exam_dates' => 'array',
         'monthly_fee' => 'decimal:2',
         'tuition_fee' => 'decimal:2',
         'price' => 'decimal:2',

@@ -157,7 +157,7 @@ class AdmissionsController extends Controller
 
     public function store(AdmissionRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
+        $validated = $this->normalizeByProcess($request->validated());
 
         if ($request->hasFile('url_pdf')) {
             $path = $request->file('url_pdf')->store('admissions', 'public');
@@ -189,7 +189,7 @@ class AdmissionsController extends Controller
 
     public function update(AdmissionRequest $request, Admission $admission): RedirectResponse
     {
-        $validated = $request->validated();
+        $validated = $this->normalizeByProcess($request->validated());
 
         if ($request->hasFile('url_pdf')) {
             if ($admission->url_pdf && Storage::disk('public')->exists($admission->url_pdf)) {
@@ -228,6 +228,23 @@ class AdmissionsController extends Controller
         }
 
         return redirect()->route('admin.exams.index')->with('success', 'Examen de admisión / CEPRE actualizado correctamente');
+    }
+
+    /**
+     * Apply the CEPRE-specific defaults: optional registration cost and mock exam dates.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function normalizeByProcess(array $validated): array
+    {
+        $validated['price'] ??= 0;
+
+        $mockExamDates = $validated['process'] === 'cepre' ? ($validated['mock_exam_dates'] ?? []) : [];
+        sort($mockExamDates);
+        $validated['mock_exam_dates'] = $mockExamDates ?: null;
+
+        return $validated;
     }
 
     public function show(Admission $admission): JsonResponse

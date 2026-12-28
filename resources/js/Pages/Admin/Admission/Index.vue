@@ -437,7 +437,7 @@ const submitImport = () => {
                                 </td>
                                 <td class="p-4 text-center text-slate-600 space-y-0.5">
                                     <div><strong class="text-slate-800">Examen:</strong> {{ item.exam_date }}</div>
-                                    <div class="text-[11px] text-slate-400">{{ item.inscription_start_date }} al {{ item.inscription_end_date }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ item.inscription_end_date ? `${item.inscription_start_date} al ${item.inscription_end_date}` : (item.inscription_start_date ? `Desde ${item.inscription_start_date}` : 'Por confirmar') }}</div>
                                 </td>
                                 <td class="p-4 text-center">
                                     <span class="font-extrabold text-slate-900 text-sm">{{ item.total_vacancies }}</span>
@@ -537,7 +537,7 @@ const submitImport = () => {
                                 </td>
                                 <td class="p-4 text-center text-slate-600 space-y-0.5">
                                     <div><strong class="text-slate-800">Examen:</strong> {{ item.exam_date }}</div>
-                                    <div class="text-[11px] text-slate-400">{{ item.inscription_start_date }} al {{ item.inscription_end_date }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ item.inscription_end_date ? `${item.inscription_start_date} al ${item.inscription_end_date}` : (item.inscription_start_date ? `Desde ${item.inscription_start_date}` : 'Por confirmar') }}</div>
                                 </td>
                                 <td class="p-4 text-center">
                                     <span class="font-extrabold text-slate-900 text-sm">{{ item.total_vacancies }}</span>
@@ -730,7 +730,8 @@ const submitImport = () => {
                                 <p class="font-bold flex items-center gap-1.5">
                                     <i class="bi bi-shield-check text-blue-600"></i> Validaciones aplicadas automáticamente:
                                 </p>
-                                <p>• <strong>Campos obligatorios:</strong> Período, Proceso (<code>admisión</code> o <code>cepre</code>), Tipo (<code>ordinario</code> o <code>extraordinario</code>), Actividad, Fecha Examen, Fechas de Inscripción (<code>Fin >= Inicio</code>) y Costo Inscripción (&gt;= 0).</p>
+                                <p>• <strong>Campos obligatorios:</strong> Período, Proceso (<code>admisión</code> o <code>cepre</code>), Tipo (<code>ordinario</code> o <code>extraordinario</code>), Actividad, Fecha Examen e Inicio Inscripción.</p>
+                                <p>• <strong>Campos opcionales:</strong> Fin Inscripción (si se indica, <code>Fin &gt;= Inicio</code>) y Costo Inscripción (&gt;= 0; si se deja vacío se registra como 0).</p>
                                 <p>• <strong>Cursos Preparatorios (CEPRE):</strong> Requieren obligatoriamente Costo Matrícula (&gt;= 0), Cuota Mensual (&gt;= 0) y Duración.</p>
                                 <p>• <strong>Vacantes por programa:</strong> Enteros &gt;= 0 que no excedan el Total de Vacantes si se especifica.</p>
                             </div>

@@ -357,18 +357,19 @@ class AdmissionImport implements ToCollection, WithStartRow
             $errors[] = 'La Fecha de Inicio de Inscripción es obligatoria y debe ser válida.';
         }
 
-        $endDate = $this->parseStrictDate($get('inscription_end_date'));
-        if ($endDate === null) {
-            $errors[] = 'La Fecha de Fin de Inscripción es obligatoria y debe ser válida.';
-        } elseif ($startDate !== null && $endDate < $startDate) {
+        $rawEndDate = $get('inscription_end_date');
+        $endDate = $this->parseStrictDate($rawEndDate);
+        if ($endDate === null && $this->cleanString($rawEndDate) !== null) {
+            $errors[] = 'La Fecha de Fin de Inscripción debe tener un formato válido (YYYY-MM-DD o DD/MM/YYYY).';
+        } elseif ($endDate !== null && $startDate !== null && $endDate < $startDate) {
             $errors[] = "La Fecha de Fin de Inscripción ({$endDate}) debe ser igual o posterior al inicio ({$startDate}).";
         }
 
         // 6. Fees
         $rawPrice = $get('price');
         $priceResult = $this->parseNonNegativeDecimal($rawPrice);
-        if (! $priceResult['valid'] || $priceResult['value'] === null) {
-            $errors[] = 'El Costo de Inscripción es obligatorio y debe ser un número mayor o igual a 0.';
+        if (! $priceResult['valid']) {
+            $errors[] = 'El Costo de Inscripción debe ser un valor numérico mayor o igual a 0.';
         }
 
         $rawTuition = $get('tuition_fee');
@@ -496,7 +497,7 @@ class AdmissionImport implements ToCollection, WithStartRow
                     'exam_date' => $examDate,
                     'inscription_start_date' => $startDate,
                     'inscription_end_date' => $endDate,
-                    'price' => $priceResult['value'],
+                    'price' => $priceResult['value'] ?? 0.0,
                     'tuition_fee' => $tuitionResult['value'] ?? 0.0,
                     'monthly_fee' => $monthlyResult['value'] ?? 0.0,
                     'duration' => $duration,

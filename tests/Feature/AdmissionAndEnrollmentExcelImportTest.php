@@ -287,6 +287,43 @@ class AdmissionAndEnrollmentExcelImportTest extends TestCase
         $this->assertDatabaseMissing('admission', ['period' => '2099-II']);
     }
 
+    public function test_admission_import_allows_blank_inscription_end_date_and_price(): void
+    {
+        $file = $this->createXlsxUploadedFile([
+            ['Periodo', 'Proceso', 'Tipo', 'Actividad', 'Fecha Examen', 'Inicio Inscripción', 'Fin Inscripción', 'Costo Inscripción (S/)'],
+            ['2099-IV', 'admisión', 'ordinario', 'Examen sin cierre ni costo', '2026-04-12', '2026-03-01', '', ''],
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post('/admin-exams/importar', ['file' => $file])
+            ->assertRedirect(route('admin.exams.index'))
+            ->assertSessionHas('success')
+            ->assertSessionMissing('import_errors');
+
+        $exam = Admission::where('period', '2099-IV')->sole();
+        $this->assertNull($exam->inscription_end_date);
+        $this->assertSame('0.00', $exam->price);
+    }
+
+    public function test_admission_import_rejects_malformed_inscription_end_date_and_price(): void
+    {
+        $file = $this->createXlsxUploadedFile([
+            ['Periodo', 'Proceso', 'Tipo', 'Actividad', 'Fecha Examen', 'Inicio Inscripción', 'Fin Inscripción', 'Costo Inscripción (S/)'],
+            ['2099-IV', 'admisión', 'ordinario', 'Examen inválido', '2026-04-12', '2026-03-01', 'fecha-mala', 'abc'],
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post('/admin-exams/importar', ['file' => $file])
+            ->assertSessionHas('import_errors', function (array $errors): bool {
+                $joined = implode("\n", $errors);
+
+                return str_contains($joined, 'Fecha de Fin de Inscripción')
+                    && str_contains($joined, 'Costo de Inscripción');
+            });
+
+        $this->assertDatabaseMissing('admission', ['period' => '2099-IV']);
+    }
+
     public function test_admin_can_import_and_upsert_enrollment_schedules_with_program_slots(): void
     {
         $user = User::factory()->create();

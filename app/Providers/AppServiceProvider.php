@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Enterprise;
+use App\Models\JobVacancySubmission;
 use App\Models\StudyProgram;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -38,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
 
             return null;
         });
+
+        // Acceso a todos los submódulos de la Bolsa de Trabajo
+        Gate::define('administrar-bolsa-trabajo', fn (User $user): bool => JobVacancySubmission::userCanManage($user));
 
         View::composer('*', function ($view) {
             $view->with('enterprise', Enterprise::getDefault());

@@ -134,6 +134,34 @@ class User extends Authenticatable
     }
 
     /**
+     * Data that may be sent to anonymous visitors in the public talent directory.
+     *
+     * @return array{id: int, names: ?string, role: ?string, job_position: ?string, email: ?string, phone: ?string, photo_profile_url: ?string, cv_file_url: ?string, primary_role_detail: array{program_id: ?int, program: array{name: ?string}}|null}
+     */
+    public function toPublicDirectoryProfile(): array
+    {
+        $roleDetail = $this->primaryRoleDetail;
+
+        // Institutional student emails are built from the DNI, so publishing them would reveal it.
+        $emailRevealsDni = ! empty($this->dni) && str_contains((string) $this->email, (string) $this->dni);
+
+        return [
+            'id' => $this->id,
+            'names' => $this->names,
+            'role' => $this->role,
+            'job_position' => $this->job_position,
+            'email' => $emailRevealsDni ? null : $this->email,
+            'phone' => $this->phone,
+            'photo_profile_url' => $this->photo_profile_url,
+            'cv_file_url' => $this->cv_file_url,
+            'primary_role_detail' => $roleDetail ? [
+                'program_id' => $roleDetail->program_id,
+                'program' => ['name' => $roleDetail->program?->name],
+            ] : null,
+        ];
+    }
+
+    /**
      * Get the full public URL for the user's profile photo.
      */
     public function getPhotoProfileUrlAttribute(): ?string

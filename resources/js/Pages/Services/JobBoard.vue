@@ -135,10 +135,9 @@ const filteredGraduates = computed(() => {
         const query = studentSearch.value.toLowerCase().trim();
         list = list.filter((user) => {
             const names = (user.names || '').toLowerCase();
-            const dni = (user.dni || '').toLowerCase();
             const programName = (user.primary_role_detail?.program?.name || user.primaryRoleDetail?.program?.name || '').toLowerCase();
             const position = (user.job_position || '').toLowerCase();
-            return names.includes(query) || dni.includes(query) || programName.includes(query) || position.includes(query);
+            return names.includes(query) || programName.includes(query) || position.includes(query);
         });
     }
 
@@ -949,10 +948,6 @@ const jsonLd = computed(() => {
                         <div v-if="selectedStudent.phone" class="flex items-center gap-2">
                             <i class="bi bi-telephone-fill text-slate-400"></i>
                             <span>{{ selectedStudent.phone }}</span>
-                        </div>
-                        <div v-if="selectedStudent.address" class="flex items-center gap-2">
-                            <i class="bi bi-geo-alt-fill text-slate-400"></i>
-                            <span>{{ selectedStudent.address }}</span>
                         </div>
                     </div>
                     <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">

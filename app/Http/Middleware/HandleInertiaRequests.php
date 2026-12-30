@@ -32,6 +32,7 @@ class HandleInertiaRequests extends Middleware
                     'email' => $request->user()->email,
                     'role' => $request->user()->role,
                     'is_student' => method_exists($request->user(), 'isStudent') ? $request->user()->isStudent() : false,
+                    'can_manage_job_board' => $request->user()->can('administrar-bolsa-trabajo'),
                     'photo_profile_url' => $request->user()->photo_profile_url,
                 ] : null,
             ],

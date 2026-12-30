@@ -14,6 +14,7 @@ const page = usePage();
 const enterprise    = computed(() => page.props.enterprise || {});
 const authUser      = computed(() => page.props.auth?.user || {});
 const isStudent     = computed(() => Boolean(authUser.value?.is_student));
+const canManageJobBoard = computed(() => Boolean(authUser.value?.can_manage_job_board));
 
 const flashSuccess  = computed(() => page.props.flash?.success);
 const flashError    = computed(() => page.props.flash?.error);
@@ -598,7 +599,7 @@ const logout = () => {
                         </Link>
 
                         <!-- ── DESPLEGABLE: Bolsa de Trabajo ── -->
-                        <div class="space-y-1">
+                        <div v-if="canManageJobBoard" class="space-y-1">
                             <button @click="!sidebarOpen ? (sidebarOpen = true, worksOpen = true) : (worksOpen = !worksOpen)"
                                     type="button"
                                     class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition-all duration-200 group relative overflow-hidden cursor-pointer"

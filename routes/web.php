@@ -402,7 +402,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // bolsa de trabajo
-    Route::prefix('admin-trabajos')->name('admin.works.')->group(function () {
+    Route::prefix('admin-trabajos')->name('admin.works.')->middleware('can:administrar-bolsa-trabajo')->group(function () {
         Route::get('/', [JobsController::class, 'index'])->name('index');
         Route::get('/convocatorias-internas', [JobsController::class, 'internalCalls'])->name('internal-calls');
         Route::get('/crear-oferta', [JobsController::class, 'create'])->name('create');
@@ -427,7 +427,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // casos de éxito
-    Route::prefix('admin-casos-exito')->name('admin.success-stories.')->group(function () {
+    Route::prefix('admin-casos-exito')->name('admin.success-stories.')->middleware('can:administrar-bolsa-trabajo')->group(function () {
         Route::get('/', [SuccessStoryController::class, 'index'])->name('index');
         Route::get('/crear', [SuccessStoryController::class, 'create'])->name('create');
         Route::post('/guardar', [SuccessStoryController::class, 'store'])->name('store');

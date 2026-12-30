@@ -126,7 +126,7 @@ const firstName = computed(() => {
                                 <span>Publicar Noticia</span>
                             </Link>
 
-                            <Link :href="route('admin.works.create')"
+                            <Link v-if="$page.props.auth?.user?.can_manage_job_board" :href="route('admin.works.create')"
                                   class="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold rounded-xl backdrop-blur-md transition-all shadow-sm">
                                 <i class="bi bi-briefcase text-sky-300"></i>
                                 <span>Nueva Oferta Laboral</span>
@@ -210,7 +210,7 @@ const firstName = computed(() => {
                             <span class="text-blue-600 font-bold flex items-center gap-1">
                                 <i class="bi bi-buildings"></i> {{ partnersActive }} empresas
                             </span>
-                            <Link :href="route('admin.works.index')" class="font-bold text-slate-400 hover:text-blue-600 transition-colors flex items-center gap-1">
+                            <Link v-if="$page.props.auth?.user?.can_manage_job_board" :href="route('admin.works.index')" class="font-bold text-slate-400 hover:text-blue-600 transition-colors flex items-center gap-1">
                                 Gestionar <i class="bi bi-chevron-right text-[10px]"></i>
                             </Link>
                         </div>

@@ -809,9 +809,10 @@ class AppController extends Controller
                 $q->whereIn('role', ['Estudiante', 'Egresado', 'Titulado'])
                     ->orWhere('email', 'LIKE', 'estudiante_%');
             })
-            ->with(['studentCouncils.studyProgram', 'primaryRoleDetail.program'])
+            ->with('primaryRoleDetail.program')
             ->orderBy('id', 'asc')
-            ->get();
+            ->get()
+            ->map(fn (User $user): array => $user->toPublicDirectoryProfile());
 
         $studyPrograms = StudyProgram::where('is_active', true)
             ->orderBy('order', 'asc')

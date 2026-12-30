@@ -7,7 +7,6 @@ use App\Models\JobOffer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -452,7 +451,8 @@ class JobsController extends Controller
     }
 
     /**
-     * Completely clear (truncate) all records from the job_offers table.
+     * Delete all job offers. Uses DELETE instead of TRUNCATE so foreign keys release linked
+     * submissions and offer IDs are never reused.
      */
     public function clearAll(Request $request): JsonResponse|RedirectResponse
     {
@@ -471,14 +471,7 @@ class JobsController extends Controller
                 return back()->with('info', 'La tabla ya se encuentra vacía.');
             }
 
-            try {
-                DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-                JobOffer::truncate();
-                DB::statement('SET FOREIGN_KEY_CHECKS=1;');
-            } catch (\Exception $truncateEx) {
-                Log::warning('Truncate failed, falling back to delete: '.$truncateEx->getMessage());
-                JobOffer::query()->delete();
-            }
+            JobOffer::query()->delete();
 
             $message = "Se han eliminado todas las ofertas laborales ({$totalCount} registros). La tabla ha quedado completamente limpia.";
 
